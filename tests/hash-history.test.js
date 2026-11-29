@@ -87,7 +87,7 @@ test('hrStats: a capitulation still running has no signal and shows in "now"', a
 
 test('Hash Ribbons section is wired: cards, lazy load, nav button, Cloudflare route', () => {
   for (const id of ['hrNow', 'hrChart', 'hrSignals', 'hrCompare', 'hrPoints', 'hrNote', 'btGrpHr']) assert.match(HTML, new RegExp('id="' + id + '"'));
-  assert.match(HTML, /data-go="btGrpHr"/);
+  assert.match(HTML, /data-sec="btGrpHr"/);
   assert.match(HTML, /tabId === 'backtestTab' && typeof window\.btHashActivate === 'function'/);
   assert.ok(HTML.indexOf('id="bdvNote"') < HTML.indexOf('id="hrChart"'), 'after the DVOL backtest');
   const cf = fs.readFileSync(path.join(__dirname, '..', 'functions', '[[path]].js'), 'utf8');

@@ -1573,14 +1573,6 @@ window.setHeaderStamp();
   #backtestTab .bt-what li::before{content:counter(w);position:absolute;left:10px;top:9px;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;background:var(--line);color:var(--text)}
   #backtestTab .bt-g.spx .bt-what li::before{background:#d4b26a;color:#0b1020}
   #backtestTab .bt-g.btc .bt-what li::before{background:#f7931a;color:#0b1020}
-  #backtestTab .bt-nav{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-  #backtestTab .bt-nav button{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;text-align:left;font:inherit;color:var(--text);cursor:pointer;border-radius:14px;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);transition:transform .15s,border-color .15s}
-  #backtestTab .bt-nav button:hover{transform:translateY(-1px)}
-  #backtestTab .bt-nav button span{grid-row:span 2;font-size:22px;line-height:1}
-  #backtestTab .bt-nav button b{font-size:14px}
-  #backtestTab .bt-nav button small{color:var(--muted);font-size:11px}
-  #backtestTab .bt-nav .spx{border-color:rgba(212,178,106,.5);background:linear-gradient(135deg,rgba(212,178,106,.16),rgba(212,178,106,.03))}
-  #backtestTab .bt-nav .btc{border-color:rgba(247,147,26,.5);background:linear-gradient(135deg,rgba(247,147,26,.16),rgba(247,147,26,.03))}
   #backtestTab .bt-band{grid-column:1/-1;display:flex;gap:14px;align-items:center;padding:14px 18px;border-radius:16px;scroll-margin-top:70px}
   #backtestTab .bt-band .ico{font-size:28px;line-height:1}
   #backtestTab .bt-band b{display:block;font-size:19px;font-weight:800}
@@ -1617,12 +1609,10 @@ window.setHeaderStamp();
   #backtestTab tr.hr-none td{color:var(--muted)} #backtestTab td.hr-why{text-align:left;white-space:normal;font-size:12px}
   #backtestTab .bt-band.hr{margin-top:22px;background:linear-gradient(90deg,rgba(76,201,240,.2),rgba(76,201,240,.03) 70%);border:1px solid rgba(76,201,240,.45)}
   #backtestTab .bt-band.hr b{color:#8fdcf5}
-  #backtestTab .bt-nav .hr{border-color:rgba(76,201,240,.5);background:linear-gradient(135deg,rgba(76,201,240,.14),rgba(76,201,240,.03))}
   #backtestTab .bt-g.hr{border-left:4px solid #4cc9f0;background:linear-gradient(90deg,rgba(76,201,240,.06),transparent 35%),rgba(18,26,45,.94)}
   #backtestTab .bt-g.hr .bt-what li::before{background:#4cc9f0;color:#0b1020}
   #backtestTab .bt-band.yc{margin-top:22px;background:linear-gradient(90deg,rgba(179,136,255,.2),rgba(179,136,255,.03) 70%);border:1px solid rgba(179,136,255,.45)}
   #backtestTab .bt-band.yc b{color:#d0b8ff}
-  #backtestTab .bt-nav .yc{border-color:rgba(179,136,255,.5);background:linear-gradient(135deg,rgba(179,136,255,.14),rgba(179,136,255,.03))}
   #backtestTab .bt-g.yc{border-left:4px solid #b388ff;background:linear-gradient(90deg,rgba(179,136,255,.06),transparent 35%),rgba(18,26,45,.94)}
   #backtestTab .bt-g.yc .bt-what li::before{background:#b388ff;color:#0b1020}
   #backtestTab .yc-tg{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
@@ -1633,14 +1623,19 @@ window.setHeaderStamp();
   #backtestTab .yc-tg button:disabled{opacity:.4;cursor:not-allowed}
   #backtestTab .bt-band.sf{margin-top:22px;background:linear-gradient(90deg,rgba(46,196,182,.2),rgba(46,196,182,.03) 70%);border:1px solid rgba(46,196,182,.45)}
   #backtestTab .bt-band.sf b{color:#8ee8de}
-  #backtestTab .bt-nav .sf{border-color:rgba(46,196,182,.5);background:linear-gradient(135deg,rgba(46,196,182,.14),rgba(46,196,182,.03))}
   #backtestTab .bt-g.sf{border-left:4px solid #2ec4b6;background:linear-gradient(90deg,rgba(46,196,182,.06),transparent 35%),rgba(18,26,45,.94)}
   #backtestTab .bt-g.sf .bt-what li::before{background:#2ec4b6;color:#0b1020}
   #backtestTab .yc-tg .sep{width:1px;background:var(--line);margin:0 2px}
 </style>
 <div class="wrap">
+<nav class="btc-subnav" id="btSubnav" aria-label="ส่วนต่าง ๆ ในแท็บ Backtest" data-en-aria="Sections in the Backtest tab">
+  <button type="button" data-sec="btGrpSpx">VIX</button>
+  <button type="button" data-sec="btGrpBtc">DVOL</button>
+  <button type="button" data-sec="btGrpHr">Hash Ribbons</button>
+  <button type="button" data-sec="btGrpYc">10Y−2Y</button>
+  <button type="button" data-sec="btGrpSf">SOFR − IORB</button>
+</nav>
 <main class="grid">
-<nav class="bt-nav" aria-label="Backtest sections"><button type="button" class="spx" data-go="btGrpSpx"><span>📈</span><b data-en="VIX">VIX</b><small data-en="monthly since 1990">รายเดือน ตั้งแต่ 1990</small></button><button type="button" class="btc" data-go="btGrpBtc"><span>₿</span><b data-en="DVOL">DVOL</b><small data-en="daily since 2021">รายวัน ตั้งแต่ 2021</small></button><button type="button" class="hr" data-go="btGrpHr"><span>⛏️</span><b data-en="Hash Ribbons">Hash Ribbons</b><small data-en="daily since 2010">รายวัน ตั้งแต่ 2010</small></button><button type="button" class="yc" data-go="btGrpYc"><span>🏦</span><b data-en="10Y−2Y yield curve">10Y−2Y</b><small data-en="weekly since 1976">รายสัปดาห์ ตั้งแต่ 1976</small></button><button type="button" class="sf" data-go="btGrpSf"><span>💧</span><b data-en="SOFR − IORB">SOFR − IORB</b><small data-en="daily since 2018">รายวัน ตั้งแต่ 2018</small></button></nav>
 <div class="bt-band spx" id="btGrpSpx"><span class="ico">📈</span><div><b data-en="VIX (stock-market fear)">VIX (ความกลัวตลาดหุ้น)</b><small data-en="Monthly data, 1990 to today · from FRED · BTC since 2010">ข้อมูลรายเดือน 1990 – ปัจจุบัน · จาก FRED · BTC ตั้งแต่ 2010</small></div></div>
 <section class="card full bt-g spx">
 <h2>🧪 <span data-en="Backtest: VIX in crises vs normal times">Backtest: VIX ช่วงวิกฤต เทียบช่วงปกติ</span></h2>
@@ -1779,7 +1774,7 @@ window.setHeaderStamp();
 </section>
 </main>
 </div>
-<script src="js/backtest-spx.js?v=1b9f8355ce"></script>
+<script src="js/backtest-spx.js?v=29c139ae7b"></script>
 <script src="js/backtest-btc.js?v=a1a1463412"></script>
 <script src="js/backtest-hash.js?v=6079471f4a"></script>
 <script src="js/backtest-sofr.js?v=8895c2a8d9"></script>
@@ -2766,8 +2761,9 @@ window.setHeaderStamp();
 
 <script>
 // แถบลัดในแท็บ Bitcoin: กดแล้วเลื่อนไปส่วนนั้น และไฮไลต์ส่วนที่กำลังอ่านอยู่
-(function(){
-  const nav = document.getElementById('btcSubnav');
+// the Backtest tab uses the same bar (#btSubnav); each bar only reacts while its tab is showing
+['btcSubnav', 'btSubnav'].forEach(function(navId){
+  const nav = document.getElementById(navId);
   if(!nav || !nav.querySelectorAll) return;
   const bar = document.querySelector('.tabbar');
   const btns = Array.prototype.slice.call(nav.querySelectorAll('button'));
@@ -2789,7 +2785,7 @@ window.setHeaderStamp();
   });
   let ticking = false;
   window.addEventListener('scroll', function(){
-    if(ticking || !document.body.classList.contains('theme-btc')) return;
+    if(ticking || !nav.offsetParent) return;
     ticking = true;
     requestAnimationFrame(function(){
       ticking = false;
@@ -2803,7 +2799,7 @@ window.setHeaderStamp();
       }
     });
   }, { passive: true });
-})();
+});
 </script>
 
 <script>

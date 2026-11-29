@@ -166,9 +166,6 @@
     document.addEventListener('pointerdown', ev => { if(!svg.contains(ev.target)) hide(); });
   }
   window.btHover = btHover;
-  document.querySelectorAll('#backtestTab .bt-nav button').forEach(btn => btn.addEventListener('click', () => {
-    const t = document.getElementById(btn.dataset.go); if(t && t.scrollIntoView) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }));
 
   function drawChart(box, S){
     if(!box) return;
