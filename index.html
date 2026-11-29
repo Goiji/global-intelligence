@@ -1620,10 +1620,21 @@ window.setHeaderStamp();
   #backtestTab .bt-nav .hr{border-color:rgba(76,201,240,.5);background:linear-gradient(135deg,rgba(76,201,240,.14),rgba(76,201,240,.03))}
   #backtestTab .bt-g.hr{border-left:4px solid #4cc9f0;background:linear-gradient(90deg,rgba(76,201,240,.06),transparent 35%),rgba(18,26,45,.94)}
   #backtestTab .bt-g.hr .bt-what li::before{background:#4cc9f0;color:#0b1020}
+  #backtestTab .bt-band.yc{margin-top:22px;background:linear-gradient(90deg,rgba(179,136,255,.2),rgba(179,136,255,.03) 70%);border:1px solid rgba(179,136,255,.45)}
+  #backtestTab .bt-band.yc b{color:#d0b8ff}
+  #backtestTab .bt-nav .yc{border-color:rgba(179,136,255,.5);background:linear-gradient(135deg,rgba(179,136,255,.14),rgba(179,136,255,.03))}
+  #backtestTab .bt-g.yc{border-left:4px solid #b388ff;background:linear-gradient(90deg,rgba(179,136,255,.06),transparent 35%),rgba(18,26,45,.94)}
+  #backtestTab .bt-g.yc .bt-what li::before{background:#b388ff;color:#0b1020}
+  #backtestTab .yc-tg{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+  #backtestTab .yc-tg button{font:inherit;font-size:12px;font-weight:700;cursor:pointer;border-radius:999px;padding:6px 12px;background:transparent;color:var(--muted);border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px}
+  #backtestTab .yc-tg button i{width:10px;height:10px;border-radius:50%;background:var(--c);opacity:.35}
+  #backtestTab .yc-tg button[aria-pressed="true"]{color:var(--text);border-color:var(--c);background:rgba(255,255,255,.05)}
+  #backtestTab .yc-tg button[aria-pressed="true"] i{opacity:1}
+  #backtestTab .yc-tg .sep{width:1px;background:var(--line);margin:0 2px}
 </style>
 <div class="wrap">
 <main class="grid">
-<nav class="bt-nav" aria-label="Backtest sections"><button type="button" class="spx" data-go="btGrpSpx"><span>📈</span><b data-en="US stocks · VIX">หุ้นสหรัฐ · VIX</b><small data-en="monthly since 1990">รายเดือน ตั้งแต่ 1990</small></button><button type="button" class="btc" data-go="btGrpBtc"><span>₿</span><b data-en="Bitcoin · DVOL">บิตคอยน์ · DVOL</b><small data-en="daily since 2021">รายวัน ตั้งแต่ 2021</small></button><button type="button" class="hr" data-go="btGrpHr"><span>⛏️</span><b data-en="Bitcoin · Hash Ribbons">บิตคอยน์ · Hash Ribbons</b><small data-en="daily since 2010">รายวัน ตั้งแต่ 2010</small></button></nav>
+<nav class="bt-nav" aria-label="Backtest sections"><button type="button" class="spx" data-go="btGrpSpx"><span>📈</span><b data-en="US stocks · VIX">หุ้นสหรัฐ · VIX</b><small data-en="monthly since 1990">รายเดือน ตั้งแต่ 1990</small></button><button type="button" class="btc" data-go="btGrpBtc"><span>₿</span><b data-en="Bitcoin · DVOL">บิตคอยน์ · DVOL</b><small data-en="daily since 2021">รายวัน ตั้งแต่ 2021</small></button><button type="button" class="hr" data-go="btGrpHr"><span>⛏️</span><b data-en="Bitcoin · Hash Ribbons">บิตคอยน์ · Hash Ribbons</b><small data-en="daily since 2010">รายวัน ตั้งแต่ 2010</small></button><button type="button" class="yc" data-go="btGrpYc"><span>🏦</span><b data-en="Bonds · 10Y−2Y yield curve">บอนด์ยิลด์ · 10Y−2Y</b><small data-en="weekly since 1976">รายสัปดาห์ ตั้งแต่ 1976</small></button></nav>
 <div class="bt-band spx" id="btGrpSpx"><span class="ico">📈</span><div><b data-en="US stocks: S&amp;P 500 and VIX">หุ้นสหรัฐ: S&amp;P 500 กับ VIX</b><small data-en="Monthly data, 1990 to today · from FRED">ข้อมูลรายเดือน 1990 – ปัจจุบัน · จาก FRED</small></div></div>
 <section class="card full bt-g spx">
 <h2>🧪 <span data-en="Backtest: stock-market crises vs normal times">Backtest: หุ้นสหรัฐช่วงวิกฤต เทียบช่วงปกติ</span></h2>
@@ -1703,11 +1714,39 @@ window.setHeaderStamp();
 <ul class="bt-points" id="hrPoints"></ul>
 <details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="hrNote"></div></details>
 </section>
+<div class="bt-band yc" id="btGrpYc"><span class="ico">🏦</span><div><b data-en="Bonds: 10Y−2Y yield curve vs S&amp;P 500 and BTC">บอนด์ยิลด์: 10 ปี ลบ 2 ปี เทียบ S&amp;P 500 และ BTC</b><small data-en="Weekly data, 1976 to today · from FRED">ข้อมูลรายสัปดาห์ 1976 – ปัจจุบัน · จาก FRED</small></div></div>
+<section class="card full bt-g yc" id="yc">
+<h2>🏦 <span data-en="Backtest: when the yield curve inverts">Backtest: เมื่อ yield curve กลับหัว</span></h2>
+<p class="bt-lead" data-en="The 10-year Treasury yield minus the 2-year. Normally long-term rates are higher, so it is positive. When it drops below 0 (the curve &quot;inverts&quot;), the bond market expects rates to fall, which has often come before a recession.">ยิลด์พันธบัตรสหรัฐ 10 ปี ลบ 2 ปี ปกติดอกเบี้ยระยะยาวสูงกว่า ค่านี้จึงเป็นบวก ถ้าติดลบ (curve กลับหัว) แปลว่าตลาดบอนด์คาดว่าดอกเบี้ยจะลดลง ซึ่งในอดีตมักเกิดก่อน recession</p>
+<ol class="bt-what">
+<li><b data-en="Inverts:">เริ่มกลับหัว:</b> <span data-en="the first close below 0 (red ▼ on the chart).">วันแรกที่ปิดต่ำกว่า 0 (▼ แดงในกราฟ)</span></li>
+<li><b data-en="Back above 0:">กลับเป็นบวก:</b> <span data-en="the first close back at 0 or above (green ▲). This has often come closer to the recession and the market fall.">วันแรกที่กลับมาปิดที่ 0 ขึ้นไป (▲ เขียว) มักใกล้ช่วง recession และตลาดลงมากกว่า</span></li>
+<li><b data-en="What came next:">หลังจากนั้น:</b> <span data-en="recessions (grey shading) and the S&amp;P 500 and BTC 3 months to 2 years after each event.">recession (แถบเทา) และ S&amp;P 500 กับ BTC อีก 3 เดือนถึง 2 ปีหลังแต่ละเหตุการณ์</span></li>
+</ol>
+<div id="ycNow"></div>
+<div class="yc-tg" id="ycToggles" role="group" aria-label="Chart lines"><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button><span class="sep"></span><button type="button" data-k="from2010" style="--c:#8e9bb5"><i></i><span data-en="Since 2010 only">ดูเฉพาะตั้งแต่ 2010</span></button></div>
+<div class="bt-chart bt-scroll" id="ycChart"><p class="muted" id="ycStatus" data-en="Loading yield-curve data…">กำลังโหลดข้อมูลบอนด์ยิลด์…</p></div>
+<div class="bt-legend"><span><i style="background:#b388ff"></i><span data-en="10Y−2Y (right axis)">10Y−2Y (แกนขวา)</span></span><span><i style="background:#d4b26a"></i>S&amp;P 500 (log)</span><span><i style="background:#f7931a"></i>BTC (log)</span><span><i style="background:rgba(142,155,181,.4);height:10px"></i>Recession (NBER)</span><span><span style="color:#ff6577">▼</span> <span data-en="Inverts">เริ่มกลับหัว</span></span><span><span style="color:#45d483">▲</span> <span data-en="Back above 0">กลับเป็นบวก</span></span></div>
+</section>
+<section class="card full bt-g yc">
+<h2>📋 <span data-en="Each inversion and the recession after it">กลับหัวแต่ละรอบ กับ recession ที่ตามมา</span></h2>
+<div class="bt-scroll"><table id="ycEps"></table></div>
+</section>
+<section class="card full bt-g yc">
+<h2>📈 <span data-en="S&amp;P 500 and BTC after each event">S&amp;P 500 และ BTC หลังแต่ละเหตุการณ์</span></h2>
+<div class="bt-scroll"><table id="ycEvents"></table></div>
+</section>
+<section class="card full bt-g yc">
+<h2>💡 <span data-en="What stands out for the yield curve">สิ่งที่เห็นจาก yield curve</span></h2>
+<ul class="bt-points" id="ycPoints"></ul>
+<details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="ycNote"></div></details>
+</section>
 </main>
 </div>
 <script src="js/backtest-spx.js?v=329471354f"></script>
 <script src="js/backtest-btc.js?v=0e2072b126"></script>
 <script src="js/backtest-hash.js?v=6f43e6b313"></script>
+<script src="js/backtest-curve.js?v=9ab7e3ea2d"></script>
 </section>
 
 <section id="macroTab" class="tabpage">
@@ -2747,6 +2786,7 @@ window.setHeaderStamp();
     if(tabId === 'macroTab' && typeof window.macroMapActivate === 'function') window.macroMapActivate();
     if(tabId === 'backtestTab' && typeof window.btDvolActivate === 'function') window.btDvolActivate();
     if(tabId === 'backtestTab' && typeof window.btHashActivate === 'function') window.btHashActivate();
+    if(tabId === 'backtestTab' && typeof window.btCurveActivate === 'function') window.btCurveActivate();
     if(typeof window.btcLiveSync === 'function') window.btcLiveSync();   // เปิด/ปิดสตรีมราคา BTC ตามแท็บ
   }
 
