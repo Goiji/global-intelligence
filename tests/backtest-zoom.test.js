@@ -11,21 +11,22 @@ function fakeSvg() {
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 500, height: 200 }) };
 }
 
-test('btZoom: Ctrl+wheel zooms at the cursor, drag pans inside the chart, double-click resets', async () => {
+test('btZoom: Ctrl+wheel zooms the time axis at the cursor, drag pans inside the chart, double-click resets', async () => {
   const sb = await runAllScripts(makeSandbox());
   const svg = fakeSvg(), kids = [], cls = new Set();
   const box = { appendChild: (e) => kids.push(e), classList: { toggle: (c, v) => (v ? cls.add(c) : cls.delete(c)) } };
   let moves = 0;
-  const Z = sb.btZoom(box, svg, () => moves++);
+  const Z = sb.btZoom(box, svg, () => moves++, { L: 50, R: 50 });
   assert.equal(kids.length, 1, 'zoom buttons added');
-  let stopped = false;
-  svg.on.wheel({ deltaY: 10, ctrlKey: false, clientX: 250, clientY: 100, preventDefault: () => { stopped = true; } });
+  svg.on.wheel({ deltaY: 10, deltaX: 0, ctrlKey: false, clientX: 250, clientY: 100, preventDefault: () => {} });
   assert.equal(svg.attrs.viewBox, '0 0 1000 400', 'a plain wheel scrolls the page');
-  svg.on.wheel({ deltaY: -70, ctrlKey: true, clientX: 250, clientY: 100, preventDefault: () => { stopped = true; } });
+  let stopped = false;
+  svg.on.wheel({ deltaY: -70, deltaX: 0, ctrlKey: true, clientX: 250, clientY: 100, preventDefault: () => { stopped = true; } });
   assert.ok(stopped);
   const [x, y, w, h] = svg.attrs.viewBox.split(' ').map(Number);
-  assert.ok(w < 1000 && Math.abs(w / h - 2.5) < 0.01, 'zoomed with the same aspect');
-  assert.ok(Math.abs(x + w / 2 - 500) < 1 && Math.abs(y + h / 2 - 200) < 1, 'zoomed around the cursor');
+  assert.ok(w < 1000 && y === 0 && h === 400, 'only the time axis zooms');
+  assert.ok(Math.abs(x + w / 2 - 500) < 1, 'zoomed around the cursor');
+  assert.equal(svg.attrs.preserveAspectRatio, 'none');
   assert.ok(cls.has('bt-zoomed'));
   assert.equal(Math.round(Z.toSvg(250, 100).x), 500);
   svg.on.pointerdown({ pointerId: 1, pointerType: 'mouse', button: 0, clientX: 100, clientY: 100 });
