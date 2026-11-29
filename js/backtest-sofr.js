@@ -70,7 +70,7 @@
   const dm = s => { const [y, m, d] = s.split('-'); return new Date(+y, +m - 1, +d).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }); };
   const usd = x => '$' + Math.round(x).toLocaleString('en-US');
   const hlab = h => h === 21 ? tr('1 เดือน', '1 mo') : h === 63 ? tr('3 เดือน', '3 mo') : h === 126 ? tr('6 เดือน', '6 mo') : tr('1 ปี', '1 yr');
-  const C = { sp: '#ff9f5a', spx: '#d4b26a', btc: '#f7931a', ep: 'rgba(255,101,119,.2)' };
+  const C = { sp: '#2ec4b6', spx: '#d4b26a', btc: '#f7931a', ep: 'rgba(255,101,119,.2)' };
   const LV = [['ok', tr('เงินสดล้นระบบ', 'cash is plentiful')], ['ok', tr('เริ่มตึง', 'starting to tighten')], ['cap', tr('ตึงตัว', 'tight')], ['cap', tr('ตึงมาก', 'stressed')]];
 
   const view = { spx: true, btc: true };
@@ -158,7 +158,7 @@
     const tick = (vals, fy, col, xx, fmt) => vals.forEach(v => { const y = fy(v); if(y > T + 4 && y < H - B - 4) g.push('<text x="' + xx + '" y="' + (y + 3).toFixed(1) + '" fill="' + col + '" font-size="10" text-anchor="end">' + fmt(v) + '</text>'); });
     if(sx){ tick([2000, 3000, 4000, 5000, 6000, 7000], yX, C.spx, L - 4, v => v / 1000 + 'k'); g.push('<path d="' + path(D.spx, yX) + '" fill="none" stroke="' + C.spx + '" stroke-width="1.6" opacity=".9"/>'); }
     if(bx){ tick([5000, 10000, 20000, 50000, 100000], yB, C.btc, sx ? W - R - 4 : L - 4, v => '$' + v / 1000 + 'k'); g.push('<path d="' + path(D.btc, yB) + '" fill="none" stroke="' + C.btc + '" stroke-width="1.5" opacity=".9"/>'); }
-    g.push('<path d="' + path(D.spread, yS) + '" fill="none" stroke="' + C.sp + '" stroke-width="1.1"/>');
+    g.push('<path d="' + path(D.spread, yS) + '" fill="none" stroke="' + C.sp + '" stroke-width="1.3"/>');
     // spikes cut off at the top of the axis get their value written on
     S.eps.filter(e => e.peak > CAP).forEach(e => g.push('<text x="' + (x(e.pk) + 4).toFixed(1) + '" y="' + (T + 22) + '" fill="#ff6577" font-size="10" font-weight="700">' + bp(e.peak) + '</text>'));
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟ SOFR ลบดอกเบี้ยเงินสำรอง เทียบ S&P 500 และ BTC', 'SOFR minus the rate on reserves against the S&P 500 and BTC') + '">' + g.join('') + '</svg>';

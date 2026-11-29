@@ -1631,11 +1631,11 @@ window.setHeaderStamp();
   #backtestTab .yc-tg button[aria-pressed="true"]{color:var(--text);border-color:var(--c);background:rgba(255,255,255,.05)}
   #backtestTab .yc-tg button[aria-pressed="true"] i{opacity:1}
   #backtestTab .yc-tg button:disabled{opacity:.4;cursor:not-allowed}
-  #backtestTab .bt-band.sf{margin-top:22px;background:linear-gradient(90deg,rgba(255,159,90,.2),rgba(255,159,90,.03) 70%);border:1px solid rgba(255,159,90,.45)}
-  #backtestTab .bt-band.sf b{color:#ffc08f}
-  #backtestTab .bt-nav .sf{border-color:rgba(255,159,90,.5);background:linear-gradient(135deg,rgba(255,159,90,.14),rgba(255,159,90,.03))}
-  #backtestTab .bt-g.sf{border-left:4px solid #ff9f5a;background:linear-gradient(90deg,rgba(255,159,90,.06),transparent 35%),rgba(18,26,45,.94)}
-  #backtestTab .bt-g.sf .bt-what li::before{background:#ff9f5a;color:#0b1020}
+  #backtestTab .bt-band.sf{margin-top:22px;background:linear-gradient(90deg,rgba(46,196,182,.2),rgba(46,196,182,.03) 70%);border:1px solid rgba(46,196,182,.45)}
+  #backtestTab .bt-band.sf b{color:#8ee8de}
+  #backtestTab .bt-nav .sf{border-color:rgba(46,196,182,.5);background:linear-gradient(135deg,rgba(46,196,182,.14),rgba(46,196,182,.03))}
+  #backtestTab .bt-g.sf{border-left:4px solid #2ec4b6;background:linear-gradient(90deg,rgba(46,196,182,.06),transparent 35%),rgba(18,26,45,.94)}
+  #backtestTab .bt-g.sf .bt-what li::before{background:#2ec4b6;color:#0b1020}
   #backtestTab .yc-tg .sep{width:1px;background:var(--line);margin:0 2px}
 </style>
 <div class="wrap">
@@ -1762,7 +1762,7 @@ window.setHeaderStamp();
 <div id="sfNow"></div>
 <div class="yc-tg" id="sfToggles" role="group" aria-label="Chart lines"><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button></div>
 <div class="bt-chart bt-scroll" id="sfChart"><p class="muted" id="sfStatus" data-en="Loading SOFR data…">กำลังโหลดข้อมูล SOFR…</p></div>
-<div class="bt-legend"><span><i style="background:#ff9f5a"></i><span data-en="SOFR − IORB, bp (right axis, cut at +60)">SOFR − IORB, bp (แกนขวา ตัดที่ +60)</span></span><span><i style="background:#d4b26a"></i>S&amp;P 500 (log)</span><span><i style="background:#f7931a"></i>BTC (log)</span><span><i style="background:rgba(255,101,119,.25);height:10px"></i><span data-en="Stress episode (≥ +10 bp)">ช่วงตึง (≥ +10 bp)</span></span></div>
+<div class="bt-legend"><span><i style="background:#2ec4b6"></i><span data-en="SOFR − IORB, bp (right axis, cut at +60)">SOFR − IORB, bp (แกนขวา ตัดที่ +60)</span></span><span><i style="background:#d4b26a"></i>S&amp;P 500 (log)</span><span><i style="background:#f7931a"></i>BTC (log)</span><span><i style="background:rgba(255,101,119,.25);height:10px"></i><span data-en="Stress episode (≥ +10 bp)">ช่วงตึง (≥ +10 bp)</span></span></div>
 </section>
 <section class="card full bt-g sf">
 <h2>📋 <span data-en="Each stress episode and what came next">ช่วงตึงแต่ละครั้ง กับสิ่งที่ตามมา</span></h2>
@@ -1782,7 +1782,7 @@ window.setHeaderStamp();
 <script src="js/backtest-spx.js?v=1b9f8355ce"></script>
 <script src="js/backtest-btc.js?v=a1a1463412"></script>
 <script src="js/backtest-hash.js?v=6079471f4a"></script>
-<script src="js/backtest-sofr.js?v=316922c787"></script>
+<script src="js/backtest-sofr.js?v=8895c2a8d9"></script>
 <script src="js/backtest-curve.js?v=9ab7e3ea2d"></script>
 </section>
 
