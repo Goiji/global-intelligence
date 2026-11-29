@@ -1589,8 +1589,8 @@ window.setHeaderStamp();
   #backtestTab .bt-chart:hover .bt-zoom,#backtestTab .bt-zoomed .bt-zoom{opacity:1}
   #backtestTab .bt-zoom button{font:inherit;font-size:14px;font-weight:800;line-height:1;width:28px;height:28px;border-radius:8px;cursor:pointer;background:rgba(11,16,32,.85);color:var(--text);border:1px solid var(--line)}
   #backtestTab .bt-zoom button:hover{border-color:#8e9bb5}
-  #backtestTab .bt-zoom button[data-z="reset"]{display:none}
-  #backtestTab .bt-zoomed .bt-zoom button[data-z="reset"]{display:inline-block}
+  #backtestTab .bt-zoom button[data-z="reset"]{visibility:hidden}
+  #backtestTab .bt-zoomed .bt-zoom button[data-z="reset"]{visibility:visible}
   #backtestTab .bt-zoomed svg{user-select:none;-webkit-user-select:none}
   #backtestTab .bt-tip .d{color:var(--muted);font-size:11px}
   #backtestTab .bt-tip .cr{color:var(--bad);font-weight:700}
