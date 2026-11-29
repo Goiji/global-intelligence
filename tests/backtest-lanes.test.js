@@ -16,7 +16,7 @@ test('btLanes: outcomes per lane, baseline, pending, and the chart', async () =>
   const o = { dates, px, s0: 0, events, hs: [30, 90], h: 90, name: 'BTC', prefix: '$', ticks: [1000],
     lanes: [{ label: 'A lane', short: 'A' }, { label: 'B lane', short: 'B' }], title: 'T', sub: 'S' };
   const st = sb.btLaneStats(o, 90);
-  assert.deepEqual(st.t.map((t) => [t.up, t.n, t.all]), [[2, 3, 3], [0, 1, 2]]);
+  assert.equal(JSON.stringify(st.t.map((t) => [t.up, t.n, t.all])), "[[2,3,3],[0,1,2]]");
   assert.equal(st.pending, 1);
   assert.ok(st.base > 0.5 && st.base < 1);
   const box = { innerHTML: '' };
