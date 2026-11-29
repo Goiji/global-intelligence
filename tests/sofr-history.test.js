@@ -91,7 +91,7 @@ test('sfRender fills the section and the toggles hide S&P 500 / BTC', async () =
 
 test('SOFR section is wired: cards, toggles, lazy load, nav button, Cloudflare route', () => {
   for (const id of ['btGrpSf', 'sfNow', 'sfToggles', 'sfChart', 'sfEps', 'sfZones', 'sfPoints', 'sfNote']) assert.match(HTML, new RegExp('id="' + id + '"'));
-  assert.match(HTML, /data-go="btGrpSf"/);
+  assert.match(HTML, /data-sec="btGrpSf"/);
   assert.match(HTML, /tabId === 'backtestTab' && typeof window\.btSofrActivate === 'function'/);
   assert.ok(HTML.indexOf('id="ycNote"') < HTML.indexOf('id="sfChart"'), 'after the yield-curve backtest');
   const cf = fs.readFileSync(path.join(__dirname, '..', 'functions', '[[path]].js'), 'utf8');

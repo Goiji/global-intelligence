@@ -135,7 +135,7 @@ test('ycRender fills the section and the toggles hide S&P 500 / BTC', async () =
 
 test('yield curve section is wired: cards, toggles, lazy load, nav button, Cloudflare route', () => {
   for (const id of ['btGrpYc', 'ycNow', 'ycToggles', 'ycChart', 'ycEps', 'ycEvents', 'ycPoints', 'ycNote']) assert.match(HTML, new RegExp('id="' + id + '"'));
-  assert.match(HTML, /data-go="btGrpYc"/);
+  assert.match(HTML, /data-sec="btGrpYc"/);
   assert.match(HTML, /data-k="spx"[\s\S]*data-k="btc"/);
   assert.match(HTML, /tabId === 'backtestTab' && typeof window\.btCurveActivate === 'function'/);
   assert.ok(HTML.indexOf('id="hrNote"') < HTML.indexOf('id="ycChart"'), 'after the Hash Ribbons backtest');
