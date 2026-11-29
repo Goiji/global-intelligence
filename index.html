@@ -1634,13 +1634,13 @@ window.setHeaderStamp();
 </style>
 <div class="wrap">
 <main class="grid">
-<nav class="bt-nav" aria-label="Backtest sections"><button type="button" class="spx" data-go="btGrpSpx"><span>📈</span><b data-en="US stocks · VIX">หุ้นสหรัฐ · VIX</b><small data-en="monthly since 1990">รายเดือน ตั้งแต่ 1990</small></button><button type="button" class="btc" data-go="btGrpBtc"><span>₿</span><b data-en="Bitcoin · DVOL">บิตคอยน์ · DVOL</b><small data-en="daily since 2021">รายวัน ตั้งแต่ 2021</small></button><button type="button" class="hr" data-go="btGrpHr"><span>⛏️</span><b data-en="Bitcoin · Hash Ribbons">บิตคอยน์ · Hash Ribbons</b><small data-en="daily since 2010">รายวัน ตั้งแต่ 2010</small></button><button type="button" class="yc" data-go="btGrpYc"><span>🏦</span><b data-en="Bonds · 10Y−2Y yield curve">บอนด์ยิลด์ · 10Y−2Y</b><small data-en="weekly since 1976">รายสัปดาห์ ตั้งแต่ 1976</small></button></nav>
-<div class="bt-band spx" id="btGrpSpx"><span class="ico">📈</span><div><b data-en="US stocks: S&amp;P 500 and VIX">หุ้นสหรัฐ: S&amp;P 500 กับ VIX</b><small data-en="Monthly data, 1990 to today · from FRED · BTC since 2010">ข้อมูลรายเดือน 1990 – ปัจจุบัน · จาก FRED · BTC ตั้งแต่ 2010</small></div></div>
+<nav class="bt-nav" aria-label="Backtest sections"><button type="button" class="spx" data-go="btGrpSpx"><span>📈</span><b data-en="VIX · S&amp;P 500 + BTC">VIX · S&amp;P 500 + BTC</b><small data-en="monthly since 1990">รายเดือน ตั้งแต่ 1990</small></button><button type="button" class="btc" data-go="btGrpBtc"><span>₿</span><b data-en="DVOL · BTC + S&amp;P 500">DVOL · BTC + S&amp;P 500</b><small data-en="daily since 2021">รายวัน ตั้งแต่ 2021</small></button><button type="button" class="hr" data-go="btGrpHr"><span>⛏️</span><b data-en="Hash Ribbons · BTC + S&amp;P 500">Hash Ribbons · BTC + S&amp;P 500</b><small data-en="daily since 2010">รายวัน ตั้งแต่ 2010</small></button><button type="button" class="yc" data-go="btGrpYc"><span>🏦</span><b data-en="10Y−2Y yield curve · S&amp;P 500 + BTC">10Y−2Y · S&amp;P 500 + BTC</b><small data-en="weekly since 1976">รายสัปดาห์ ตั้งแต่ 1976</small></button></nav>
+<div class="bt-band spx" id="btGrpSpx"><span class="ico">📈</span><div><b data-en="VIX (stock-market fear) vs S&amp;P 500 and BTC">VIX (ความกลัวตลาดหุ้น) กับ S&amp;P 500 และ BTC</b><small data-en="Monthly data, 1990 to today · from FRED · BTC since 2010">ข้อมูลรายเดือน 1990 – ปัจจุบัน · จาก FRED · BTC ตั้งแต่ 2010</small></div></div>
 <section class="card full bt-g spx">
-<h2>🧪 <span data-en="Backtest: stock-market crises vs normal times">Backtest: หุ้นสหรัฐช่วงวิกฤต เทียบช่วงปกติ</span></h2>
+<h2>🧪 <span data-en="Backtest: VIX in crises vs normal times, with S&amp;P 500 and BTC">Backtest: VIX ช่วงวิกฤต เทียบช่วงปกติ กับ S&amp;P 500 และ BTC</span></h2>
 <ol class="bt-what">
 <li><b data-en="Crisis vs normal:">ช่วงวิกฤต เทียบ ช่วงปกติ:</b> <span data-en="the 4 big falls (S&amp;P 500 from peak to bottom) against every other month. How different were VIX, unemployment and the S&amp;P 500 12 months later?">4 ครั้งที่ S&amp;P 500 ลงจากยอดถึงก้น เทียบกับเดือนอื่นทั้งหมด ว่า VIX, อัตราว่างงาน และ S&amp;P 500 อีก 12 เดือนต่อมา ต่างกันแค่ไหน</span></li>
-<li><b data-en="VIX level vs what came next:">ระดับ VIX เทียบ ผลตอบแทนหลังจากนั้น:</b> <span data-en="months grouped by their average VIX, against the S&amp;P 500 12 months later.">แบ่งเดือนตามค่า VIX เฉลี่ย แล้วดูว่า S&amp;P 500 อีก 12 เดือนต่อมาเป็นอย่างไร</span></li>
+<li><b data-en="VIX level vs what came next:">ระดับ VIX เทียบ ผลตอบแทนหลังจากนั้น:</b> <span data-en="months grouped by their average VIX, against the S&amp;P 500 and BTC 12 months later.">แบ่งเดือนตามค่า VIX เฉลี่ย แล้วดูว่า S&amp;P 500 และ BTC อีก 12 เดือนต่อมาเป็นอย่างไร</span></li>
 </ol>
 <p class="bt-lead" data-en="Monthly data since 1990.">ข้อมูลรายเดือนตั้งแต่ปี 1990</p>
 <div class="yc-tg" id="btToggles" role="group" aria-label="Chart lines"><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button></div>
@@ -1652,21 +1652,21 @@ window.setHeaderStamp();
 <div class="bt-scroll"><table id="btCrisis"></table></div>
 </section>
 <section class="card full bt-g spx">
-<h2>🌡️ <span data-en="VIX level vs the S&amp;P 500 a year later">ระดับ VIX กับ S&amp;P 500 อีก 12 เดือนต่อมา</span></h2>
+<h2>🌡️ <span data-en="VIX level vs the S&amp;P 500 and BTC a year later">ระดับ VIX กับ S&amp;P 500 และ BTC อีก 12 เดือนต่อมา</span></h2>
 <div class="bt-scroll"><table id="btZones"></table></div>
 </section>
 <section class="card full bt-g spx">
-<h2>💡 <span data-en="What stands out">สิ่งที่เห็นจากข้อมูล</span></h2>
+<h2>💡 <span data-en="What stands out for VIX">สิ่งที่เห็นจาก VIX</span></h2>
 <ul class="bt-points" id="btPoints"></ul>
 <details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="btNote"></div></details>
 </section>
-<div class="bt-band btc" id="btGrpBtc"><span class="ico">₿</span><div><b data-en="Bitcoin: BTC and DVOL">บิตคอยน์: BTC กับ DVOL</b><small data-en="Daily data, March 2021 to today · from Deribit · S&amp;P 500 from Yahoo">ข้อมูลรายวัน มี.ค. 2021 – ปัจจุบัน · จาก Deribit · S&amp;P 500 จาก Yahoo</small></div></div>
+<div class="bt-band btc" id="btGrpBtc"><span class="ico">₿</span><div><b data-en="DVOL (BTC volatility) vs BTC and S&amp;P 500">DVOL (ความผันผวน BTC) กับ BTC และ S&amp;P 500</b><small data-en="Daily data, March 2021 to today · from Deribit · S&amp;P 500 from Yahoo">ข้อมูลรายวัน มี.ค. 2021 – ปัจจุบัน · จาก Deribit · S&amp;P 500 จาก Yahoo</small></div></div>
 <section class="card full bt-g btc" id="bdv">
-<h2>₿ <span data-en="Backtest: DVOL vs the BTC price">Backtest: DVOL เทียบกับราคา BTC</span></h2>
+<h2>₿ <span data-en="Backtest: DVOL vs BTC and the S&amp;P 500">Backtest: DVOL เทียบกับ BTC และ S&amp;P 500</span></h2>
 <p class="bt-lead" data-en="DVOL is the 30-day volatility the options market expects for BTC (the &quot;VIX of bitcoin&quot;). Daily data since it started in March 2021.">DVOL คือความผันผวนที่ตลาดออปชันคาดไว้สำหรับ BTC ใน 30 วันข้างหน้า (เหมือน VIX ของบิตคอยน์) ใช้ข้อมูลรายวันตั้งแต่เริ่มมี DVOL ในเดือนมีนาคม 2021</p>
 <ol class="bt-what">
 <li><b data-en="Each big BTC fall:">BTC ลงแรงแต่ละรอบ:</b> <span data-en="DVOL at the peak, at its highest during the fall and at the bottom, and what BTC did 30 and 90 days later.">DVOL ตอนราคาขึ้นยอด ตอนพุ่งสูงสุดระหว่างทาง และตอนราคาถึงก้น แล้ว BTC อีก 30 และ 90 วันต่อมาเป็นอย่างไร</span></li>
-<li><b data-en="DVOL level vs what came next:">ระดับ DVOL เทียบ ผลตอบแทนหลังจากนั้น:</b> <span data-en="days grouped by DVOL, against BTC 30 and 90 days later.">แบ่งวันตามค่า DVOL แล้วดูว่า BTC อีก 30 และ 90 วันต่อมาเป็นอย่างไร</span></li>
+<li><b data-en="DVOL level vs what came next:">ระดับ DVOL เทียบ ผลตอบแทนหลังจากนั้น:</b> <span data-en="days grouped by DVOL, against BTC and the S&amp;P 500 30 and 90 days later.">แบ่งวันตามค่า DVOL แล้วดูว่า BTC และ S&amp;P 500 อีก 30 และ 90 วันต่อมาเป็นอย่างไร</span></li>
 <li><b data-en="Expected swing vs actual swing:">แกว่งที่คาด เทียบ แกว่งจริง:</b> <span data-en="the range DVOL implied against how far BTC really moved.">กรอบที่ DVOL บอกไว้ เทียบกับที่ราคา BTC ขยับจริง</span></li>
 </ol>
 <div class="yc-tg" id="bdvToggles" role="group" aria-label="Chart lines"><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button></div>
@@ -1678,7 +1678,7 @@ window.setHeaderStamp();
 <div class="bt-scroll"><table id="bdvFalls"></table></div>
 </section>
 <section class="card full bt-g btc">
-<h2>🌡️ <span data-en="DVOL level vs BTC 30 and 90 days later">ระดับ DVOL กับ BTC อีก 30 และ 90 วันต่อมา</span></h2>
+<h2>🌡️ <span data-en="DVOL level vs BTC and the S&amp;P 500 30 and 90 days later">ระดับ DVOL กับ BTC และ S&amp;P 500 อีก 30 และ 90 วันต่อมา</span></h2>
 <div class="bt-scroll"><table id="bdvZones"></table></div>
 </section>
 <section class="card full bt-g btc">
@@ -1686,18 +1686,18 @@ window.setHeaderStamp();
 <div class="bt-scroll"><table id="bdvSwing"></table></div>
 </section>
 <section class="card full bt-g btc">
-<h2>💡 <span data-en="What stands out for BTC">สิ่งที่เห็นจากข้อมูล BTC</span></h2>
+<h2>💡 <span data-en="What stands out for DVOL">สิ่งที่เห็นจาก DVOL</span></h2>
 <ul class="bt-points" id="bdvPoints"></ul>
 <details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="bdvNote"></div></details>
 </section>
-<div class="bt-band hr" id="btGrpHr"><span class="ico">⛏️</span><div><b data-en="Bitcoin: Hash Ribbons (miner capitulation)">บิตคอยน์: Hash Ribbons (นักขุดถอดใจ)</b><small data-en="Daily data, 2010 to today · from blockchain.com · S&amp;P 500 from Yahoo">ข้อมูลรายวัน 2010 – ปัจจุบัน · จาก blockchain.com · S&amp;P 500 จาก Yahoo</small></div></div>
+<div class="bt-band hr" id="btGrpHr"><span class="ico">⛏️</span><div><b data-en="Hash Ribbons (miner capitulation) vs BTC and S&amp;P 500">Hash Ribbons (นักขุดถอดใจ) กับ BTC และ S&amp;P 500</b><small data-en="Daily data, 2010 to today · from blockchain.com · S&amp;P 500 from Yahoo">ข้อมูลรายวัน 2010 – ปัจจุบัน · จาก blockchain.com · S&amp;P 500 จาก Yahoo</small></div></div>
 <section class="card full bt-g hr" id="hr">
 <h2>⛏️ <span data-en="Backtest: Hash Ribbons buy signal">Backtest: สัญญาณซื้อ Hash Ribbons</span></h2>
 <p class="bt-lead" data-en="Hashrate is the computing power miners point at bitcoin. When it falls for weeks, miners are switching machines off because mining no longer pays (a &quot;capitulation&quot;). The buy signal comes when hashrate recovers and the price starts rising again.">Hashrate คือพลังขุดรวมของทั้งเครือข่าย ถ้าลดลงต่อเนื่องหลายสัปดาห์ แปลว่านักขุดทยอยปิดเครื่องเพราะขุดไม่คุ้ม (นักขุดถอดใจ) สัญญาณซื้อจะเกิดเมื่อ hashrate ฟื้นกลับ และราคาเริ่มมีแรงขึ้น</p>
 <ol class="bt-what">
 <li><b data-en="Capitulation:">นักขุดถอดใจ:</b> <span data-en="the 30-day average hashrate drops below the 60-day average (red shading on the chart).">hashrate เฉลี่ย 30 วันตกลงต่ำกว่าเฉลี่ย 60 วัน (แถบแดงในกราฟ)</span></li>
 <li><b data-en="Buy signal:">สัญญาณซื้อ:</b> <span data-en="the 30-day average is back above the 60-day and the 10-day average price is above the 20-day (green triangles).">เส้น 30 วันกลับขึ้นเหนือ 60 วัน และราคาเฉลี่ย 10 วันอยู่เหนือ 20 วัน (สามเหลี่ยมเขียว)</span></li>
-<li><b data-en="What came next:">หลังจากนั้น:</b> <span data-en="BTC 30, 90, 180 days and 1 year after each signal, against buying on any day.">BTC อีก 30, 90, 180 วัน และ 1 ปีหลังสัญญาณ เทียบกับซื้อวันไหนก็ได้</span></li>
+<li><b data-en="What came next:">หลังจากนั้น:</b> <span data-en="BTC and the S&amp;P 500 30, 90, 180 days and 1 year after each signal, against buying on any day.">BTC และ S&amp;P 500 อีก 30, 90, 180 วัน และ 1 ปีหลังสัญญาณ เทียบกับซื้อวันไหนก็ได้</span></li>
 </ol>
 <div id="hrNow"></div>
 <div class="yc-tg" id="hrToggles" role="group" aria-label="Chart lines"><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button></div>
@@ -1705,7 +1705,7 @@ window.setHeaderStamp();
 <div class="bt-legend"><span><i style="background:#f7931a"></i><span data-en="BTC (log)">BTC (log)</span></span><span><i style="background:#d4b26a"></i>S&amp;P 500 (log)</span><span><i style="background:#45d483"></i><i style="background:#ff6577;margin-left:-3px"></i><span data-en="Lower panel: 30-day avg hashrate above / below the 60-day">กราฟล่าง: hashrate เฉลี่ย 30 วัน สูงกว่า / ต่ำกว่า 60 วัน</span></span><span><i style="background:rgba(255,101,119,.25);height:10px"></i><span data-en="Capitulation">ช่วงนักขุดถอดใจ</span></span><span><span style="color:#45d483">▲</span> <span data-en="Buy signal">สัญญาณซื้อ</span></span></div>
 </section>
 <section class="card full bt-g hr">
-<h2>📋 <span data-en="Each capitulation and what BTC did after the signal">นักขุดถอดใจแต่ละรอบ กับ BTC หลังสัญญาณซื้อ</span></h2>
+<h2>📋 <span data-en="Each capitulation, and BTC and the S&amp;P 500 after the signal">นักขุดถอดใจแต่ละรอบ กับ BTC และ S&amp;P 500 หลังสัญญาณซื้อ</span></h2>
 <div class="bt-scroll"><table id="hrSignals"></table></div>
 </section>
 <section class="card full bt-g hr">
@@ -1717,7 +1717,7 @@ window.setHeaderStamp();
 <ul class="bt-points" id="hrPoints"></ul>
 <details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="hrNote"></div></details>
 </section>
-<div class="bt-band yc" id="btGrpYc"><span class="ico">🏦</span><div><b data-en="Bonds: 10Y−2Y yield curve vs S&amp;P 500 and BTC">บอนด์ยิลด์: 10 ปี ลบ 2 ปี เทียบ S&amp;P 500 และ BTC</b><small data-en="Weekly data, 1976 to today · from FRED">ข้อมูลรายสัปดาห์ 1976 – ปัจจุบัน · จาก FRED</small></div></div>
+<div class="bt-band yc" id="btGrpYc"><span class="ico">🏦</span><div><b data-en="10Y−2Y yield curve vs S&amp;P 500 and BTC">บอนด์ยิลด์ 10 ปี ลบ 2 ปี กับ S&amp;P 500 และ BTC</b><small data-en="Weekly data, 1976 to today · from FRED">ข้อมูลรายสัปดาห์ 1976 – ปัจจุบัน · จาก FRED</small></div></div>
 <section class="card full bt-g yc" id="yc">
 <h2>🏦 <span data-en="Backtest: when the yield curve inverts">Backtest: เมื่อ yield curve กลับหัว</span></h2>
 <p class="bt-lead" data-en="The 10-year Treasury yield minus the 2-year. Normally long-term rates are higher, so it is positive. When it drops below 0 (the curve &quot;inverts&quot;), the bond market expects rates to fall, which has often come before a recession.">ยิลด์พันธบัตรสหรัฐ 10 ปี ลบ 2 ปี ปกติดอกเบี้ยระยะยาวสูงกว่า ค่านี้จึงเป็นบวก ถ้าติดลบ (curve กลับหัว) แปลว่าตลาดบอนด์คาดว่าดอกเบี้ยจะลดลง ซึ่งในอดีตมักเกิดก่อน recession</p>
