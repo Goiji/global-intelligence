@@ -74,14 +74,15 @@
   const LV = [['ok', tr('เงินสดล้นระบบ', 'cash is plentiful')], ['ok', tr('เริ่มตึง', 'starting to tighten')], ['cap', tr('ตึงตัว', 'tight')], ['cap', tr('ตึงมาก', 'stressed')]];
 
   const view = { spx: true, btc: true };
-  let DATA = null, STATS = null, tog = null;
+  let DATA = null, STATS = null, tog = null, LB = null;
+  const SF_HEAVY = 25;   // lanes in the event chart: peak below / at or above this many bp
   const on = k => view[k] && STATS.has[k];
 
   function sfRender(D){
     DATA = D; STATS = sfStats(D);
     const S = STATS, el = id => document.getElementById(id), N = S.now;
     if(!el('sfChart')) return;
-    if(!tog && window.btToggles) tog = window.btToggles('sfToggles', view, () => { sfTables(); sfChart(); });
+    if(!tog && window.btToggles) tog = window.btToggles('sfToggles', view, () => { sfTables(); sfChart(); if(LB) LB.draw(); });
     if(tog){ tog.avail('spx', S.has.spx, tr('ยังโหลดข้อมูล S&P 500 ไม่ได้', 'S&P 500 data has not loaded')); tog.avail('btc', S.has.btc, tr('ยังโหลดข้อมูล BTC ไม่ได้', 'BTC data has not loaded')); }
 
     el('sfNow').innerHTML = '<div class="hr-now ' + LV[N.level][0] + '"><b>' + tr('ตอนนี้: SOFR − IORB = ', 'Now: SOFR − IORB = ') + bp(N.spread) + ' (' + LV[N.level][1] + ')</b><span>'
@@ -117,6 +118,21 @@
       'Daily data (SOFR days) ' + dm(S.first) + ' – ' + dm(S.last) + ' · SOFR: FRED SOFR · Rate on reserves: FRED IORB from ' + (DATA.iorbFrom ? dm(DATA.iorbFrom) : 'Jul 2021') + ', before that IOER, which IORB replaced · S&P 500: Yahoo ^GSPC, price only · BTC: blockchain.com · Stress episode = SOFR at least +' + SF_TH + ' bp above it; another such day within ' + SF_GAP + ' business days counts as the same episode · Horizons are business days (1 mo = 21, 1 yr = 252) · The latest day is not used as a result · The past does not predict the future');
 
     sfChart();
+    sfLanes();
+  }
+
+  // each stress episode on its own, light vs heavy (shared chart in js/backtest-lanes.js)
+  function sfLanes(){
+    if(!window.btLaneBlock || !STATS.eps.length) return;
+    const D = DATA, E = STATS.eps;
+    const ev = E.map(e => ({ i: e.a, from: e.a, lane: e.peak >= SF_HEAVY ? 1 : 0, note: tr('ช่วงตึง สูงสุด ', 'Stress episode, peak ') + bp(e.peak) }));
+    LB = window.btLaneBlock('sfLanes', { hs: [30, 90, 180], h: 90,
+      common: { dates: D.dates, s0: 0, events: ev,
+        lanes: [{ label: tr('ตึงเบา (+' + SF_TH + ' ถึง +' + SF_HEAVY + ' bp)', 'Mild (+' + SF_TH + ' to +' + SF_HEAVY + ' bp)'), short: tr('ตึงเบา', 'mild'), color: '#8ee8de' }, { label: tr('ตึงแรง (≥ +' + SF_HEAVY + ' bp)', 'Severe (≥ +' + SF_HEAVY + ' bp)'), short: tr('ตึงแรง', 'severe'), color: '#ff8a98' }],
+        extra: i => '<div class="d">SOFR − ' + (D.iorbFrom && D.dates[i] >= D.iorbFrom ? 'IORB ' : 'IOER ') + bp(D.spread[i]) + '</div>' },
+      assets: () => [on('spx') && { name: 'S&P 500', px: D.spx, prefix: '', ticks: [2000, 3000, 4000, 5000, 6000, 7000] }, on('btc') && { name: 'BTC', px: D.btc, prefix: '$', ticks: [5000, 10000, 20000, 50000, 100000] }].filter(Boolean),
+      title: a => tr('หลังตลาด repo ตึงตัว ' + a.name + ' ตึงเบากับตึงแรง', a.name + ' after repo stress, mild vs severe'),
+      sub: (a, h) => tr('ตั้งแต่ ' + STATS.first.slice(0, 4) + ' SOFR สูงกว่าดอกเบี้ยเงินสำรอง ≥ +' + SF_TH + ' bp มา ' + E.length + ' ช่วง · ไล่ดูทีละครั้งว่าอีก ' + h + ' วันราคา ' + a.name + ' อยู่ตรงไหน', E.length + ' stress episodes since ' + STATS.first.slice(0, 4) + ' · where was ' + a.name + ' ' + h + ' days after each one began?') });
   }
 
   function sfTables(){

@@ -112,74 +112,24 @@
 
   function rsDraw(){
     const el = id => document.getElementById(id);
-    ['btc', 'spx'].forEach(k => { const box = el(k === 'btc' ? 'rsBtc' : 'rsSpx'); if(!box) return; box.style.display = on(k) ? '' : 'none'; box.innerHTML = on(k) ? rsPanel(STATS[k]) : ''; if(on(k)) rsHover(box, STATS[k]); });
+    ['btc', 'spx'].forEach(k => { const box = el(k === 'btc' ? 'rsBtc' : 'rsSpx'); if(!box) return; box.style.display = on(k) ? '' : 'none'; box.innerHTML = ''; if(on(k)) rsPanel(box, STATS[k]); });
     if(el('rsOff')) el('rsOff').innerHTML = on('btc') || on('spx') ? '' : '<p class="muted">' + tr('เปิด BTC หรือ S&P 500 ด้านบนเพื่อดูกราฟ', 'Turn on BTC or the S&P 500 above to see the chart') + '</p>';
     rsChecks(); rsPoints();
   }
 
-  // one asset's chart in the style of the original: price coloured by the outcome after each drop,
-  // and two lanes below (reserves rising / falling) with ▲ / ▼ per drop and the count on the right
-  let GEO = {};
-  function rsPanel(S){
-    const h = opt.h, U = rsSummary(S, opt.recent), s0 = U.s0, H = U.h[h], name = NAME[S.asset];
-    const n = S.n - s0, W = 1100, L = 150, R = 210, T = 14, PB = 300, xr = W - R;
-    const x = i => L + (xr - L) * (i - s0) / Math.max(1, n - 1);
-    const vals = S.px.slice(s0).filter(v => v > 0), lo = Math.log(Math.min.apply(null, vals) * 0.92), hi = Math.log(Math.max.apply(null, vals) * 1.06);
-    const y = v => T + (PB - T) * (1 - (Math.log(v) - lo) / (hi - lo));
-    GEO[S.asset] = { W, H: PB, L, R, T, B: 0, n, x: k => x(k + s0), y, s0 };
-    const g = [];
-    // grid: price ticks and years
-    const ticks = S.asset === 'btc' ? [100, 300, 1000, 3000, 10000, 20000, 50000, 100000] : [800, 1000, 1500, 2000, 3000, 4000, 5000, 7000];
-    ticks.forEach(v => { const yy = y(v); if(yy < T + 4 || yy > PB - 4) return; g.push('<line x1="' + L + '" x2="' + xr + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + C.grid + '"/><text x="' + (L - 8) + '" y="' + (yy + 4).toFixed(1) + '" fill="' + C.mut + '" font-size="12" font-weight="700" text-anchor="end">' + (S.asset === 'btc' ? '$' : '') + v.toLocaleString('en-US') + '</text>'); });
-    const y0 = +S.dates[s0].slice(0, 4), y1 = +S.last.slice(0, 4), step = y1 - y0 > 14 ? 2 : 1;
-    for(let yr = y0 + 1; yr <= y1 + 1; yr++){ if((yr - y0) % step) continue; const t = dnum(yr + '-01-01'), xx = L + (xr - L) * (t - S.dn[s0]) / (S.dn[S.n - 1] - S.dn[s0]); if(xx > xr + 30) continue; g.push('<text x="' + xx.toFixed(1) + '" y="' + (PB + 18) + '" fill="' + C.mut + '" font-size="12" font-weight="700" text-anchor="middle">' + yr + '</text>'); }
-    // price: grey, then the H days after each drop in green (higher) or red (lower)
-    const seg = (a, b) => { let d = ''; for(let i = a; i <= b; i++) if(S.px[i]) d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(S.px[i]).toFixed(1); return d; };
-    g.push('<path d="' + seg(s0, S.n - 1) + '" fill="none" stroke="' + C.px + '" stroke-width="1.6"/>');
-    U.ev.forEach(e => { const o = e.out[h]; if(o) g.push('<path d="' + seg(e.i, o.k) + '" fill="none" stroke="' + (o.ret > 0 ? C.up : C.down) + '" stroke-width="2.6" stroke-linejoin="round"/>'); });
-    // lanes
-    const LY = { rise: [PB + 34, PB + 104], fall: [PB + 112, PB + 182] }, HH = PB + 192;
-    ['rise', 'fall'].forEach(d => {
-      const [a, b] = LY[d], t = H[d], col = d === 'rise' ? C.up : C.down;
-      g.push('<rect x="4" y="' + a + '" width="' + (W - 8) + '" height="' + (b - a) + '" rx="12" fill="rgba(255,255,255,.045)" stroke="rgba(255,255,255,.08)"/>');
-      g.push('<text x="18" y="' + (a + 30) + '" fill="' + col + '" font-size="15" font-weight="800">' + (d === 'rise' ? tr('เงินสำรองกำลังเพิ่ม', 'Reserves rising') : tr('เงินสำรองกำลังลด', 'Reserves falling')) + '</text>');
-      g.push('<text x="18" y="' + (a + 50) + '" fill="' + C.mut + '" font-size="12">' + U.ev.filter(e => e.dir === d).length + tr(' ครั้ง', ' drops') + '</text>');
-      g.push('<text x="' + (W - 18) + '" y="' + (a + 34) + '" text-anchor="end" fill="' + col + '"><tspan font-size="30" font-weight="800">' + t.up + '</tspan><tspan font-size="14" font-weight="700" dx="6">' + tr('จาก ', 'of ') + t.n + tr(' ครั้ง', '') + '</tspan></text>');
-      g.push('<text x="' + (W - 18) + '" y="' + (a + 54) + '" text-anchor="end" fill="' + C.mut + '" font-size="12">' + tr('ราคาสูงกว่าเดิม (' + pc(t.share) + ')', 'ended higher (' + pc(t.share) + ')') + '</text>');
-    });
-    // markers: dotted line from the drop down to its lane, staggered when drops sit close together
-    const last = { rise: { x: -99, lv: 0 }, fall: { x: -99, lv: 0 } };
-    U.ev.forEach(e => {
-      const o = e.out[h], xx = x(e.i), yy = y(e.px), ln = last[e.dir], lv = xx - ln.x < 22 ? (ln.lv + 1) % 2 : 0; last[e.dir] = { x: xx, lv };
-      const my = LY[e.dir][0] + 36 + (lv ? -16 : 6), col = !o ? C.mut : o.ret > 0 ? C.up : C.down;
-      g.push('<line x1="' + xx.toFixed(1) + '" x2="' + xx.toFixed(1) + '" y1="' + (yy + 6).toFixed(1) + '" y2="' + (my - 12) + '" stroke="' + C.mut + '" stroke-opacity=".55" stroke-dasharray="2 3"/>');
-      g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + yy.toFixed(1) + '" r="5.5" fill="#0b1020" stroke="' + (o ? col : C.txt) + '" stroke-width="2.4"/>');
-      if(!o) g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + my + '" r="11" fill="none" stroke="#d4b26a" stroke-width="1.6" stroke-dasharray="3 3"/><text x="' + xx.toFixed(1) + '" y="' + (my + 5) + '" fill="#d4b26a" font-size="13" font-weight="800" text-anchor="middle">?</text>');
-      else g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + my + '" r="11" fill="' + col + '"/><path d="' + (o.ret > 0 ? 'M' + (xx - 5).toFixed(1) + ' ' + (my + 3.5) + 'L' + (xx + 5).toFixed(1) + ' ' + (my + 3.5) + 'L' + xx.toFixed(1) + ' ' + (my - 5) + 'Z' : 'M' + (xx - 5).toFixed(1) + ' ' + (my - 3.5) + 'L' + (xx + 5).toFixed(1) + ' ' + (my - 3.5) + 'L' + xx.toFixed(1) + ' ' + (my + 5) + 'Z') + '" fill="#0b1020"/>');
-    });
-
-    const yrs = Math.round((S.dn[S.n - 1] - S.dn[s0]) / 365.25);
-    const thin = H.rise.n < 3 || H.fall.n < 3, gap = thin ? 0 : H.rise.share - H.fall.share;
-    const verdict = thin ? tr('ตัวอย่างน้อยเกินจะสรุป', 'too few cases to say') : gap >= 0.25 ? tr('ต่างกันที่ ' + h + ' วัน', 'differ at ' + h + ' days')
-      : gap <= -0.25 ? tr('กลับกันที่ ' + h + ' วัน (ตอนลดดีกว่า)', 'reversed at ' + h + ' days (falling did better)') : tr('แทบไม่ต่างกันที่ ' + h + ' วัน', 'barely differ at ' + h + ' days');
-    const others = RS_H.filter(k => k !== h).map(k => tr('ถ้าดู ' + k + ' วัน: ', 'At ' + k + ' days: ') + tr('เพิ่ม ', 'rising ') + ofn(U.h[k].rise) + tr(' ครั้ง กับ ลด ', ', falling ') + ofn(U.h[k].fall) + tr(' ครั้ง', ''));
-    return '<div class="rs-head"><h3>' + tr('หลัง ' + name + ' ร่วงแรง เงินสำรองแบงก์เพิ่มหรือลด ', 'After a sharp ' + name + ' drop, rising vs falling reserves ') + '<em class="' + (thin || Math.abs(gap) < 0.25 ? 'flat' : gap < 0 ? 'rev' : '') + '">' + verdict + '</em></h3>'
-      + '<p>' + yrs + tr(' ปี · ' + name + ' ลงเกิน ' + pc(RS_DROP[S.asset]) + ' ใน 2 สัปดาห์ มา ' + U.ev.length + ' ครั้ง · ไล่ดูทีละครั้งว่าอีก ' + h + ' วันราคาอยู่ตรงไหน', ' years · ' + name + ' fell more than ' + pc(RS_DROP[S.asset]) + ' in 2 weeks ' + U.ev.length + ' times · where was the price ' + h + ' days after each one?') + '</p>'
-      + '<div class="rs-leg"><span><i style="background:' + C.up + '"></i>' + tr('อีก ' + h + ' วัน ราคาสูงกว่าวันที่ลง', h + ' days later, above the drop day') + '</span><span><i style="background:' + C.down + '"></i>' + tr('ต่ำกว่าวันที่ลง', 'below it') + '</span><span><i style="background:' + C.px + '"></i>' + tr('ราคา ' + name + ' (สเกลลอการิทึม)', name + ' price (log scale)') + '</span></div></div>'
-      + '<div class="bt-chart bt-scroll rs-chart"><svg viewBox="0 0 ' + W + ' ' + HH + '" role="img" aria-label="' + tr('การร่วงแรงของ ' + name + ' แยกตามเงินสำรองแบงก์เพิ่มหรือลด', 'Sharp ' + name + ' drops split by rising or falling bank reserves') + '">' + g.join('') + '</svg></div>'
-      + '<div class="rs-foot"><b>' + tr('อีก ' + h + ' วัน ราคาสูงกว่าเดิม: เงินสำรองเพิ่ม ' + ofn(H.rise) + ' ครั้ง (' + pc(H.rise.share) + ') · ลด ' + ofn(H.fall) + ' ครั้ง (' + pc(H.fall.share) + ')', 'Higher ' + h + ' days later: reserves rising ' + ofn(H.rise) + ' (' + pc(H.rise.share) + '), falling ' + ofn(H.fall) + ' (' + pc(H.fall.share) + ')') + '</b><b>' + tr('เทียบ: วันทั่วไป ราว ' + pc(H.all.share) + ' ของวัน ราคาอีก ' + h + ' วันสูงกว่าเดิม', 'Compare: on a typical day, the price was higher ' + h + ' days later ' + pc(H.all.share) + ' of the time') + '</b><span>' + others.join(' · ') + (H.pending ? ' · ' + tr('ยังไม่รู้ผล ' + H.pending + ' ครั้ง', H.pending + ' still pending') : '') + '</span></div>';
-  }
-
-  function rsHover(box, S){
-    const G = GEO[S.asset], wrap = box.querySelector && box.querySelector('.rs-chart');
-    if(!window.btHover || !wrap) return;
-    const s0 = G.s0, sl = a => a.slice(s0);
-    const evAt = {}; S.ev.forEach(e => { evAt[e.i - s0] = e; });
-    window.btHover(wrap, { W: G.W, H: G.H, L: G.L, R: G.R, T: G.T, B: 0, n: G.n, x: G.x,
-      label: i => dm(S.dates[i + s0]),
-      bands: S.ev.filter(e => e.i >= s0).map(e => ({ from: Math.max(0, e.from - s0), to: e.i - s0, name: tr('ร่วง ', 'Fell ') + pct(e.drop, 0) + tr(' ใน 2 สัปดาห์', ' in 2 weeks') + (e.out[opt.h] ? ' → ' + pct(e.out[opt.h].ret, 0) + tr(' อีก ' + opt.h + ' วัน', ' ' + opt.h + ' days on') : '') })),
-      series: [{ name: NAME[S.asset], color: '#d9e0ef', values: sl(S.px), y: G.y, fmt: v => (S.asset === 'btc' ? '$' : '') + Math.round(v).toLocaleString('en-US') }],
-      extra: i => S.lvl[i + s0] == null ? '' : '<div class="d">' + tr('เงินสำรอง ', 'Reserves ') + tn(S.lvl[i + s0]) + ' (' + pct(S.chg[i + s0], 1) + tr(' ใน 4 สัปดาห์', ' in 4 wks') + ')</div>' });
+  // one asset's chart in the style of the original (shared renderer in js/backtest-lanes.js)
+  function rsPanel(box, S){
+    if(!window.btLanes) return;
+    const h = opt.h, U = rsSummary(S, opt.recent), name = NAME[S.asset];
+    const yrs = Math.round((S.dn[S.n - 1] - S.dn[U.s0]) / 365.25);
+    window.btLanes(box, { dates: S.dates, px: S.px, s0: U.s0, hs: RS_H, h, name, prefix: S.asset === 'btc' ? '$' : '',
+      ticks: S.asset === 'btc' ? [100, 300, 1000, 3000, 10000, 20000, 50000, 100000] : [800, 1000, 1500, 2000, 3000, 4000, 5000, 7000],
+      events: S.ev.map(e => ({ i: e.i, from: e.from, lane: e.dir === 'rise' ? 0 : 1, note: tr('ร่วง ', 'Fell ') + pct(e.drop, 0) + tr(' ใน 2 สัปดาห์', ' in 2 weeks') })),
+      lanes: [{ label: tr('เงินสำรองกำลังเพิ่ม', 'Reserves rising'), short: tr('เงินสำรองเพิ่ม', 'reserves rising') }, { label: tr('เงินสำรองกำลังลด', 'Reserves falling'), short: tr('ตอนลด', 'falling') }],
+      title: tr('หลัง ' + name + ' ร่วงแรง เงินสำรองแบงก์เพิ่มหรือลด', 'After a sharp ' + name + ' drop, rising vs falling reserves'),
+      sub: yrs + tr(' ปี · ' + name + ' ลงเกิน ' + pc(RS_DROP[S.asset]) + ' ใน 2 สัปดาห์ มา ' + U.ev.length + ' ครั้ง · ไล่ดูทีละครั้งว่าอีก ' + h + ' วันราคาอยู่ตรงไหน', ' years · ' + name + ' fell more than ' + pc(RS_DROP[S.asset]) + ' in 2 weeks ' + U.ev.length + ' times · where was the price ' + h + ' days after each one?'),
+      aria: tr('การร่วงแรงของ ' + name + ' แยกตามเงินสำรองแบงก์เพิ่มหรือลด', 'Sharp ' + name + ' drops split by rising or falling bank reserves'),
+      extra: i => S.lvl[i] == null ? '' : '<div class="d">' + tr('เงินสำรอง ', 'Reserves ') + tn(S.lvl[i]) + ' (' + pct(S.chg[i], 1) + tr(' ใน 4 สัปดาห์', ' in 4 wks') + ')</div>' });
   }
 
   // the same split at every horizon, against all days with reserves rising / falling
