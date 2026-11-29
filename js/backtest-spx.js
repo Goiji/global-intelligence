@@ -183,22 +183,33 @@
     ui.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Reset zoom">⟲</button>';
     ui.title = tr('ซูมแกนเวลา: ปุ่ม + / −, Ctrl + ล้อเมาส์ หรือถ่างสองนิ้ว · ลากเพื่อเลื่อน · ดับเบิลคลิกเพื่อกลับ', 'Zoom the time axis: + / − buttons, Ctrl + wheel or pinch · drag to pan · double-click to reset');
     box.appendChild(ui);
-    // anchor x of every element that must keep its shape: text, circles, small marker paths
+    // sort the chart's elements once: frames and axis labels stay fixed on screen, text / dots /
+    // small markers move but keep their shape, and lines / areas are clipped to the plot band
+    let clipRect = null;
     function collect(){
       items = [];
       if(!svg.querySelectorAll) return;
-      svg.querySelectorAll('text, circle, path').forEach(el => {
-        if(el.getAttribute('data-nz')) return;
+      const NS = 'http://www.w3.org/2000/svg', id = 'btz' + Math.random().toString(36).slice(2, 9);
+      const cp = document.createElementNS(NS, 'clipPath'); cp.setAttribute('id', id); cp.setAttribute('clipPathUnits', 'userSpaceOnUse');
+      clipRect = document.createElementNS(NS, 'rect'); clipRect.setAttribute('y', 0); clipRect.setAttribute('height', H); cp.appendChild(clipRect);
+      const defs = document.createElementNS(NS, 'defs'); defs.appendChild(cp); svg.insertBefore(defs, svg.firstChild);
+      svg.querySelectorAll('text, circle, path, line, rect, polyline, polygon').forEach(el => {
+        if(el.getAttribute('data-nz') || el.closest && el.closest('defs')) return;
+        const tag = el.tagName.toLowerCase();
+        if(tag === 'rect' && +el.getAttribute('width') >= W * 0.8){ items.push({ el, k: 'fixed', ax: 0 }); return; }
         let ax = null;
-        if(el.tagName === 'text') ax = +el.getAttribute('x');
-        else if(el.tagName === 'circle') ax = +el.getAttribute('cx');
-        else if(el.getBBox){ try{ const b = el.getBBox(); if(b.width <= 16 && b.height <= 16) ax = b.x + b.width / 2; }catch(e){} }
-        if(ax != null && isFinite(ax)) items.push([el, ax]);
+        if(tag === 'text') ax = +el.getAttribute('x');
+        else if(tag === 'circle') ax = +el.getAttribute('cx');
+        else if(tag === 'path' && el.getBBox){ try{ const b = el.getBBox(); if(b.width <= 16 && b.height <= 16) ax = b.x + b.width / 2; }catch(e){} }
+        if(ax != null && isFinite(ax)){
+          const edge = ax < L || ax > W - R, mid = el.getAttribute('text-anchor') === 'middle';
+          items.push({ el, k: tag === 'text' && edge && !mid ? 'fixed' : 'shape', ax });
+        } else items.push({ el, k: 'clip', url: 'url(#' + id + ')' });
       });
     }
-    function fix(el, ax){
-      if(z === 1){ el.removeAttribute ? el.removeAttribute('transform') : el.setAttribute('transform', ''); return; }
-      const t = ax < L || ax > W - R ? vx + ax / z : ax;   // axis labels stay put on screen
+    function fix(el, ax, fixed){
+      if(z === 1){ el.removeAttribute('transform'); return; }
+      const t = fixed ? vx + ax / z : ax;
       el.setAttribute('transform', 'translate(' + t.toFixed(2) + ' 0) scale(' + (1 / z).toFixed(5) + ' 1) translate(' + (-ax).toFixed(2) + ' 0)');
     }
     function apply(){
@@ -207,7 +218,12 @@
       svg.setAttribute('preserveAspectRatio', z > 1 ? 'none' : 'xMidYMid meet');
       svg.style.aspectRatio = z > 1 ? W + ' / ' + H : '';   // keep the chart's height while the viewBox narrows
       if(!items) collect();
-      items.forEach(([el, ax]) => fix(el, ax));
+      if(clipRect){ clipRect.setAttribute('x', (vx + L / z).toFixed(2)); clipRect.setAttribute('width', ((W - L - R) / z).toFixed(2)); }
+      items.forEach(it => {
+        if(it.k === 'clip'){ if(z > 1) it.el.setAttribute('clip-path', it.url); else it.el.removeAttribute('clip-path'); return; }
+        fix(it.el, it.ax, it.k === 'fixed');
+        if(it.k === 'shape'){ const sx = (it.ax - vx) * z; it.el.style.visibility = z > 1 && (sx < L - 2 || sx > W - R + 2) ? 'hidden' : ''; }
+      });
       svg.style.touchAction = z > 1 ? 'pan-y' : '';
       svg.style.cursor = z > 1 ? (drag ? 'grabbing' : 'grab') : '';
       box.classList.toggle('bt-zoomed', z > 1);
@@ -239,7 +255,7 @@
     });
     const end = ev => { pts.delete(ev.pointerId); if(pts.size < 2) pinch = null; if(drag){ drag = null; apply(); } };
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
-    return { toSvg, busy: () => !!pinch || (!!drag && moved), fix: (el, ax) => fix(el, ax) };
+    return { toSvg, busy: () => !!pinch || (!!drag && moved), fix: (el, ax) => fix(el, ax, false) };
   }
   window.btZoom = btZoom;
 
