@@ -372,8 +372,15 @@ body{margin:0}
   #btcTab .rr-term .etf-tip small{display:block; color:var(--muted);}
   #btcTab .rr-term .cap{font-size:10px; color:var(--muted); display:flex; justify-content:space-between; margin-top:2px;}
   /* GEX + volume profile panels */
-  #btcTab .gex-stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:12px;}
-  @media (max-width:800px){ #btcTab .gex-stats{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;} }
+  #btcTab .gex-stats{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-top:12px;}
+  @media (max-width:1000px){ #btcTab .gex-stats{grid-template-columns:repeat(3,minmax(0,1fr));} }
+  @media (max-width:800px){ #btcTab .gex-stats{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;} #btcTab .gx.mp{grid-column:span 2;} }
+  #btcTab .gx.mp{border-color:rgba(184,192,212,.35);}
+  #btcTab .gex-lv-days{margin:8px 0 6px;}
+  #btcTab .gex-levels{position:relative; overflow-x:auto;}
+  #btcTab .gex-levels svg{display:block; width:100%; height:auto; min-width:560px;}
+  #btcTab .gex-levels text{font-family:inherit;}
+  #btcTab .gex-lv-note{font-size:11.5px; line-height:1.6; margin:6px 0 0;}
   #btcTab .gx{border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:rgba(255,255,255,.025); min-width:0;}
   #btcTab .gx.zg{border-color:rgba(244,201,93,.45); background:rgba(244,201,93,.06);}
   #btcTab .gx .k{display:block; font-size:11px; color:var(--sub);}
@@ -2512,9 +2519,15 @@ window.setHeaderStamp();
         <div class="gx zg"><span class="k" data-en="Zero gamma (flip)">Zero gamma (จุดเปลี่ยน)</span><b id="gexZero">–</b><small id="gexZeroSub"></small></div>
         <div class="gx"><span class="k" data-en="Net dealer gamma">Gamma รวมของ dealer</span><b id="gexTotal">–</b><small id="gexTotalSub"></small></div>
         <div class="gx"><span class="k" data-en="Call wall / Put wall">Call wall / Put wall</span><b id="gexWalls">–</b><small id="gexWallsSub"></small></div>
+        <div class="gx mp"><span class="k">Max pain</span><b id="gexMaxPain">–</b><small id="gexMaxPainSub"></small></div>
       </div>
       <div class="gex-meaning" id="gexMeaning" data-en="Loading…">กำลังโหลด…</div>
       <div class="model-note" data-en="⚙️ Model, not a ledger: Deribit options only (most of the BTC options market, but not IBIT or CME), and it assumes dealers are long calls and short puts. Read the figures as rough size and direction.">⚙️ เป็นแบบจำลอง ไม่ใช่สถานะจริง: นับเฉพาะ option บน Deribit (ส่วนใหญ่ของตลาด option BTC แต่ไม่รวม IBIT และ CME) และสมมติว่า dealer ถือ call ยาว/put สั้น ตัวเลขจึงบอกได้แค่ขนาดและทิศทางคร่าว ๆ</div>
+      <h3 class="gex-sub" data-en="BTC price against the option levels">ราคา BTC เทียบกับระดับจาก option</h3>
+      <div class="liq-ranges gex-lv-days" id="gexLvDays" role="group" aria-label="ช่วงเวลา" data-en-aria="Period"><button type="button" data-days="60" data-en="60 days">60 วัน</button><button type="button" data-days="120" class="on" data-en="120 days">120 วัน</button><button type="button" data-days="180" data-en="180 days">180 วัน</button></div>
+      <div class="gex-levels" id="gexLevels"><p class="muted" data-en="Loading…">กำลังโหลด…</p></div>
+      <div class="gex-legend" id="gexLvLegend"><span><i class="ln" style="border-color:#45d483"></i>Call wall</span><span><i class="ln" style="border-color:#ff6577"></i>Put wall</span><span><i class="ln dash" style="border-color:#f4c95d"></i><span data-en="Zero gamma (flip)">Zero gamma (จุดเปลี่ยน)</span></span><span><i class="ln dash" style="border-color:#b8c0d4"></i>Max pain</span><span id="gexLvHist" hidden><i class="ln" style="border-color:rgba(184,192,212,.45)"></i><span data-en="Faint steps = each day's saved levels">เส้นจาง = ระดับที่บันทึกไว้แต่ละวัน</span></span></div>
+      <p class="muted gex-lv-note" id="gexLvNote"></p>
       <div class="gex-cols"><span data-en="GEX by strike ($ per 1% move)">GEX แยกตาม strike ($ ต่อราคาขยับ 1%)</span><span data-en="If price were here: total GEX">ถ้าราคาอยู่ตรงนี้: GEX รวม</span></div>
       <div class="gex-wrap" id="gexWrap"><div class="gex-svg" id="gexChart"></div><div class="liq-hover" id="gexHover" hidden></div></div>
       <div class="gex-legend"><span><i style="background:var(--green)"></i><span data-en="Call gamma">Call gamma</span></span><span><i style="background:var(--red)"></i><span data-en="Put gamma">Put gamma</span></span><span><i class="ln" style="border-color:#ece6d8"></i><span data-en="Price">ราคา</span></span><span><i class="ln dash" style="border-color:#f4c95d"></i>Zero gamma</span></div>
@@ -2757,7 +2770,7 @@ window.setHeaderStamp();
 
 </div>
 
-<script src="js/btc.js?v=38a18fa34c"></script>
+<script src="js/btc.js?v=cf32295f99"></script>
 
 <style>
   /* ---------- on-chain section (cost basis · holders · power law · Strategy) ---------- */

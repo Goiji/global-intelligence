@@ -1,7 +1,9 @@
 // Netlify Function: BTC options positioning from Deribit, for the ₿ tab.
 //
 //   GET /.netlify/functions/options-gex
-//   → { at, spot, gex: { total, byStrike, zeroGamma, callWall, putWall, curve, flows, expiries },
+//   → { at, spot, gex: { total, byStrike, zeroGamma, callWall, putWall, maxPain, curve, flows, expiries },
+//       candles: [[day ms, open, high, low, close], ...] (BTC-PERPETUAL daily, ~180 days, optional),
+//       daily: [{ d, spot, zg, cw, pw, mp, tot }, ...] (one snapshot per UTC day, last 180 days),
 //       rr: { cm: { '7': {...}, '30': {...}, '90': {...} }, expiries: [...], hist: [[ts, rr30], ...] }, source }
 //
 // One public Deribit call (get_book_summary_by_currency, kind=option, no key) gives every listed BTC
@@ -20,6 +22,12 @@
 // constant 7/30/90-day values are interpolated in time. Negative = puts cost more (downside cover
 // in demand), positive = calls cost more. A small history (one point per ~3h, 30 days) is kept in
 // the last-good store so the card can show the change.
+//
+// Max pain = the strike at which every option expiring together would pay holders the least
+// (Σ call OI × max(0, K − k) + put OI × max(0, k − K)); given for the next sizeable expiry and for
+// all expiries pooled. A daily snapshot of the levels (spot, zero gamma, walls, max pain, total GEX)
+// is kept in its own store key so the levels can be backtested once enough days have built up;
+// Deribit offers no free history of these. ?daily=all returns every stored day.
 
 const TIMEOUT_MS = 8000;
 const TTL_S = 300;
@@ -32,10 +40,15 @@ const FLOW_MOVES = [-0.10, -0.05, 0.05, 0.10];
 const CM_DAYS = [7, 30, 90];
 const HIST_EVERY_MS = 3 * 3600000;
 const HIST_KEEP_MS = 30 * 86400000;
+const URL_CANDLES = 'https://www.deribit.com/api/v2/public/get_tradingview_chart_data?instrument_name=BTC-PERPETUAL&resolution=1D';
+const CANDLE_DAYS = 180;
+const DAILY_KEEP = 1500, DAILY_SHOW = 180;
+const MP_NEXT_MIN_OI = 1000;       // next expiry for max pain: the first with at least this many BTC of OI
 const MON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
 
 let memCache = { data: null, expiresAt: 0, lastGood: null };
 let histMem = null; // [[ts, rr30], ...] — loaded from the store once per instance
+let dailyMem = null; // [{ d, ... }, ...] — loaded from the store once per instance
 
 function ncdf(x) {
   // Abramowitz–Stegun 7.1.26 via erf, |error| < 1.5e-7
@@ -97,6 +110,31 @@ function dealerAt(options, f) {
   return { gex, delta };
 }
 
+// strike where the options in `opts` pay holders the least at expiry
+function maxPainOf(opts) {
+  const ks = [...new Set(opts.filter((o) => o.oi > 0).map((o) => o.strike))].sort((a, b) => a - b);
+  if (!ks.length) return null;
+  let best = null, bestPay = Infinity;
+  for (const k of ks) {
+    let pay = 0;
+    for (const o of opts) { if (!o.oi) continue; pay += o.oi * (o.type === 'C' ? Math.max(0, k - o.strike) : Math.max(0, o.strike - k)); }
+    if (pay < bestPay) { bestPay = pay; best = k; }
+  }
+  return best;
+}
+
+// max pain for the next expiry with real size and for every expiry together
+function computeMaxPain(options) {
+  const byCode = new Map();
+  for (const o of options) { const e = byCode.get(o.code) || { code: o.code, expiry: o.expiry, opts: [], oi: 0 }; e.opts.push(o); e.oi += o.oi; byCode.set(o.code, e); }
+  const exps = [...byCode.values()].sort((a, b) => a.expiry - b.expiry);
+  const next = exps.find((e) => e.oi >= MP_NEXT_MIN_OI) || exps.reduce((a, e) => (!a || e.oi > a.oi ? e : a), null);
+  return {
+    all: maxPainOf(options),
+    next: next ? { code: next.code, expiry: new Date(next.expiry).toISOString(), k: maxPainOf(next.opts), oi: Math.round(next.oi) } : null
+  };
+}
+
 function computeGex(options, spot) {
   const byK = new Map();
   for (const o of options) {
@@ -156,6 +194,7 @@ function computeGex(options, spot) {
     zeroGamma,
     callWall: cw && cw.call > 0 ? cw.k : null,
     putWall: pw && pw.put < 0 ? pw.k : null,
+    maxPain: computeMaxPain(options),
     byStrike, curve, flows, expiries
   };
 }
@@ -215,6 +254,24 @@ function addHist(hist, now, rr30) {
   return h;
 }
 
+// today's snapshot replaces any earlier one from the same UTC day
+function addDaily(daily, data) {
+  const g = data.gex, d = data.at.slice(0, 10);
+  const row = { d, spot: data.spot, zg: g.zeroGamma, cw: g.callWall, pw: g.putWall, mp: g.maxPain && g.maxPain.all, mpN: g.maxPain && g.maxPain.next && g.maxPain.next.k, tot: g.total };
+  const out = (Array.isArray(daily) ? daily : []).filter((r) => r && r.d && r.d !== d);
+  out.push(row);
+  out.sort((a, b) => (a.d < b.d ? -1 : 1));
+  return out.slice(-DAILY_KEEP);
+}
+
+function parseCandles(text) {
+  const r = (JSON.parse(text) || {}).result || {};
+  const t = r.ticks || [], o = r.open || [], h = r.high || [], l = r.low || [], c = r.close || [];
+  const out = [];
+  for (let i = 0; i < t.length; i++) if ([o[i], h[i], l[i], c[i]].every((v) => v > 0)) out.push([t[i], o[i], h[i], l[i], c[i]]);
+  return out;
+}
+
 async function fetchText(url) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
@@ -227,6 +284,7 @@ async function fetchText(url) {
 
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'options-gex:lastGood';
+const KV_DAILY = 'options-gex:daily';
 
 exports.handler = async function (event) {
   const headers = {
@@ -235,13 +293,24 @@ exports.handler = async function (event) {
     'Cache-Control': `public, max-age=${TTL_S}, s-maxage=${TTL_S}, stale-while-revalidate=900`
   };
   const now = Date.now();
+  if (event && event.queryStringParameters && event.queryStringParameters.daily === 'all') {
+    if (dailyMem == null) dailyMem = (await kvGetGood(event, KV_DAILY, 0)) || [];
+    return { statusCode: 200, headers, body: JSON.stringify({ daily: dailyMem }) };
+  }
   if (memCache.data && now < memCache.expiresAt) {
     return { statusCode: 200, headers, body: JSON.stringify({ ...memCache.data, cached: true }) };
   }
   let stored;
   if (histMem == null) { stored = await kvGetGood(event, KV_KEY, 0); histMem = (stored && stored.rr && stored.rr.hist) || []; }
+  if (dailyMem == null) dailyMem = (await kvGetGood(event, KV_DAILY, 0)) || [];
   try {
-    const data = { ...compute(await fetchText(URL_BOOK), now), source: 'deribit' };
+    const candleUrl = URL_CANDLES + '&start_timestamp=' + (now - CANDLE_DAYS * 86400000) + '&end_timestamp=' + now;
+    const [book, candleText] = await Promise.all([fetchText(URL_BOOK), fetchText(candleUrl).catch(() => null)]);
+    const data = { ...compute(book, now), source: 'deribit' };
+    if (candleText) { try { const c = parseCandles(candleText); if (c.length > 10) data.candles = c; } catch (e) { /* candles optional */ } }
+    dailyMem = addDaily(dailyMem, data);
+    data.daily = dailyMem.slice(-DAILY_SHOW);
+    await kvPutGood(event, KV_DAILY, dailyMem);
     const rr30 = data.rr.cm[30] && data.rr.cm[30].rr;
     histMem = addHist(histMem, now, rr30);
     data.rr.hist = histMem;
@@ -256,4 +325,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, ivAtDelta, computeRr, compute, addHist, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; } };
+module.exports.__test = { ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, maxPainOf, computeMaxPain, addDaily, parseCandles, ivAtDelta, computeRr, compute, addHist, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; dailyMem = null; } };
