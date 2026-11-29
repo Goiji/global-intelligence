@@ -205,6 +205,7 @@
       const w = W / z; vx = Math.max(0, Math.min(W - w, vx));
       svg.setAttribute('viewBox', vx.toFixed(2) + ' 0 ' + w.toFixed(2) + ' ' + H);
       svg.setAttribute('preserveAspectRatio', z > 1 ? 'none' : 'xMidYMid meet');
+      svg.style.aspectRatio = z > 1 ? W + ' / ' + H : '';   // keep the chart's height while the viewBox narrows
       if(!items) collect();
       items.forEach(([el, ax]) => fix(el, ax));
       svg.style.touchAction = z > 1 ? 'pan-y' : '';
