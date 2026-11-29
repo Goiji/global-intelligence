@@ -86,13 +86,18 @@ test('handler: computes from Deribit, serves the last good copy when Deribit fai
   const realFetch = global.fetch;
   t.after(() => { global.fetch = realFetch; T._clear(); });
   T._clear();
+  const candles = JSON.stringify({ result: { ticks: [...Array(20).keys()].map((i) => Date.UTC(2026, 10, 1 + i)), open: Array(20).fill(60000), high: Array(20).fill(61000), low: Array(20).fill(59000), close: Array(20).fill(60500) } });
   global.fetch = async (url) => {
+    if (/get_tradingview_chart_data/.test(url)) return { ok: true, status: 200, text: async () => candles };
     assert.match(url, /get_book_summary_by_currency\?currency=BTC&kind=option/);
     return { ok: true, status: 200, text: async () => book() };
   };
   let res = await fn.handler({});
   let body = JSON.parse(res.body);
   assert.equal(res.statusCode, 200);
+  assert.equal(body.candles.length, 20);
+  assert.equal(body.daily.length, 1); assert.equal(body.daily[0].d, body.at.slice(0, 10));
+  assert.ok(body.gex.maxPain && body.gex.maxPain.all > 0);
   assert.ok(body.gex.zeroGamma && body.rr.cm[30] && Array.isArray(body.rr.hist));
   assert.equal(body.source, 'deribit');
 
@@ -103,6 +108,27 @@ test('handler: computes from Deribit, serves the last good copy when Deribit fai
   assert.match(JSON.parse(res.body).error, /HTTP 503/);
   assert.throws(() => T.parseBook(JSON.stringify({ result: [] }), NOW), /too few options/);
   assert.throws(() => T.parseBook(JSON.stringify({ error: { message: 'x' } }), NOW), /deribit: x/);
+});
+
+test('max pain: the strike where expiring options pay holders least; next sizeable expiry and all', () => {
+  const o = (strike, type, oi, code = 'A', expiry = 1) => ({ strike, type, oi, code, expiry });
+  // calls pile at 70k, puts at 50k → max pain between them
+  const opts = [o(50000, 'P', 100), o(60000, 'P', 10), o(60000, 'C', 10), o(70000, 'C', 100)];
+  assert.equal(T.maxPainOf(opts), 60000);
+  assert.equal(T.maxPainOf([o(50000, 'C', 5), o(70000, 'C', 50)]), 50000, 'all calls → lowest strike');
+  const mp = T.computeMaxPain([o(55000, 'C', 5, 'NEAR', 1), o(65000, 'P', 5, 'NEAR', 1), ...opts.map((x) => ({ ...x, code: 'BIG', expiry: 2, oi: x.oi * 20 }))]);
+  assert.equal(mp.next.code, 'BIG', 'a tiny first expiry is skipped');
+  assert.equal(mp.next.k, 60000);
+});
+
+test('daily snapshots: one per UTC day, the latest that day wins; candles parsed', () => {
+  const snap = (at, spot) => ({ at, spot, gex: { zeroGamma: 1, callWall: 2, putWall: 3, total: 4, maxPain: { all: 5, next: { k: 6 } } } });
+  let d = T.addDaily([], snap('2026-11-29T01:00:00Z', 100));
+  d = T.addDaily(d, snap('2026-11-29T09:00:00Z', 110));
+  d = T.addDaily(d, snap('2026-11-30T01:00:00Z', 120));
+  assert.equal(d.length, 2); assert.equal(d[0].spot, 110); assert.equal(d[0].mp, 5); assert.equal(d[0].mpN, 6);
+  const c = T.parseCandles(JSON.stringify({ result: { ticks: [1, 2], open: [1, 0], high: [2, 2], low: [1, 1], close: [2, 2] } }));
+  assert.equal(c.length, 1, 'a bad candle is dropped');
 });
 
 async function page() {
