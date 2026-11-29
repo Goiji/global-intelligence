@@ -183,6 +183,7 @@
     ui.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Reset zoom">⟲</button>';
     ui.title = tr('ซูมแกนเวลา: ปุ่ม + / −, Ctrl + ล้อเมาส์ หรือถ่างสองนิ้ว · ลากเพื่อเลื่อน · ดับเบิลคลิกเพื่อกลับ', 'Zoom the time axis: + / − buttons, Ctrl + wheel or pinch · drag to pan · double-click to reset');
     box.appendChild(ui);
+    svg.style.touchAction = 'pan-y';
     // sort the chart's elements once: frames and axis labels stay fixed on screen, text / dots /
     // small markers move but keep their shape, and lines / areas are clipped to the plot band
     let clipRect = null;
@@ -224,7 +225,7 @@
         fix(it.el, it.ax, it.k === 'fixed');
         if(it.k === 'shape'){ const sx = (it.ax - vx) * z; it.el.style.visibility = z > 1 && (sx < L - 2 || sx > W - R + 2) ? 'hidden' : ''; }
       });
-      svg.style.touchAction = z > 1 ? 'pan-y' : '';
+      svg.style.touchAction = 'pan-y';   // pinch and sideways drags come to the chart, page still scrolls up / down
       svg.style.cursor = z > 1 ? (drag ? 'grabbing' : 'grab') : '';
       box.classList.toggle('bt-zoomed', z > 1);
     }
@@ -244,6 +245,8 @@
       pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if(pts.size === 2){ const [a, b] = [...pts.values()]; pinch = { d: Math.abs(a.x - b.x), z }; drag = null; return; }
       if(z > 1 && (ev.pointerType !== 'mouse' || ev.button === 0)){ drag = { x: ev.clientX, vx }; moved = false; if(svg.setPointerCapture) try{ svg.setPointerCapture(ev.pointerId); }catch(e){} apply(); }
+      // not zoomed, on a touch screen: a sideways drag still scrolls a chart that is wider than the screen
+      else if(z === 1 && ev.pointerType === 'touch' && box.scrollWidth > box.clientWidth) drag = { x: ev.clientX, sl: box.scrollLeft, scroll: true };
     });
     svg.addEventListener('pointermove', ev => {
       if(pts.has(ev.pointerId)) pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -251,6 +254,7 @@
       if(!drag) return;
       const r = svg.getBoundingClientRect(), dx = ev.clientX - drag.x;
       if(Math.abs(dx) > 3) moved = true;
+      if(drag.scroll){ box.scrollLeft = drag.sl - dx; return; }
       vx = drag.vx - dx * (W / z) / r.width; apply(); if(moved) onMove();
     });
     const end = ev => { pts.delete(ev.pointerId); if(pts.size < 2) pinch = null; if(drag){ drag = null; apply(); } };

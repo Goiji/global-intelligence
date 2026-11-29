@@ -1589,6 +1589,7 @@ window.setHeaderStamp();
   #backtestTab .bt-chart:hover .bt-zoom,#backtestTab .bt-zoomed .bt-zoom{opacity:1}
   #backtestTab .bt-zoom button{font:inherit;font-size:14px;font-weight:800;line-height:1;width:28px;height:28px;border-radius:8px;cursor:pointer;background:rgba(11,16,32,.85);color:var(--text);border:1px solid var(--line)}
   #backtestTab .bt-zoom button:hover{border-color:#8e9bb5}
+  @media (hover:none){#backtestTab .bt-zoom{opacity:1} #backtestTab .bt-zoom button{width:34px;height:34px;font-size:16px}}
   #backtestTab .bt-zoom button[data-z="reset"]{visibility:hidden}
   #backtestTab .bt-zoomed .bt-zoom button[data-z="reset"]{visibility:visible}
   #backtestTab .bt-zoomed svg{user-select:none;-webkit-user-select:none}
@@ -1829,7 +1830,7 @@ window.setHeaderStamp();
 </main>
 </div>
 <script src="js/backtest-lanes.js?v=839b47f874"></script>
-<script src="js/backtest-spx.js?v=92d2c048b5"></script>
+<script src="js/backtest-spx.js?v=ab9cd3d763"></script>
 <script src="js/backtest-btc.js?v=a1a1463412"></script>
 <script src="js/backtest-hash.js?v=483727dc9b"></script>
 <script src="js/backtest-sofr.js?v=d7554a9144"></script>
