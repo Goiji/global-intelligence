@@ -1,10 +1,11 @@
 // Netlify Function: daily BTC hashrate + BTC price since Aug 2010, for the Hash Ribbons backtest.
 //
 //   GET /.netlify/functions/hash-history
-//   → { dates: [YYYY-MM-DD, ...], hash: [EH/s, ...], btc: [USD, ...], source }
+//   → { dates: [YYYY-MM-DD, ...], hash: [EH/s, ...], btc: [USD, ...], spx?: [index|null, ...], source }
 //
 // Both series come from blockchain.com's public charts API (no key): the estimated network hashrate
 // and the market price, one point per UTC day. Only days present in both are kept.
+// spx: S&P 500 close on the same days (Yahoo, see ../lib/spx-daily.js); left out when Yahoo fails.
 // History barely changes, so it is cached for 6 hours. The page calls blockchain.com directly if this is down.
 
 const TIMEOUT_MS = 12000;
@@ -41,10 +42,13 @@ function align(hashJson, priceJson) {
 
 async function load() {
   const [h, p] = await Promise.all([getJson(API + 'hash-rate' + Q), getJson(API + 'market-price' + Q)]);
-  return align(h, p);
+  const d = align(h, p);
+  const spx = await spxOn(d.dates);
+  return spx ? { ...d, spx } : d;
 }
 
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
+const { spxOn } = require('../lib/spx-daily.js');
 const KV_KEY = 'hash-history:lastGood';
 
 exports.handler = async function (event) {
