@@ -2498,16 +2498,56 @@ window.setHeaderStamp();
       <div class="liq-head">
         <h2 style="margin-bottom:0;"><span data-en="BTC Dealer Gamma (GEX) and zero gamma">BTC Dealer Gamma (GEX) และจุด Zero Gamma</span> <div class="tip"><button type="button" class="tip-btn" aria-label="GEX คืออะไร" data-en-aria="What is GEX?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
           <div class="i18n-th">
-          <p><b>คืออะไร:</b> คนที่ขาย option (dealer / market maker) ต้องซื้อขาย BTC เพื่อป้องกันความเสี่ยงตลอดเวลา GEX ประมาณว่าถ้าราคาขยับ 1% dealer ทั้งตลาดต้องซื้อหรือขาย BTC มูลค่าเท่าไร คำนวณจาก open interest ของ option BTC ทุกตัวบน Deribit (ตลาด option คริปโตใหญ่สุด)</p>
-          <p><b>Zero gamma (จุดเปลี่ยนโหมด):</b> ราคาที่ GEX รวมเปลี่ยนเครื่องหมาย · ราคาอยู่ <b>เหนือ</b> จุดนี้ = gamma บวก dealer ขายตอนราคาขึ้น ซื้อตอนราคาลง ช่วยหน่วงการแกว่ง ราคามักวิ่งในกรอบ · ราคาอยู่ <b>ใต้</b> จุดนี้ = gamma ลบ dealer ต้องขายตามตอนราคาลง ซื้อตามตอนราคาขึ้น เร่งการแกว่ง ราคาวิ่งแรงและเป็นเทรนด์ง่าย</p>
-          <p><b>อ่านกราฟ:</b> ซ้าย = GEX แยกตาม strike (เขียว = call, แดง = put) · ขวา = ถ้าราคาไปอยู่ตรงนั้น GEX รวมจะเป็นเท่าไร (เส้นตัดศูนย์ = zero gamma) · Call wall = strike เหนือราคาที่ call gamma หนาสุด มักเป็นแนวต้าน · Put wall = strike ใต้ราคาที่ put gamma หนาสุด มักเป็นแนวรับ · กล่องด้านล่าง = ถ้าราคาขยับ ±5% / ±10% dealer ต้องซื้อหรือขาย BTC ประมาณเท่าไร</p>
-          <p><b>⚠️ เป็นแบบจำลอง:</b> ไม่มีใครรู้ว่า dealer ถืออะไรจริง ใช้สมมติฐานมาตรฐาน (SqueezeMetrics / SpotGamma) ว่าลูกค้าขาย call ซื้อ put dealer จึงถือ call ฝั่งซื้อและ put ฝั่งขาย · greeks จาก Black-76 กับ mark IV ของ Deribit · รวมทุกวันหมดอายุ (ยกเว้นที่จะหมดภายใน 1 ชม.) · ไม่รวม CME / OKX / Bybit · อัปเดตทุก 5 นาที</p>
+          <p><b>GEX คืออะไร</b><br>
+          • คนขาย option (dealer) ต้องคอยซื้อขาย BTC เพื่อกันความเสี่ยงตลอดเวลา<br>
+          • GEX = ถ้าราคาขยับ 1% dealer ทั้งตลาดต้องซื้อหรือขาย BTC เท่าไร<br>
+          • คิดจาก option BTC ทุกตัวบน Deribit (ตลาด option คริปโตใหญ่สุด)</p>
+          <p><b>🟡 Zero gamma = เส้นแบ่งโหมด</b><br>
+          • ราคาอยู่ <b>เหนือ</b> เส้นนี้ → dealer ขายตอนขึ้น ซื้อตอนลง → ราคามักแกว่งในกรอบ<br>
+          • ราคาอยู่ <b>ใต้</b> เส้นนี้ → dealer ขายตามตอนลง ซื้อตามตอนขึ้น → ราคามักวิ่งแรง</p>
+          <p><b>🟢 Call wall = เพดาน</b><br>
+          • ราคา (strike) เหนือราคาปัจจุบันที่ call กองหนาที่สุด<br>
+          • ราคาขึ้นไปใกล้แล้วมักชะลอหรือเด้งลง → มองเป็นแนวต้าน</p>
+          <p><b>🔴 Put wall = พื้น</b><br>
+          • ราคา (strike) ใต้ราคาปัจจุบันที่ put กองหนาที่สุด<br>
+          • ราคาลงมาใกล้แล้วมักชะลอหรือเด้งขึ้น → มองเป็นแนวรับ</p>
+          <p><b>⚪ Max pain = จุดที่คนซื้อ option เจ็บสุด</b><br>
+          • ถ้า option หมดอายุที่ราคานี้ คนซื้อ option ขาดทุนรวมมากที่สุด<br>
+          • ช่วงใกล้วันหมดอายุ ราคามักถูกดึงเข้าหาจุดนี้ (ไม่เสมอไป)</p>
+          <p><b>อ่านกราฟ</b><br>
+          • ซ้าย = GEX แยกตาม strike (เขียว = call, แดง = put)<br>
+          • ขวา = ถ้าราคาไปอยู่ตรงนั้น GEX รวมจะเป็นเท่าไร (จุดตัดศูนย์ = zero gamma)<br>
+          • กล่องด้านล่าง = ถ้าราคาขยับ ±5% / ±10% dealer ต้องซื้อหรือขาย BTC ประมาณเท่าไร</p>
+          <p><b>⚠️ เป็นแบบจำลอง ไม่ใช่กฎ</b><br>
+          • ไม่มีใครรู้ว่า dealer ถืออะไรจริง ใช้สมมติฐานมาตรฐาน (SqueezeMetrics / SpotGamma): ลูกค้าขาย call ซื้อ put<br>
+          • greeks จาก Black-76 กับ mark IV ของ Deribit · รวมทุกวันหมดอายุ (ยกเว้นที่จะหมดใน 1 ชม.)<br>
+          • ไม่รวม CME / OKX / Bybit · อัปเดตทุก 5 นาที</p>
           </div>
           <div class="i18n-en" lang="en">
-          <p><b>What it is:</b> option sellers (dealers / market makers) trade BTC all the time to stay hedged. GEX estimates how much BTC dealers as a whole must buy or sell for each 1% move, from the open interest of every BTC option on Deribit (the largest crypto options exchange).</p>
-          <p><b>Zero gamma (the flip):</b> the price where total GEX changes sign · <b>above</b> it = positive gamma: dealers sell rallies and buy dips, which damps moves and keeps price in a range · <b>below</b> it = negative gamma: dealers sell into falls and buy into rallies, which amplifies moves and lets trends run.</p>
-          <p><b>Reading the chart:</b> left = GEX by strike (green = calls, red = puts) · right = what total GEX would be if price were at that level (where it crosses zero is zero gamma) · Call wall = the strike above price with the most call gamma, often resistance · Put wall = the strike below price with the most put gamma, often support · the boxes below = roughly how much BTC dealers must buy or sell if price moves ±5% / ±10%.</p>
-          <p><b>⚠️ A model:</b> nobody knows dealers' real books. It uses the standard assumption (SqueezeMetrics / SpotGamma) that customers sell calls and buy puts, so dealers are long calls and short puts · greeks from Black-76 with Deribit mark IV · all expiries (except those within the hour) · CME / OKX / Bybit not included · refreshed every 5 minutes.</p>
+          <p><b>What GEX is</b><br>
+          • Option sellers (dealers) trade BTC all the time to stay hedged<br>
+          • GEX = how much BTC dealers as a whole must buy or sell for each 1% move<br>
+          • Built from every BTC option on Deribit (the largest crypto options exchange)</p>
+          <p><b>🟡 Zero gamma = the line between two modes</b><br>
+          • Price <b>above</b> it → dealers sell rallies and buy dips → price tends to stay in a range<br>
+          • Price <b>below</b> it → dealers sell into falls and buy into rallies → price tends to move hard</p>
+          <p><b>🟢 Call wall = the ceiling</b><br>
+          • The strike above price with the most calls stacked<br>
+          • Price often stalls or turns down near it → read as resistance</p>
+          <p><b>🔴 Put wall = the floor</b><br>
+          • The strike below price with the most puts stacked<br>
+          • Price often stalls or bounces near it → read as support</p>
+          <p><b>⚪ Max pain = where option buyers hurt most</b><br>
+          • If options expire at this price, option buyers lose the most in total<br>
+          • Near expiry, price often drifts toward it (not always)</p>
+          <p><b>Reading the chart</b><br>
+          • Left = GEX by strike (green = calls, red = puts)<br>
+          • Right = total GEX if price were at that level (where it crosses zero is zero gamma)<br>
+          • Boxes below = roughly how much BTC dealers must buy or sell on a ±5% / ±10% move</p>
+          <p><b>⚠️ A model, not a rule</b><br>
+          • Nobody knows dealers' real books. Standard assumption (SqueezeMetrics / SpotGamma): customers sell calls and buy puts<br>
+          • Greeks from Black-76 with Deribit mark IV · all expiries (except those within the hour)<br>
+          • CME / OKX / Bybit not included · refreshed every 5 minutes</p>
           </div>
         </div></div></h2>
         <div class="liq-ranges" id="gexRanges" role="group" aria-label="ช่วงราคา" data-en-aria="Price range">
