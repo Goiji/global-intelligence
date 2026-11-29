@@ -1585,6 +1585,14 @@ window.setHeaderStamp();
   #backtestTab .bt-g.btc{border-left:4px solid #f7931a;background:linear-gradient(90deg,rgba(247,147,26,.06),transparent 35%),rgba(18,26,45,.94)}
   #backtestTab .bt-chart svg{cursor:crosshair;-webkit-tap-highlight-color:transparent}
   #backtestTab .bt-tip{position:absolute;top:6px;pointer-events:none;background:rgba(11,16,32,.95);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.6;white-space:nowrap;z-index:2;display:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  #backtestTab .bt-zoom{position:absolute;top:6px;right:8px;display:flex;gap:4px;z-index:3;opacity:.55;transition:opacity .15s}
+  #backtestTab .bt-chart:hover .bt-zoom,#backtestTab .bt-zoomed .bt-zoom{opacity:1}
+  #backtestTab .bt-zoom button{font:inherit;font-size:14px;font-weight:800;line-height:1;width:28px;height:28px;border-radius:8px;cursor:pointer;background:rgba(11,16,32,.85);color:var(--text);border:1px solid var(--line)}
+  #backtestTab .bt-zoom button:hover{border-color:#8e9bb5}
+  #backtestTab .bt-zoom button[data-z="reset"]{visibility:hidden}
+  #backtestTab .bt-zoomed .bt-zoom button[data-z="reset"]{visibility:visible}
+  #backtestTab .bt-zoomed svg{user-select:none;-webkit-user-select:none}
+  #backtestTab .bt-zoomed svg *{vector-effect:non-scaling-stroke}
   #backtestTab .bt-tip .d{color:var(--muted);font-size:11px}
   #backtestTab .bt-tip .cr{color:var(--bad);font-weight:700}
   #backtestTab .bt-tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -1821,7 +1829,7 @@ window.setHeaderStamp();
 </main>
 </div>
 <script src="js/backtest-lanes.js?v=839b47f874"></script>
-<script src="js/backtest-spx.js?v=29c139ae7b"></script>
+<script src="js/backtest-spx.js?v=92d2c048b5"></script>
 <script src="js/backtest-btc.js?v=a1a1463412"></script>
 <script src="js/backtest-hash.js?v=483727dc9b"></script>
 <script src="js/backtest-sofr.js?v=d7554a9144"></script>

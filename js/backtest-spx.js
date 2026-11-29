@@ -140,16 +140,17 @@
     const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(NS, t); for(const k in a) e.setAttribute(k, a[k]); return e; };
     const g = mk('g', { visibility: 'hidden' }), line = mk('line', { y1: o.T, y2: o.H - o.B, stroke: '#eef3ff', 'stroke-opacity': '.45', 'stroke-dasharray': '2 3' });
     g.appendChild(line);
-    const dots = o.series.map(sr => { const c = mk('circle', { r: 4, fill: sr.color, stroke: '#0b1020', 'stroke-width': 1.5 }); g.appendChild(c); return c; });
+    const dots = o.series.map(sr => { const c = mk('circle', { r: 4, fill: sr.color, stroke: '#0b1020', 'stroke-width': 1.5, 'data-nz': '1' }); g.appendChild(c); return c; });
     svg.appendChild(g);
     const tip = document.createElement('div'); tip.className = 'bt-tip'; box.appendChild(tip);
+    const Z = btZoom(box, svg, () => hide(), o);
     function show(ev){
-      const r = svg.getBoundingClientRect(); if(!r.width) return;
-      const sx = (ev.clientX - r.left) * o.W / r.width;
+      const r = svg.getBoundingClientRect(); if(!r.width || Z.busy()) return;
+      const sx = Z.toSvg(ev.clientX, ev.clientY).x;
       const i = Math.max(0, Math.min(o.n - 1, Math.round((sx - o.L) / (o.W - o.L - o.R) * (o.n - 1))));
       const px = o.x(i);
       line.setAttribute('x1', px); line.setAttribute('x2', px);
-      o.series.forEach((sr, k) => { const v = sr.values[i]; dots[k].setAttribute('visibility', v == null ? 'hidden' : 'visible'); if(v != null){ dots[k].setAttribute('cx', px); dots[k].setAttribute('cy', sr.y(v)); } });
+      o.series.forEach((sr, k) => { const v = sr.values[i]; dots[k].setAttribute('visibility', v == null ? 'hidden' : 'visible'); if(v != null){ dots[k].setAttribute('cx', px); dots[k].setAttribute('cy', sr.y(v)); Z.fix(dots[k], px); } });
       g.setAttribute('visibility', 'visible');
       const band = o.bands.filter(b => i >= b.from && i <= b.to)[0];
       tip.innerHTML = '<div class="d">' + o.label(i) + '</div>' + (band ? '<div class="cr">' + band.name + '</div>' : '')
@@ -166,6 +167,97 @@
     document.addEventListener('pointerdown', ev => { if(!svg.contains(ev.target)) hide(); });
   }
   window.btHover = btHover;
+
+  // Zoom and pan for a backtest chart, along the time axis only: + / − / reset buttons, Ctrl (or ⌘)
+  // + wheel and trackpad pinch zoom at the cursor, two-finger pinch on touch, drag (or a sideways
+  // wheel) pans once zoomed, double-click resets. Only the SVG viewBox changes, so no chart has to be
+  // redrawn: text, dots and small markers are scaled back so they keep their shape, and the axis
+  // labels left of o.L and right of W − o.R stay where they are.
+  function btZoom(box, svg, onMove, o){
+    const vb = (svg.getAttribute('viewBox') || '0 0 900 300').split(/[ ,]+/).map(Number), W = vb[2], H = vb[3], MAX = 12;
+    const L = o && o.L != null ? o.L : 0, R = o && o.R != null ? o.R : 0;
+    let z = 1, vx = 0, drag = null, moved = false, items = null;
+    const pts = new Map(); let pinch = null;
+    const toSvg = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: vx + (cx - r.left) * (W / z) / r.width, y: (cy - r.top) * H / r.height }; };
+    const ui = document.createElement('div'); ui.className = 'bt-zoom';
+    ui.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Reset zoom">⟲</button>';
+    ui.title = tr('ซูมแกนเวลา: ปุ่ม + / −, Ctrl + ล้อเมาส์ หรือถ่างสองนิ้ว · ลากเพื่อเลื่อน · ดับเบิลคลิกเพื่อกลับ', 'Zoom the time axis: + / − buttons, Ctrl + wheel or pinch · drag to pan · double-click to reset');
+    box.appendChild(ui);
+    // sort the chart's elements once: frames and axis labels stay fixed on screen, text / dots /
+    // small markers move but keep their shape, and lines / areas are clipped to the plot band
+    let clipRect = null;
+    function collect(){
+      items = [];
+      if(!svg.querySelectorAll) return;
+      const NS = 'http://www.w3.org/2000/svg', id = 'btz' + Math.random().toString(36).slice(2, 9);
+      const cp = document.createElementNS(NS, 'clipPath'); cp.setAttribute('id', id); cp.setAttribute('clipPathUnits', 'userSpaceOnUse');
+      clipRect = document.createElementNS(NS, 'rect'); clipRect.setAttribute('y', 0); clipRect.setAttribute('height', H); cp.appendChild(clipRect);
+      const defs = document.createElementNS(NS, 'defs'); defs.appendChild(cp); svg.insertBefore(defs, svg.firstChild);
+      svg.querySelectorAll('text, circle, path, line, rect, polyline, polygon').forEach(el => {
+        if(el.getAttribute('data-nz') || el.closest && el.closest('defs')) return;
+        const tag = el.tagName.toLowerCase();
+        if(tag === 'rect' && +el.getAttribute('width') >= W * 0.8){ items.push({ el, k: 'fixed', ax: 0 }); return; }
+        let ax = null;
+        if(tag === 'text') ax = +el.getAttribute('x');
+        else if(tag === 'circle') ax = +el.getAttribute('cx');
+        else if(tag === 'path' && el.getBBox){ try{ const b = el.getBBox(); if(b.width <= 16 && b.height <= 16) ax = b.x + b.width / 2; }catch(e){} }
+        if(ax != null && isFinite(ax)){
+          const edge = ax < L || ax > W - R, mid = el.getAttribute('text-anchor') === 'middle';
+          items.push({ el, k: tag === 'text' && edge && !mid ? 'fixed' : 'shape', ax });
+        } else items.push({ el, k: 'clip', url: 'url(#' + id + ')' });
+      });
+    }
+    function fix(el, ax, fixed){
+      if(z === 1){ el.removeAttribute('transform'); return; }
+      const t = fixed ? vx + ax / z : ax;
+      el.setAttribute('transform', 'translate(' + t.toFixed(2) + ' 0) scale(' + (1 / z).toFixed(5) + ' 1) translate(' + (-ax).toFixed(2) + ' 0)');
+    }
+    function apply(){
+      const w = W / z; vx = Math.max(0, Math.min(W - w, vx));
+      svg.setAttribute('viewBox', vx.toFixed(2) + ' 0 ' + w.toFixed(2) + ' ' + H);
+      svg.setAttribute('preserveAspectRatio', z > 1 ? 'none' : 'xMidYMid meet');
+      svg.style.aspectRatio = z > 1 ? W + ' / ' + H : '';   // keep the chart's height while the viewBox narrows
+      if(!items) collect();
+      if(clipRect){ clipRect.setAttribute('x', (vx + L / z).toFixed(2)); clipRect.setAttribute('width', ((W - L - R) / z).toFixed(2)); }
+      items.forEach(it => {
+        if(it.k === 'clip'){ if(z > 1) it.el.setAttribute('clip-path', it.url); else it.el.removeAttribute('clip-path'); return; }
+        fix(it.el, it.ax, it.k === 'fixed');
+        if(it.k === 'shape'){ const sx = (it.ax - vx) * z; it.el.style.visibility = z > 1 && (sx < L - 2 || sx > W - R + 2) ? 'hidden' : ''; }
+      });
+      svg.style.touchAction = z > 1 ? 'pan-y' : '';
+      svg.style.cursor = z > 1 ? (drag ? 'grabbing' : 'grab') : '';
+      box.classList.toggle('bt-zoomed', z > 1);
+    }
+    function zoomAt(f, px){
+      const nz = Math.max(1, Math.min(MAX, z * f)); if(nz === z) return;
+      vx = px - (px - vx) * z / nz; z = nz; apply(); onMove();
+    }
+    const reset = () => { z = 1; vx = 0; apply(); onMove(); };
+    ui.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button'); if(!b) return;
+      const k = b.getAttribute('data-z'), mid = vx + W / z / 2; if(k === 'in') zoomAt(2, mid); else if(k === 'out') zoomAt(0.5, mid); else reset(); });
+    svg.addEventListener('wheel', ev => {
+      if(ev.ctrlKey || ev.metaKey){ ev.preventDefault(); zoomAt(Math.exp(-ev.deltaY * 0.01), toSvg(ev.clientX, ev.clientY).x); return; }
+      if(z > 1 && Math.abs(ev.deltaX) > Math.abs(ev.deltaY)){ ev.preventDefault(); const r = svg.getBoundingClientRect(); vx += ev.deltaX * (W / z) / r.width; apply(); onMove(); }
+    }, { passive: false });
+    svg.addEventListener('dblclick', () => { if(z !== 1) reset(); });
+    svg.addEventListener('pointerdown', ev => {
+      pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if(pts.size === 2){ const [a, b] = [...pts.values()]; pinch = { d: Math.abs(a.x - b.x), z }; drag = null; return; }
+      if(z > 1 && (ev.pointerType !== 'mouse' || ev.button === 0)){ drag = { x: ev.clientX, vx }; moved = false; if(svg.setPointerCapture) try{ svg.setPointerCapture(ev.pointerId); }catch(e){} apply(); }
+    });
+    svg.addEventListener('pointermove', ev => {
+      if(pts.has(ev.pointerId)) pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if(pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.abs(a.x - b.x); if(pinch.d > 20) zoomAt(pinch.z * d / pinch.d / z, toSvg((a.x + b.x) / 2, a.y).x); return; }
+      if(!drag) return;
+      const r = svg.getBoundingClientRect(), dx = ev.clientX - drag.x;
+      if(Math.abs(dx) > 3) moved = true;
+      vx = drag.vx - dx * (W / z) / r.width; apply(); if(moved) onMove();
+    });
+    const end = ev => { pts.delete(ev.pointerId); if(pts.size < 2) pinch = null; if(drag){ drag = null; apply(); } };
+    svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+    return { toSvg, busy: () => !!pinch || (!!drag && moved), fix: (el, ax) => fix(el, ax, false) };
+  }
+  window.btZoom = btZoom;
 
   function drawChart(box, S){
     if(!box) return;
