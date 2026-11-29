@@ -143,9 +143,10 @@
     const dots = o.series.map(sr => { const c = mk('circle', { r: 4, fill: sr.color, stroke: '#0b1020', 'stroke-width': 1.5 }); g.appendChild(c); return c; });
     svg.appendChild(g);
     const tip = document.createElement('div'); tip.className = 'bt-tip'; box.appendChild(tip);
+    const Z = btZoom(box, svg, () => hide());
     function show(ev){
-      const r = svg.getBoundingClientRect(); if(!r.width) return;
-      const sx = (ev.clientX - r.left) * o.W / r.width;
+      const r = svg.getBoundingClientRect(); if(!r.width || Z.busy()) return;
+      const sx = Z.toSvg(ev.clientX, ev.clientY).x;
       const i = Math.max(0, Math.min(o.n - 1, Math.round((sx - o.L) / (o.W - o.L - o.R) * (o.n - 1))));
       const px = o.x(i);
       line.setAttribute('x1', px); line.setAttribute('x2', px);
@@ -166,6 +167,54 @@
     document.addEventListener('pointerdown', ev => { if(!svg.contains(ev.target)) hide(); });
   }
   window.btHover = btHover;
+
+  // Zoom and pan for a backtest chart: + / − / reset buttons, Ctrl (or ⌘) + wheel and trackpad pinch
+  // zoom at the cursor, two-finger pinch on touch, drag to pan once zoomed, double-click to reset.
+  // It only changes the SVG viewBox, so every chart gets it without redrawing.
+  function btZoom(box, svg, onMove){
+    const vb = (svg.getAttribute('viewBox') || '0 0 900 300').split(/[ ,]+/).map(Number), W = vb[2], H = vb[3], MAX = 8;
+    let z = 1, vx = 0, vy = 0, drag = null, moved = false;
+    const pts = new Map(); let pinch = null;
+    const toSvg = (cx, cy) => { const r = svg.getBoundingClientRect(); return { x: vx + (cx - r.left) * (W / z) / r.width, y: vy + (cy - r.top) * (H / z) / r.height }; };
+    const ui = document.createElement('div'); ui.className = 'bt-zoom';
+    ui.innerHTML = '<button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="reset" aria-label="Reset zoom">⟲</button>';
+    ui.title = tr('ซูม: ปุ่ม + / −, Ctrl + ล้อเมาส์ หรือถ่างสองนิ้ว · ลากเพื่อเลื่อน · ดับเบิลคลิกเพื่อกลับ', 'Zoom: + / − buttons, Ctrl + wheel or pinch · drag to pan · double-click to reset');
+    box.appendChild(ui);
+    function apply(){
+      const w = W / z, h = H / z;
+      vx = Math.max(0, Math.min(W - w, vx)); vy = Math.max(0, Math.min(H - h, vy));
+      svg.setAttribute('viewBox', vx.toFixed(2) + ' ' + vy.toFixed(2) + ' ' + w.toFixed(2) + ' ' + h.toFixed(2));
+      svg.style.touchAction = z > 1 ? 'none' : '';
+      svg.style.cursor = z > 1 ? (drag ? 'grabbing' : 'grab') : '';
+      box.classList.toggle('bt-zoomed', z > 1);
+    }
+    function zoomAt(f, p){
+      const nz = Math.max(1, Math.min(MAX, z * f)); if(nz === z) return;
+      vx = p.x - (p.x - vx) * z / nz; vy = p.y - (p.y - vy) * z / nz; z = nz; apply(); onMove();
+    }
+    const mid = () => ({ x: vx + W / z / 2, y: vy + H / z / 2 });
+    ui.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('button'); if(!b) return;
+      const k = b.getAttribute('data-z'); if(k === 'in') zoomAt(1.6, mid()); else if(k === 'out') zoomAt(1 / 1.6, mid()); else { z = 1; vx = vy = 0; apply(); onMove(); } });
+    svg.addEventListener('wheel', ev => { if(!(ev.ctrlKey || ev.metaKey)) return; ev.preventDefault(); zoomAt(Math.exp(-ev.deltaY * 0.01), toSvg(ev.clientX, ev.clientY)); }, { passive: false });
+    svg.addEventListener('dblclick', () => { if(z === 1) return; z = 1; vx = vy = 0; apply(); onMove(); });
+    svg.addEventListener('pointerdown', ev => {
+      pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if(pts.size === 2){ const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z }; drag = null; return; }
+      if(z > 1 && (ev.pointerType !== 'mouse' || ev.button === 0)){ drag = { x: ev.clientX, y: ev.clientY, vx, vy }; moved = false; if(svg.setPointerCapture) try{ svg.setPointerCapture(ev.pointerId); }catch(e){} apply(); }
+    });
+    svg.addEventListener('pointermove', ev => {
+      if(pts.has(ev.pointerId)) pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if(pinch && pts.size === 2){ const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if(pinch.d > 0) zoomAt(pinch.z * d / pinch.d / z, toSvg((a.x + b.x) / 2, (a.y + b.y) / 2)); return; }
+      if(!drag) return;
+      const r = svg.getBoundingClientRect(), dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+      if(Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+      vx = drag.vx - dx * (W / z) / r.width; vy = drag.vy - dy * (H / z) / r.height; apply(); if(moved) onMove();
+    });
+    const end = ev => { pts.delete(ev.pointerId); if(pts.size < 2) pinch = null; if(drag){ drag = null; apply(); } };
+    svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+    return { toSvg, busy: () => !!pinch || (!!drag && moved) };
+  }
+  window.btZoom = btZoom;
 
   function drawChart(box, S){
     if(!box) return;
