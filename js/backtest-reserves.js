@@ -79,7 +79,7 @@
   const NAME = { btc: 'BTC', spx: 'S&P 500' };
   const ofn = (t) => t.up + tr(' จาก ', ' of ') + t.n;
 
-  const view = { btc: true, spx: true }, opt = { h: 90, recent: false };
+  const view = { btc: true, spx: true }, opt = { h: 90, recent: true };   // 8 years by default, like the original
   let DATA = null, STATS = {}, tog = null;
   const has = k => !!STATS[k];
   const on = k => view[k] && has(k);
@@ -160,9 +160,10 @@
 
     const yrs = Math.round((S.dn[S.n - 1] - S.dn[s0]) / 365.25);
     const thin = H.rise.n < 3 || H.fall.n < 3, gap = thin ? 0 : H.rise.share - H.fall.share;
-    const verdict = thin ? tr('ตัวอย่างน้อยเกินจะสรุป', 'too few cases to say') : Math.abs(gap) >= 0.25 ? tr('ต่างกันที่ ' + h + ' วัน', 'differ at ' + h + ' days') : tr('แทบไม่ต่างกันที่ ' + h + ' วัน', 'barely differ at ' + h + ' days');
+    const verdict = thin ? tr('ตัวอย่างน้อยเกินจะสรุป', 'too few cases to say') : gap >= 0.25 ? tr('ต่างกันที่ ' + h + ' วัน', 'differ at ' + h + ' days')
+      : gap <= -0.25 ? tr('กลับกันที่ ' + h + ' วัน (ตอนลดดีกว่า)', 'reversed at ' + h + ' days (falling did better)') : tr('แทบไม่ต่างกันที่ ' + h + ' วัน', 'barely differ at ' + h + ' days');
     const others = RS_H.filter(k => k !== h).map(k => tr('ถ้าดู ' + k + ' วัน: ', 'At ' + k + ' days: ') + tr('เพิ่ม ', 'rising ') + ofn(U.h[k].rise) + tr(' ครั้ง กับ ลด ', ', falling ') + ofn(U.h[k].fall) + tr(' ครั้ง', ''));
-    return '<div class="rs-head"><h3>' + tr('หลัง ' + name + ' ร่วงแรง เงินสำรองแบงก์เพิ่มหรือลด ', 'After a sharp ' + name + ' drop, rising vs falling reserves ') + '<em class="' + (thin || Math.abs(gap) < 0.25 ? 'flat' : '') + '">' + verdict + '</em></h3>'
+    return '<div class="rs-head"><h3>' + tr('หลัง ' + name + ' ร่วงแรง เงินสำรองแบงก์เพิ่มหรือลด ', 'After a sharp ' + name + ' drop, rising vs falling reserves ') + '<em class="' + (thin || Math.abs(gap) < 0.25 ? 'flat' : gap < 0 ? 'rev' : '') + '">' + verdict + '</em></h3>'
       + '<p>' + yrs + tr(' ปี · ' + name + ' ลงเกิน ' + pc(RS_DROP[S.asset]) + ' ใน 2 สัปดาห์ มา ' + U.ev.length + ' ครั้ง · ไล่ดูทีละครั้งว่าอีก ' + h + ' วันราคาอยู่ตรงไหน', ' years · ' + name + ' fell more than ' + pc(RS_DROP[S.asset]) + ' in 2 weeks ' + U.ev.length + ' times · where was the price ' + h + ' days after each one?') + '</p>'
       + '<div class="rs-leg"><span><i style="background:' + C.up + '"></i>' + tr('อีก ' + h + ' วัน ราคาสูงกว่าวันที่ลง', h + ' days later, above the drop day') + '</span><span><i style="background:' + C.down + '"></i>' + tr('ต่ำกว่าวันที่ลง', 'below it') + '</span><span><i style="background:' + C.px + '"></i>' + tr('ราคา ' + name + ' (สเกลลอการิทึม)', name + ' price (log scale)') + '</span></div></div>'
       + '<div class="bt-chart bt-scroll rs-chart"><svg viewBox="0 0 ' + W + ' ' + HH + '" role="img" aria-label="' + tr('การร่วงแรงของ ' + name + ' แยกตามเงินสำรองแบงก์เพิ่มหรือลด', 'Sharp ' + name + ' drops split by rising or falling bank reserves') + '">' + g.join('') + '</svg></div>'
