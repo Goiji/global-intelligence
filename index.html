@@ -762,6 +762,9 @@ body{margin:0}
   .tip-pop b{color:var(--accent-hi);font-weight:600}
   .tip-pop p{margin:0 0 6px}.tip-pop p:last-child{margin:0}
   .legend-head{display:block}
+  .tip-head,.tip-text{display:block}.tip-head{margin-bottom:1px}
+  .tip-line{display:block;position:relative;padding-left:1.1em}.tip-line::before{content:'•';position:absolute;left:.2em;color:var(--muted)}
+  .tip-line + .tip-line{margin-top:2px}
   .legend-line{display:block;padding-left:1.55em;text-indent:-1.55em}
   .legend-line + .legend-line{margin-top:2px}
   .tip:hover .tip-pop,.tip.open .tip-pop{display:block}
@@ -1534,7 +1537,7 @@ window.setHeaderStamp = function(){
 };
 window.setHeaderStamp();
 </script>
-<script src="js/overview.js?v=1138c00910"></script>
+<script src="js/overview.js?v=d598dc468a"></script>
 
 </section>
 

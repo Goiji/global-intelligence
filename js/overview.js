@@ -3140,15 +3140,49 @@
     const lines = legendLines(m[2]);
     return lines ? '<span class="legend-head">' + m[1] + '</span>' + lines : null;
   }
+  // คำอธิบายทั่วไปใน (i): หัวข้อ "<b>คืออะไร:</b>" ขึ้นบรรทัดของตัวเอง แล้วแตกเนื้อหาที่ " · " (นอกวงเล็บและนอกแท็ก) เป็นบรรทัดละข้อ
+  function splitTipParts(html){
+    const parts = []; let paren = 0, tag = 0, inTag = false, cur = '';
+    for(let i = 0; i < html.length; i++){
+      const c = html[i];
+      if(c === '<'){
+        const close = html[i + 1] === '/', end = html.indexOf('>', i);
+        const self = end > 0 && (html[end - 1] === '/' || /^<(br|img|hr|wbr)\b/i.test(html.slice(i, end + 1)));
+        if(!self) tag += close ? -1 : 1;
+        inTag = true;
+      }
+      if(!inTag){
+        if(c === '(') paren++; else if(c === ')') paren = Math.max(0, paren - 1);
+        if(paren === 0 && tag === 0 && html.startsWith(' · ', i)){ parts.push(cur.trim()); cur = ''; i += 2; continue; }
+      }
+      if(c === '>') inTag = false;
+      cur += c;
+    }
+    parts.push(cur.trim());
+    return parts.filter(Boolean);
+  }
+  function tipLinesHtml(inner){
+    inner = String(inner || '');
+    if(/legend-line|tip-line|tip-head|<br|<p|<div|<ul/i.test(inner)) return null;
+    const m = /^\s*<b>([^<]*?):\s*<\/b>\s*([\s\S]*)$/.exec(inner);
+    const head = m ? m[1] : null, body = m ? m[2] : inner;
+    const parts = splitTipParts(body);
+    if(!head && parts.length < 2) return null;
+    const out = head ? '<span class="tip-head"><b>' + head + '</b></span>' : '';
+    if(parts.length < 2) return out + '<span class="tip-text">' + body.trim() + '</span>';
+    return out + parts.map(function(x){ return '<span class="tip-line">' + x + '</span>'; }).join('');
+  }
   function formatColorLegends(root){
     const scope = root || document;
     if(!scope || !scope.querySelectorAll) return;
     scope.querySelectorAll('.tip-pop p').forEach(function(p){
       const out = colorLegendHtml(p.innerHTML);
-      if(out){ p.innerHTML = out; p.classList.add('color-legend'); }
+      if(out){ p.innerHTML = out; p.classList.add('color-legend'); return; }
+      const lines = tipLinesHtml(p.innerHTML);
+      if(lines){ p.innerHTML = lines; p.classList.add('tip-lines'); }
     });
   }
-  window.colorLegendHtml = colorLegendHtml; window.legendLines = legendLines;   // tests + การ์ดที่สร้างด้วย JS
+  window.colorLegendHtml = colorLegendHtml; window.legendLines = legendLines; window.tipLinesHtml = tipLinesHtml;   // tests + การ์ดที่สร้างด้วย JS
   // ปุ่ม (i) บางส่วนอยู่ใต้ script นี้ จึงรอให้หน้าโหลดครบก่อน
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ formatColorLegends(document); });
   else formatColorLegends(document);
