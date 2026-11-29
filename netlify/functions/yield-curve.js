@@ -5,7 +5,8 @@
 //       episodes: [{ from, to|null, days, low, lowAt }], recessions: [{ from, to }],
 //       latest: { date, spread }, source }
 //
-// spread: FRED T10Y2Y (daily, keyless CSV) → last close of each week.
+// spread: FRED T10Y2Y (daily; the FRED API when FRED_API_KEY is set, else the keyless CSV, which
+//   Cloudflare's IPs often get HTTP 520 from) → last close of each week.
 // episodes: inversions found on the DAILY series (a 3-day dip like Aug 2019 would vanish in weekly
 //   closes). An inversion starts on the first close below 0 and ends on the first close back at 0 or
 //   above; dips that start again within MERGE_DAYS count as the same inversion.
@@ -17,6 +18,7 @@ const TIMEOUT_MS = 12000;
 const TTL_S = 6 * 3600;
 const MERGE_DAYS = 120;
 const FRED_CSV = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=';
+const FRED_API = 'https://api.stlouisfed.org/fred/series/observations?file_type=json&series_id=';
 const YAHOO_SPX = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&period1=189302400&period2=';
 const BTC_URL = 'https://api.blockchain.info/charts/market-price?timespan=all&format=json&sampled=false';
 
@@ -110,6 +112,19 @@ function parseBtc(text) {
   return out;
 }
 
+// FRED API JSON → same rows as parseFredCsv
+function parseFredJson(text) {
+  return (JSON.parse(text).observations || []).map((o) => [o.date, parseFloat(o.value)]).filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && isFinite(v));
+}
+
+async function fredSeries(id) {
+  const key = typeof process !== 'undefined' && process.env && process.env.FRED_API_KEY;
+  if (key) {
+    try { const rows = parseFredJson(await getText(FRED_API + id + '&api_key=' + encodeURIComponent(key))); if (rows.length) return rows; } catch (e) { /* fall through to the CSV */ }
+  }
+  try { return parseFredCsv(await getText(FRED_CSV + id)); } catch (e) { throw new Error('FRED ' + id + ': ' + e.message); }
+}
+
 // weekly rows keyed on the spread's weeks; a week with no S&P 500 bar (rare) carries the last close
 function build(spreadDaily, usrec, spxRows, btcRows) {
   if (spreadDaily.length < 5000) throw new Error('T10Y2Y: too little history');
@@ -126,12 +141,12 @@ async function load() {
   const p2 = Math.floor(Date.now() / 1000);
   const yahoo = (u) => getText(u).catch(() => getText(u.replace('//query1.', '//query2.')));
   const [t, r, x, b] = await Promise.all([
-    getText(FRED_CSV + 'T10Y2Y'),
-    getText(FRED_CSV + 'USREC'),
-    yahoo(YAHOO_SPX + p2),
+    fredSeries('T10Y2Y'),
+    fredSeries('USREC'),
+    yahoo(YAHOO_SPX + p2).catch((e) => { throw new Error('S&P 500: ' + e.message); }),
     getText(BTC_URL).catch(() => null)   // BTC is optional: the chart still works without it
   ]);
-  return build(parseFredCsv(t), parseFredCsv(r), parseYahooDaily(x), b ? parseBtc(b) : []);
+  return build(t, r, parseYahooDaily(x), b ? parseBtc(b) : []);
 }
 
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
@@ -159,4 +174,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { parseFredCsv, weekOf, episodes, recessions, parseYahooDaily, parseBtc, build, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
+module.exports.__test = { parseFredCsv, parseFredJson, weekOf, episodes, recessions, parseYahooDaily, parseBtc, build, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };

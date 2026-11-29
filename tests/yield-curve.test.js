@@ -142,3 +142,25 @@ test('yield curve section is wired: cards, toggles, lazy load, nav button, Cloud
   const cf = fs.readFileSync(path.join(__dirname, '..', 'functions', '[[path]].js'), 'utf8');
   assert.match(cf, /'yield-curve': yieldCurve/);
 });
+
+test('with FRED_API_KEY the FRED API is used first, and the CSV is the fallback', async (t) => {
+  const realFetch = global.fetch, realKey = process.env.FRED_API_KEY;
+  t.after(() => { global.fetch = realFetch; if (realKey == null) delete process.env.FRED_API_KEY; else process.env.FRED_API_KEY = realKey; T._clearCache(); });
+  process.env.FRED_API_KEY = 'k';
+  const { daily, spx, usrec } = inputs();
+  const yahoo = { chart: { result: [{ timestamp: spx.map(([d]) => Date.parse(d) / 1000 + 50000), indicators: { quote: [{ close: spx.map((r) => r[1]) }] } }] } };
+  const seen = [];
+  global.fetch = async (url) => {
+    seen.push(url);
+    const rows = url.includes('T10Y2Y') ? daily : usrec;
+    const body = url.includes('api.stlouisfed.org') ? JSON.stringify({ observations: rows.map(([date, v]) => ({ date, value: String(v) })) })
+      : url.includes('GSPC') ? JSON.stringify(yahoo) : null;
+    return body == null ? { ok: false, status: 520, text: async () => '' } : { ok: true, status: 200, text: async () => body };
+  };
+  T._clearCache();
+  const b = JSON.parse((await fn.handler({})).body);
+  assert.equal(b.episodes.length, 3);
+  assert.ok(seen.some((u) => u.includes('api.stlouisfed.org') && u.includes('series_id=T10Y2Y') && u.includes('api_key=k')));
+  assert.ok(!seen.some((u) => u.includes('fredgraph.csv')));
+  assert.deepEqual(T.parseFredJson('{"observations":[{"date":"2026-01-02","value":"."},{"date":"2026-01-05","value":"0.5"}]}'), [['2026-01-05', 0.5]]);
+});
