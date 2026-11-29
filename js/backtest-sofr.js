@@ -37,12 +37,16 @@
     const all = []; for(let i = 0; i < n; i++) all.push(i);
     const zones = SF_ZONES.map(z => { const I = all.filter(i => sp[i] >= z[0] && sp[i] < z[1]); return { lo: z[0], hi: z[1], days: I.length, spx: A.spx ? grp(I, 'spx') : null, btc: A.btc ? grp(I, 'btc') : null }; });
     const starts = eps.map(e => e.a);
+    // days at +5 bp or more, and the years most of them come from
+    const tI = all.filter(i => sp[i] >= 5), yc = {}; tI.forEach(i => { const y = D.dates[i].slice(0, 4); yc[y] = (yc[y] || 0) + 1; });
+    const tight = { days: tI.length, spx: A.spx ? grp(tI, 'spx') : null, btc: A.btc ? grp(tI, 'btc') : null,
+      years: Object.keys(yc).sort((a, b) => yc[b] - yc[a]).slice(0, 2).map(y => ({ year: y, share: yc[y] / tI.length })) };
     const cmp = { ep: { spx: A.spx ? grp(starts, 'spx') : null, btc: A.btc ? grp(starts, 'btc') : null }, all: { spx: A.spx ? grp(all, 'spx') : null, btc: A.btc ? grp(all, 'btc') : null } };
 
     const last20 = sp.slice(-20), latest = sp[n - 1];
     const now = { date: D.dates[n - 1], spread: latest, sofr: D.sofr[n - 1], ref: D.ref[n - 1], med20: median(last20), max20: Math.max.apply(null, last20),
       level: latest < 0 ? 0 : latest < 5 ? 1 : latest < 15 ? 2 : 3, lastEp: eps[eps.length - 1] || null };
-    return { n, first: D.dates[0], last: D.dates[n - 1], eps, zones, cmp, now, has: { spx: !!A.spx, btc: !!A.btc } };
+    return { n, first: D.dates[0], last: D.dates[n - 1], eps, zones, cmp, now, tight, has: { spx: !!A.spx, btc: !!A.btc } };
   }
 
   async function sfLoad(){
@@ -101,6 +105,8 @@
         'The S&P 500 three months after a stress episode began: median ' + pct(g('spx', 'ep', 1).med, 1) + ' (' + g('spx', 'ep', 1).n + ' cases) against ' + pct(g('spx', 'all', 1).med, 1) + ' for any day' + (dd.length ? '. It fell 10%+ within 3 months after only ' + ddBad.length + ' of ' + dd.length + (ddBad.length ? ' (' + ddBad.map(e => e.from.slice(0, 7)).join(', ') + ')' : '') : '') + '. Most repo squeezes did not spill into stocks.') : null,
       S.has.btc && g('btc', 'ep', 1) && g('btc', 'ep', 1).n ? tr('BTC อีก 3 เดือนหลังเริ่มช่วงตึง ค่ากลาง ' + pct(g('btc', 'ep', 1).med, 0) + ' (' + g('btc', 'ep', 1).n + ' ครั้ง) เทียบวันไหนก็ได้ ' + pct(g('btc', 'all', 1).med, 0) + ' BTC แกว่งแรงอยู่แล้ว ความต่างแค่นี้อาจเป็นแค่ความบังเอิญ',
         'BTC three months after a stress episode began: median ' + pct(g('btc', 'ep', 1).med, 0) + ' (' + g('btc', 'ep', 1).n + ' cases) against ' + pct(g('btc', 'all', 1).med, 0) + ' for any day. BTC swings so much that a gap this size may be chance.') : null,
+      S.has.btc && S.tight.btc && S.tight.btc[1].n ? tr('วันที่ส่วนต่าง +5 bp ขึ้นไป (' + S.tight.days + ' วัน) BTC อีก 3 เดือนค่ากลาง ' + pct(S.tight.btc[1].med, 0) + ' เทียบวันไหนก็ได้ ' + pct(g('btc', 'all', 1).med, 0) + (S.has.spx ? ' ส่วน S&P 500 ' + pct(S.tight.spx[1].med, 1) + ' เทียบ ' + pct(g('spx', 'all', 1).med, 1) : '') + ' แต่วันเหล่านี้มาจากปี ' + S.tight.years.map(y => y.year + ' (' + pc(y.share) + ')').join(' และ ') + ' เป็นหลัก จึงสะท้อนช่วงเวลานั้นมากกว่าตัวสัญญาณ',
+        'On days at +5 bp or more (' + S.tight.days + ' days), BTC\'s median 3 months later was ' + pct(S.tight.btc[1].med, 0) + ' against ' + pct(g('btc', 'all', 1).med, 0) + ' for any day' + (S.has.spx ? ' (S&P 500 ' + pct(S.tight.spx[1].med, 1) + ' against ' + pct(g('spx', 'all', 1).med, 1) + ')' : '') + ', but most of those days are from ' + S.tight.years.map(y => y.year + ' (' + pc(y.share) + ')').join(' and ') + ', so this says more about those periods than about the signal.') : null,
       tr('ตั้งแต่ ก.ค. 2021 Fed มี Standing Repo Facility ให้กู้ได้ที่เพดานดอกเบี้ย SOFR จึงพุ่งได้ไม่ไกลเท่าปี 2019 ค่าที่ +10 ถึง +30 bp ในยุคนี้จึงถือว่าตึงแล้ว',
         'Since Jul 2021 the Fed\'s Standing Repo Facility lends at the top of its range, so SOFR can no longer spike the way it did in 2019. In this era +10 to +30 bp already counts as tight.'),
       tr('ตัวอย่างน้อยและข้อมูลสั้น (ไม่ถึง 8 ปี) ใช้ดูว่าสภาพคล่องในระบบเริ่มตึงไหม ไม่ใช่สัญญาณซื้อขาย', 'A short history with few episodes: use it to see whether cash in the system is getting tight, not as a trading signal.')
