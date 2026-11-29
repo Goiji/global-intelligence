@@ -2902,6 +2902,8 @@ window.setHeaderStamp();
       try{ history.replaceState(null, '', '#' + id.replace('Tab', '').toLowerCase()); }catch(e){}
     }
     activate(id);
+    // land at the top of the newly opened tab instead of keeping the old scroll position
+    if(typeof window.scrollTo === 'function') window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }));
   window.addEventListener('hashchange', () => activate(tabFromHash() || 'newsTab'));
 
