@@ -1630,11 +1630,17 @@ window.setHeaderStamp();
   #backtestTab .yc-tg button i{width:10px;height:10px;border-radius:50%;background:var(--c);opacity:.35}
   #backtestTab .yc-tg button[aria-pressed="true"]{color:var(--text);border-color:var(--c);background:rgba(255,255,255,.05)}
   #backtestTab .yc-tg button[aria-pressed="true"] i{opacity:1}
+  #backtestTab .yc-tg button:disabled{opacity:.4;cursor:not-allowed}
+  #backtestTab .bt-band.sf{margin-top:22px;background:linear-gradient(90deg,rgba(255,159,90,.2),rgba(255,159,90,.03) 70%);border:1px solid rgba(255,159,90,.45)}
+  #backtestTab .bt-band.sf b{color:#ffc08f}
+  #backtestTab .bt-nav .sf{border-color:rgba(255,159,90,.5);background:linear-gradient(135deg,rgba(255,159,90,.14),rgba(255,159,90,.03))}
+  #backtestTab .bt-g.sf{border-left:4px solid #ff9f5a;background:linear-gradient(90deg,rgba(255,159,90,.06),transparent 35%),rgba(18,26,45,.94)}
+  #backtestTab .bt-g.sf .bt-what li::before{background:#ff9f5a;color:#0b1020}
   #backtestTab .yc-tg .sep{width:1px;background:var(--line);margin:0 2px}
 </style>
 <div class="wrap">
 <main class="grid">
-<nav class="bt-nav" aria-label="Backtest sections"><button type="button" class="spx" data-go="btGrpSpx"><span>📈</span><b data-en="VIX">VIX</b><small data-en="monthly since 1990">รายเดือน ตั้งแต่ 1990</small></button><button type="button" class="btc" data-go="btGrpBtc"><span>₿</span><b data-en="DVOL">DVOL</b><small data-en="daily since 2021">รายวัน ตั้งแต่ 2021</small></button><button type="button" class="hr" data-go="btGrpHr"><span>⛏️</span><b data-en="Hash Ribbons">Hash Ribbons</b><small data-en="daily since 2010">รายวัน ตั้งแต่ 2010</small></button><button type="button" class="yc" data-go="btGrpYc"><span>🏦</span><b data-en="10Y−2Y yield curve">10Y−2Y</b><small data-en="weekly since 1976">รายสัปดาห์ ตั้งแต่ 1976</small></button></nav>
+<nav class="bt-nav" aria-label="Backtest sections"><button type="button" class="spx" data-go="btGrpSpx"><span>📈</span><b data-en="VIX">VIX</b><small data-en="monthly since 1990">รายเดือน ตั้งแต่ 1990</small></button><button type="button" class="btc" data-go="btGrpBtc"><span>₿</span><b data-en="DVOL">DVOL</b><small data-en="daily since 2021">รายวัน ตั้งแต่ 2021</small></button><button type="button" class="hr" data-go="btGrpHr"><span>⛏️</span><b data-en="Hash Ribbons">Hash Ribbons</b><small data-en="daily since 2010">รายวัน ตั้งแต่ 2010</small></button><button type="button" class="yc" data-go="btGrpYc"><span>🏦</span><b data-en="10Y−2Y yield curve">10Y−2Y</b><small data-en="weekly since 1976">รายสัปดาห์ ตั้งแต่ 1976</small></button><button type="button" class="sf" data-go="btGrpSf"><span>💧</span><b data-en="SOFR − IORB">SOFR − IORB</b><small data-en="daily since 2018">รายวัน ตั้งแต่ 2018</small></button></nav>
 <div class="bt-band spx" id="btGrpSpx"><span class="ico">📈</span><div><b data-en="VIX (stock-market fear)">VIX (ความกลัวตลาดหุ้น)</b><small data-en="Monthly data, 1990 to today · from FRED · BTC since 2010">ข้อมูลรายเดือน 1990 – ปัจจุบัน · จาก FRED · BTC ตั้งแต่ 2010</small></div></div>
 <section class="card full bt-g spx">
 <h2>🧪 <span data-en="Backtest: VIX in crises vs normal times">Backtest: VIX ช่วงวิกฤต เทียบช่วงปกติ</span></h2>
@@ -1744,11 +1750,39 @@ window.setHeaderStamp();
 <ul class="bt-points" id="ycPoints"></ul>
 <details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="ycNote"></div></details>
 </section>
+<div class="bt-band sf" id="btGrpSf"><span class="ico">💧</span><div><b data-en="SOFR − IORB (repo-market stress)">SOFR − IORB (ตลาด repo ตึงตัว)</b><small data-en="Daily data, 2018 to today · from FRED">ข้อมูลรายวัน 2018 – ปัจจุบัน · จาก FRED</small></div></div>
+<section class="card full bt-g sf" id="sf">
+<h2>💧 <span data-en="Backtest: when the repo market gets tight">Backtest: เมื่อตลาด repo ตึงตัว</span></h2>
+<p class="bt-lead" data-en="SOFR is what it costs to borrow cash overnight against Treasuries. IORB is what the Fed pays banks on their reserves. When SOFR rises above IORB, cash in the system is getting scarce: banks would rather lend in repo than keep cash at the Fed.">SOFR คือดอกเบี้ยกู้เงินสดข้ามคืนโดยเอาพันธบัตรสหรัฐค้ำ ส่วน IORB คือดอกเบี้ยที่ Fed จ่ายให้เงินสำรองของธนาคาร ถ้า SOFR ขึ้นไปสูงกว่า IORB แปลว่าเงินสดในระบบเริ่มขาด ธนาคารยอมปล่อยกู้ใน repo มากกว่าฝากไว้ที่ Fed</p>
+<ol class="bt-what">
+<li><b data-en="Stress episode:">ช่วงตึง:</b> <span data-en="SOFR at least +10 bp above the rate on reserves (red shading). Before Jul 2021 that rate was IOER, which IORB replaced.">SOFR สูงกว่าดอกเบี้ยเงินสำรอง +10 bp ขึ้นไป (แถบแดง) ก่อน ก.ค. 2021 ใช้ IOER ซึ่ง IORB มาแทน</span></li>
+<li><b data-en="What came next:">หลังจากนั้น:</b> <span data-en="the S&amp;P 500 and BTC 1 month to 1 year after each episode began, against any day.">S&amp;P 500 และ BTC อีก 1 เดือนถึง 1 ปีหลังเริ่มแต่ละช่วง เทียบกับวันไหนก็ได้</span></li>
+<li><b data-en="Spread level:">ระดับส่วนต่าง:</b> <span data-en="days grouped by SOFR − IORB, the same bands as the card in the Overview tab.">แบ่งวันตามค่า SOFR − IORB ใช้ช่วงเดียวกับการ์ดในแท็บภาพรวม</span></li>
+</ol>
+<div id="sfNow"></div>
+<div class="yc-tg" id="sfToggles" role="group" aria-label="Chart lines"><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button></div>
+<div class="bt-chart bt-scroll" id="sfChart"><p class="muted" id="sfStatus" data-en="Loading SOFR data…">กำลังโหลดข้อมูล SOFR…</p></div>
+<div class="bt-legend"><span><i style="background:#ff9f5a"></i><span data-en="SOFR − IORB, bp (right axis, cut at +60)">SOFR − IORB, bp (แกนขวา ตัดที่ +60)</span></span><span><i style="background:#d4b26a"></i>S&amp;P 500 (log)</span><span><i style="background:#f7931a"></i>BTC (log)</span><span><i style="background:rgba(255,101,119,.25);height:10px"></i><span data-en="Stress episode (≥ +10 bp)">ช่วงตึง (≥ +10 bp)</span></span></div>
+</section>
+<section class="card full bt-g sf">
+<h2>📋 <span data-en="Each stress episode and what came next">ช่วงตึงแต่ละครั้ง กับสิ่งที่ตามมา</span></h2>
+<div class="bt-scroll"><table id="sfEps"></table></div>
+</section>
+<section class="card full bt-g sf">
+<h2>🌡️ <span data-en="Spread level vs what came next">ระดับส่วนต่าง กับผลตอบแทนหลังจากนั้น</span></h2>
+<div class="bt-scroll"><table id="sfZones"></table></div>
+</section>
+<section class="card full bt-g sf">
+<h2>💡 <span data-en="What stands out for SOFR − IORB">สิ่งที่เห็นจาก SOFR − IORB</span></h2>
+<ul class="bt-points" id="sfPoints"></ul>
+<details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="sfNote"></div></details>
+</section>
 </main>
 </div>
 <script src="js/backtest-spx.js?v=1b9f8355ce"></script>
 <script src="js/backtest-btc.js?v=a1a1463412"></script>
 <script src="js/backtest-hash.js?v=6079471f4a"></script>
+<script src="js/backtest-sofr.js?v=42bb568180"></script>
 <script src="js/backtest-curve.js?v=9ab7e3ea2d"></script>
 </section>
 
@@ -2791,6 +2825,7 @@ window.setHeaderStamp();
     if(tabId === 'backtestTab' && typeof window.btHashActivate === 'function') window.btHashActivate();
     if(tabId === 'backtestTab' && typeof window.btSpxActivate === 'function') window.btSpxActivate();
     if(tabId === 'backtestTab' && typeof window.btCurveActivate === 'function') window.btCurveActivate();
+    if(tabId === 'backtestTab' && typeof window.btSofrActivate === 'function') window.btSofrActivate();
     if(typeof window.btcLiveSync === 'function') window.btcLiveSync();   // เปิด/ปิดสตรีมราคา BTC ตามแท็บ
   }
 
