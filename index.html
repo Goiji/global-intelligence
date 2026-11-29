@@ -1626,6 +1626,20 @@ window.setHeaderStamp();
   #backtestTab .bt-g.sf{border-left:4px solid #2ec4b6;background:linear-gradient(90deg,rgba(46,196,182,.06),transparent 35%),rgba(18,26,45,.94)}
   #backtestTab .bt-g.sf .bt-what li::before{background:#2ec4b6;color:#0b1020}
   #backtestTab .yc-tg .sep{width:1px;background:var(--line);margin:0 2px}
+  #backtestTab .bt-band.rs{margin-top:22px;background:linear-gradient(90deg,rgba(163,214,92,.2),rgba(163,214,92,.03) 70%);border:1px solid rgba(163,214,92,.45)}
+  #backtestTab .bt-band.rs b{color:#c8ec95}
+  #backtestTab .bt-g.rs{border-left:4px solid #a3d65c;background:linear-gradient(90deg,rgba(163,214,92,.06),transparent 35%),rgba(18,26,45,.94)}
+  #backtestTab .bt-g.rs .bt-what li::before{background:#a3d65c;color:#0b1020}
+  #backtestTab .rs-panel{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  #backtestTab .rs-head h3{margin:0;font-size:22px;line-height:1.35;font-weight:800;color:var(--text)}
+  #backtestTab .rs-head h3 em{font-style:normal;color:#ff8a98}
+  #backtestTab .rs-head h3 em.flat{color:#d4b26a}
+  #backtestTab .rs-head p{margin:6px 0 4px;color:#c3cbe0;font-size:14px}
+  #backtestTab .rs-leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;font-weight:700;color:#c3cbe0;margin:6px 0 2px}
+  #backtestTab .rs-leg i{display:inline-block;width:26px;height:5px;border-radius:3px;vertical-align:middle;margin-right:7px}
+  #backtestTab .rs-foot{display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.6;margin-top:6px}
+  #backtestTab .rs-foot span{color:#c3cbe0;font-size:13px}
+  @media (max-width:640px){#backtestTab .rs-head h3{font-size:18px} #backtestTab .rs-chart svg{min-width:720px}}
 </style>
 <div class="wrap">
 <nav class="btc-subnav" id="btSubnav" aria-label="ส่วนต่าง ๆ ในแท็บ Backtest" data-en-aria="Sections in the Backtest tab">
@@ -1634,6 +1648,7 @@ window.setHeaderStamp();
   <button type="button" data-sec="btGrpHr">Hash Ribbons</button>
   <button type="button" data-sec="btGrpYc">10Y−2Y</button>
   <button type="button" data-sec="btGrpSf">SOFR − IORB</button>
+  <button type="button" data-sec="btGrpRs" data-en="Bank reserves">เงินสำรองแบงก์</button>
 </nav>
 <main class="grid">
 <div class="bt-band spx" id="btGrpSpx"><span class="ico">📈</span><div><b data-en="VIX (stock-market fear)">VIX (ความกลัวตลาดหุ้น)</b><small data-en="Monthly data, 1990 to today · from FRED · BTC since 2010">ข้อมูลรายเดือน 1990 – ปัจจุบัน · จาก FRED · BTC ตั้งแต่ 2010</small></div></div>
@@ -1772,12 +1787,35 @@ window.setHeaderStamp();
 <ul class="bt-points" id="sfPoints"></ul>
 <details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="sfNote"></div></details>
 </section>
+<div class="bt-band rs" id="btGrpRs"><span class="ico">🏛️</span><div><b data-en="Bank reserves (WRESBAL)">เงินสำรองแบงก์ (WRESBAL)</b><small data-en="Weekly reserves from FRED · daily BTC since 2013 and S&amp;P 500 since 2002">เงินสำรองรายสัปดาห์จาก FRED · BTC รายวันตั้งแต่ 2013 และ S&amp;P 500 ตั้งแต่ 2002</small></div></div>
+<section class="card full bt-g rs" id="rs">
+<h2>🏛️ <span data-en="Backtest: sharp drops while bank reserves rise or fall">Backtest: ร่วงแรงตอนเงินสำรองแบงก์เพิ่มหรือลด</span></h2>
+<p class="bt-lead" data-en="Bank reserves are the cash banks keep at the Fed. When they rise, the system has more cash to work with; when they fall (QT, Treasury refilling its account), cash gets tighter. The question: after a sharp drop, does the price recover more often when reserves are rising?">เงินสำรองแบงก์คือเงินสดที่ธนาคารฝากไว้ที่ Fed ถ้าเพิ่มขึ้นแปลว่าในระบบมีเงินสดให้หมุนมากขึ้น ถ้าลดลง (เช่น Fed ทำ QT หรือกระทรวงการคลังดูดเงินเข้าบัญชี) เงินสดในระบบก็ตึงขึ้น คำถามคือ หลังราคาร่วงแรง ถ้าเงินสำรองกำลังเพิ่ม ราคาฟื้นบ่อยกว่าจริงไหม</p>
+<ol class="bt-what">
+<li><b data-en="Sharp drop:">ร่วงแรง:</b> <span data-en="BTC closes 15%+ below its close 14 days earlier (S&amp;P 500: 7%+). The next one can start 30 days later.">BTC ปิดต่ำกว่าราคาปิด 14 วันก่อน 15% ขึ้นไป (S&amp;P 500 ใช้ 7%) หลังเกิดแล้วนับครั้งใหม่ได้เมื่อผ่านไป 30 วัน</span></li>
+<li><b data-en="Reserves rising or falling:">เงินสำรองเพิ่มหรือลด:</b> <span data-en="the latest weekly WRESBAL before that day against 4 weeks earlier.">ค่า WRESBAL รายสัปดาห์ล่าสุดก่อนวันนั้น เทียบกับ 4 สัปดาห์ก่อนหน้า</span></li>
+<li><b data-en="What came next:">หลังจากนั้น:</b> <span data-en="was the price higher 30, 90 or 180 days later? Pick the horizon below; the table checks all three.">อีก 30, 90 หรือ 180 วัน ราคาสูงกว่าวันที่ลงไหม เลือกระยะเวลาได้ด้านล่าง ตารางเช็กให้ครบทั้งสามช่วง</span></li>
+</ol>
+<div id="rsNow"></div>
+<div class="yc-tg" role="group" aria-label="Chart options"><span id="rsToggles" style="display:contents"><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button></span><span class="sep"></span><span id="rsHorizon" style="display:contents"><button type="button" data-v="30" style="--c:#eef3ff" data-en="30 days">30 วัน</button><button type="button" data-v="90" style="--c:#eef3ff" data-en="90 days">90 วัน</button><button type="button" data-v="180" style="--c:#eef3ff" data-en="180 days">180 วัน</button></span><span class="sep"></span><span id="rsPeriod" style="display:contents"><button type="button" data-v="all" style="--c:#a3d65c" data-en="All history">ทั้งหมด</button><button type="button" data-v="recent" style="--c:#a3d65c" data-en="Last 8 years">8 ปีล่าสุด</button></span></div>
+<div id="rsPanels"><p class="muted" id="rsStatus" data-en="Loading bank-reserves data…">กำลังโหลดข้อมูลเงินสำรองแบงก์…</p><div class="rs-panel" id="rsBtc" style="display:none"></div><div class="rs-panel" id="rsSpx" style="display:none"></div><div id="rsOff"></div></div>
+</section>
+<section class="card full bt-g rs">
+<h2>🔍 <span data-en="Checked at every horizon">เช็กทุกช่วงเวลา</span></h2>
+<div class="bt-scroll"><table id="rsChecks"></table></div>
+</section>
+<section class="card full bt-g rs">
+<h2>💡 <span data-en="What stands out for bank reserves">สิ่งที่เห็นจากเงินสำรองแบงก์</span></h2>
+<ul class="bt-points" id="rsPoints"></ul>
+<details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="rsNote"></div></details>
+</section>
 </main>
 </div>
 <script src="js/backtest-spx.js?v=29c139ae7b"></script>
 <script src="js/backtest-btc.js?v=a1a1463412"></script>
 <script src="js/backtest-hash.js?v=6079471f4a"></script>
 <script src="js/backtest-sofr.js?v=8895c2a8d9"></script>
+<script src="js/backtest-reserves.js?v=8e91935ed8"></script>
 <script src="js/backtest-curve.js?v=9ab7e3ea2d"></script>
 </section>
 
@@ -2822,6 +2860,7 @@ window.setHeaderStamp();
     if(tabId === 'backtestTab' && typeof window.btSpxActivate === 'function') window.btSpxActivate();
     if(tabId === 'backtestTab' && typeof window.btCurveActivate === 'function') window.btCurveActivate();
     if(tabId === 'backtestTab' && typeof window.btSofrActivate === 'function') window.btSofrActivate();
+    if(tabId === 'backtestTab' && typeof window.btReservesActivate === 'function') window.btReservesActivate();
     if(typeof window.btcLiveSync === 'function') window.btcLiveSync();   // เปิด/ปิดสตรีมราคา BTC ตามแท็บ
   }
 
