@@ -106,13 +106,13 @@
   const hlab = h => h === 365 ? tr('1 ปี', '1 year') : h + ' ' + tr('วัน', 'days');
 
   const view = { btc: true, spx: true }, C = { btc: '#f7931a', spx: '#d4b26a' };
-  let DATA = null, STATS = null, tog = null;
+  let DATA = null, STATS = null, tog = null, LB = null;
   const on = k => view[k] && (k !== 'spx' || STATS.hasSpx);
 
   function hrRender(D){
     const S = hrStats(D), el = id => document.getElementById(id), N = S.now;
     DATA = D; STATS = S;
-    if(!tog && window.btToggles) tog = window.btToggles('hrToggles', view, () => { hrTables(); hrChart(el('hrChart'), DATA, STATS); });
+    if(!tog && window.btToggles) tog = window.btToggles('hrToggles', view, () => { hrTables(); hrChart(el('hrChart'), DATA, STATS); if(LB) LB.draw(); });
     if(tog) tog.avail('spx', S.hasSpx, tr('ยังโหลดข้อมูล S&P 500 ไม่ได้', 'S&P 500 data has not loaded'));
 
     el('hrNow').innerHTML = '<div class="hr-now ' + (N.under ? 'cap' : 'ok') + '"><b>' + (N.under
@@ -154,6 +154,23 @@
       'Daily data (UTC) ' + dm(S.first) + ' – ' + dm(S.last) + ' · Hashrate: blockchain.com (estimated from blocks found per day, so it is noisy; the 30/60-day averages smooth it) · BTC: blockchain.com daily market price · S&P 500: Yahoo ^GSPC, price only; weekends and holidays carry the last close · Capitulation = 30-day average hashrate below the 60-day; a dip back within ' + HR_MERGE + ' days counts as the same one, and ones shorter than ' + HR_MIN + ' days are ignored · Buy signal = first day after the 30-day is back above the 60-day with the 10-day average price above the 20-day · Prices were tiny in the early years, so returns there run into the thousands of % · Fewer than 25 signals, a small sample · The past does not predict the future');
 
     hrChart(el('hrChart'), D, S);
+    hrLanes(D, S);
+  }
+
+  // each buy signal on its own, before vs since 2021 (shared chart in js/backtest-lanes.js)
+  function hrLanes(D, S){
+    if(!window.btLaneBlock) return;
+    const ix = d => D.dates.indexOf(d);
+    const ev = S.rows.filter(r => r.signal).map(r => ({ i: r.signal.i, from: r.to ? ix(r.to) : null, lane: r.signal.date < HR_SPLIT ? 0 : 1,
+      note: tr('สัญญาณซื้อ · นักขุดถอดใจ ', 'Buy signal · capitulation ') + dm(r.from) }));
+    if(!ev.length) return;
+    const s0 = Math.max(0, ev[0].i - 120), n = ev.length;
+    LB = window.btLaneBlock('hrLanes', { hs: HR_H, h: 90,
+      common: { dates: D.dates, s0, events: ev,
+        lanes: [{ label: tr('ก่อนปี 2021', 'Before 2021'), short: tr('ก่อน 2021', 'before 2021'), color: '#8fdcf5' }, { label: tr('ตั้งแต่ปี 2021', 'Since 2021'), short: tr('ตั้งแต่ 2021', 'since 2021'), color: '#f7c66b' }] },
+      assets: () => [on('btc') && { name: 'BTC', px: D.btc, prefix: '$', ticks: [1, 10, 100, 1000, 10000, 100000] }, on('spx') && { name: 'S&P 500', px: D.spx, prefix: '', ticks: [1000, 1500, 2000, 3000, 4000, 5000, 7000] }].filter(Boolean),
+      title: a => tr('หลังสัญญาณซื้อ Hash Ribbons ' + a.name + ' ก่อนและหลังปี 2021', a.name + ' after Hash Ribbons buy signals, before vs since 2021'),
+      sub: (a, h) => tr('สัญญาณซื้อ ' + n + ' ครั้งตั้งแต่ปี ' + D.dates[ev[0].i].slice(0, 4) + ' · ไล่ดูทีละครั้งว่าอีก ' + h + ' วันราคา ' + a.name + ' อยู่ตรงไหน', n + ' buy signals since ' + D.dates[ev[0].i].slice(0, 4) + ' · where was ' + a.name + ' ' + h + ' days after each one?') });
   }
 
   function hrTables(){
