@@ -377,6 +377,8 @@ body{margin:0}
   @media (max-width:800px){ #btcTab .gex-stats{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;} #btcTab .gx.mp{grid-column:span 2;} }
   #btcTab .gx.mp{border-color:rgba(184,192,212,.35);}
   #btcTab .gex-lv-days{margin:8px 0 6px;}
+  /* grid items default to min-width:auto, so the 560px-wide levels chart below widened every BTC card on phones */
+  #btcTab .grid > *{min-width:0;}
   #btcTab .gex-levels{position:relative; overflow-x:auto;}
   #btcTab .gex-levels svg{display:block; width:100%; height:auto; min-width:560px;}
   #btcTab .gex-levels text{font-family:inherit;}
