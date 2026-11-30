@@ -631,10 +631,10 @@
       + tr(' · ส่วนใหญ่เป็นการขายฟิวเจอร์สคู่กับถือ BTC จริงเพื่อกินส่วนต่างราคา ไม่ได้แปลว่ามองว่าราคาจะลง ถ้าถือขายน้อยลง มักแปลว่าส่วนต่างแคบจนไม่คุ้มทำ',
            ': mostly futures sold against real BTC to pocket the price gap, not a bet on a fall. Smaller shorts usually mean the gap got too thin to be worth it.'));
     const oi = c.oi[i], oiCh = cotChg(c, 'oi', i);
-    if(oi != null) pts.push(tr('สัญญาที่เปิดค้างใน CME รวม ' + btcN(oi) + ' BTC' + (P ? ' (≈ ' + usdShort(oi * P) + ')' : '') + (oiCh == null ? '' : ' · 3 เดือน ' + pct(oiCh / (oi - oiCh), 0) + (oiCh >= 0 ? ' คนใช้ CME มากขึ้น' : ' คนใช้ CME น้อยลง')),
+    if(oi != null) pts.push(tr('สัญญาที่เปิดค้างใน CME รวม ' + btcN(oi) + ' BTC' + (P ? ' (≈ ' + usdShort(oi * P) + ')' : '') + (oiCh == null ? '' : ' · 3 เดือน ' + pct(oiCh / (oi - oiCh), 0) + (oiCh >= 0 ? ' มีการเปิดสัญญาใน CME มากขึ้น' : ' มีการเปิดสัญญาใน CME น้อยลง')),
       'Open CME contracts total ' + btcN(oi) + ' BTC' + (P ? ' (≈ ' + usdShort(oi * P) + ')' : '') + (oiCh == null ? '' : ' · 3 months ' + pct(oiCh / (oi - oiCh), 0) + (oiCh >= 0 ? ': more activity on CME' : ': less activity on CME'))));
     const H = cotHits(c, S.D), sh = g => Math.round(g[1] / g[0] * 100) + '%';
-    if(H) pts.push(tr('ตั้งแต่ 2018 หลังสัปดาห์ที่กองทุนระยะยาวเพิ่มการถือซื้อ ' + COT_PCT + '% ขึ้นไป ราคา 3 เดือนต่อมาสูงกว่าเดิม ' + sh(H.up) + ' ของครั้ง · ลดลง ' + COT_PCT + '% ขึ้นไป ' + sh(H.dn) + ' · ค่าปกติทุกสัปดาห์ ' + sh(H.all),
+    if(H) pts.push(tr('ตั้งแต่ 2018 หลังสัปดาห์ที่กองทุนระยะยาวเพิ่มการถือซื้อ ' + COT_PCT + '% ขึ้นไป ราคา 3 เดือนต่อมาสูงกว่าเดิม ' + sh(H.up) + ' ของครั้ง · หลังสัปดาห์ที่ลดลง ' + COT_PCT + '% ขึ้นไป ' + sh(H.dn) + ' · ค่าปกติของทุกสัปดาห์ ' + sh(H.all),
       'Since 2018, after weeks when asset managers added ' + COT_PCT + '% or more, the price was higher 3 months later ' + sh(H.up) + ' of the time · after cuts of ' + COT_PCT + '% or more: ' + sh(H.dn) + ' · normal for any week: ' + sh(H.all)));
     el('cotPoints').innerHTML = pts.map(x => '<li>' + x + '</li>').join('');
   }
