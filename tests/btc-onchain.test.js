@@ -230,3 +230,29 @@ test('section is wired: inside the BTC tab, lazy load on tab open, Cloudflare ro
   assert.match(cf, /'btc-holders': btcHolders/);
   assert.match(cf, /'btc-treasury': btcTreasury/);
 });
+
+test('btc-treasury handler: a list one filing behind the total is cached briefly, not for 3 hours', async (t) => {
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; treasury.__test._clearCache(); });
+  const hist = CG.history.transactions.filter((x) => x.coin_id === 'bitcoin');
+  const newest = hist.reduce((a, b) => (Number(a.date) > Number(b.date) ? a : b));
+  const entity = JSON.parse(JSON.stringify(CG.entity));
+  entity.holdings.find((x) => x.coin_id === 'bitcoin').amount = Number(newest.holding_balance) + 1195;   // a new 8-K in the total only
+  global.fetch = async (url) => {
+    const body = url.includes('transaction_history') ? CG.history : url.includes('companies/') ? CG.list : entity;
+    return { ok: true, status: 200, text: async () => JSON.stringify(body) };
+  };
+  treasury.__test._clearCache();
+  const res = await treasury.handler({});
+  const r = JSON.parse(res.body);
+  assert.equal(r.txBehind, true);
+  assert.match(res.headers['Cache-Control'], /s-maxage=300/);
+  // once the history has the filing, it is current and cached normally
+  entity.holdings.find((x) => x.coin_id === 'bitcoin').amount = Number(newest.holding_balance);
+  treasury.__test._expire();
+  const res2 = await treasury.handler({});
+  assert.equal(JSON.parse(res2.body).txBehind, undefined);
+  assert.match(res2.headers['Cache-Control'], /s-maxage=10800/);
+  assert.equal(treasury.__test.current([{ btc: 21454, balance: 21454 }, { btc: 457, balance: 851305 }], 852500), false);
+  assert.equal(treasury.__test.current([{ btc: 21454, balance: 21454 }, { btc: 1195, balance: 852500 }], 852500), true);
+});
