@@ -1,7 +1,7 @@
 // Netlify Function: US market snapshot + 12-month histories for the dashboard's sparklines.
 //
 //   GET /.netlify/functions/markets
-//   → { series: { sp500, nasdaq100, cape, us10y, us2y, vix, ovx, hyOas, move, sofrSpread, levShort, dollar, cpi, unrate, fedUpper }, asOf, ttl }
+//   → { series: { sp500, nasdaq100, cape, us10y, us2y, vix, ovx, hyOas, move, sofrSpread, netLiq, levShort, dollar, cpi, unrate, fedUpper }, asOf, ttl }
 //     each series: { label, unit, latest, date, prev, change, hist: [[isoDate, value], ...] }
 //
 // Every series comes from FRED. The public graph CSV needs no key; FRED_API_KEY (optional, the
@@ -23,6 +23,9 @@
 //   • sofrSpread = SOFR − IORB in basis points, both from FRED, joined by date (IORB carried forward
 //     to each SOFR day). Positive and widening = cash is scarce and repo is tight. The payload also
 //     carries the latest sofr / iorb levels it was built from.
+//   • netLiq = Fed net liquidity in $ billions: Fed balance sheet (WALCL) − Treasury General Account
+//     (WTREGEN) − overnight reverse repo (RRPONTSYD), one point per weekly WALCL Wednesday (published
+//     Thursday afternoon). Also carries chg4w / chg13w ({ abs, pct, from }) and the three parts.
 //   • move = ICE BofA MOVE index (Treasury implied volatility, the "VIX of bonds"). FRED doesn't
 //     carry it, so it comes from Yahoo Finance's chart API (^MOVE, query1 then the query2 mirror).
 //   • levShort = leveraged funds' NET SHORT in US Treasury futures (2Y, 5Y, 10Y, Ultra 10Y, Bond,
@@ -109,6 +112,7 @@ const TREASURY_CSV = 'https://home.treasury.gov/resource-center/data-chart-cente
 const TTL_S = 60 * 60;
 const RELEASE_TTL_S = 15 * 60;
 const { isReleaseDay, cacheControl } = require('./fred-data.js').__test;
+const { netLiqWeekly, changeOver: nlChange } = require('../lib/net-liquidity.js');
 
 const SERIES = {
   sp500:     { id: 'SP500',     label: 'S&P 500', unit: '', cadence: 'daily' },
@@ -123,6 +127,7 @@ const SERIES = {
   buffett:  { id: 'NCBEILQ027S/GDP', label: 'Buffett Indicator (market cap ÷ GDP)', unit: '%', cadence: 'quarterly', loader: 'buffett' },
   spxew:    { id: '^SPXEW',   label: 'S&P 500 Equal Weight', unit: '', cadence: 'daily', loader: 'spxew' },
   sofrSpread: { id: 'SOFR-IORB', label: 'SOFR − IORB', unit: 'bp', cadence: 'daily', loader: 'sofrSpread' },
+  netLiq:   { id: 'WALCL-WTREGEN-RRPONTSYD', label: 'Fed net liquidity', unit: '$bn', cadence: 'weekly', loader: 'netLiq' },
   levShort: { id: 'CFTC-TFF-UST', label: 'Leveraged funds net short, UST futures', unit: '$bn', cadence: 'weekly', loader: 'cftc' },
   dollar:   { id: 'DTWEXBGS', label: 'Dollar (Broad)', unit: '', cadence: 'daily' },
   cpi:      { id: 'CPIAUCSL', label: 'CPI YoY', unit: '%', cadence: 'monthly', transformation: 'pc1' },
@@ -394,6 +399,16 @@ async function loadSofrSpread(apiKey) {
   if (!joined.length) throw new Error('sofr/iorb: no overlapping dates');
   const last = joined[joined.length - 1];
   return { ...summarize('sofrSpread', joined), sofr: last.sofr, iorb: last.iorb, source: sofr.source };
+}
+
+async function loadNetLiq(apiKey) {
+  const [w, t, r] = await Promise.all(['WALCL', 'WTREGEN', 'RRPONTSYD'].map((id) => fetchFredObs({ id, cadence: id === 'RRPONTSYD' ? 'daily' : 'weekly' }, apiKey)));
+  const rows = (x) => x.obs.map((o) => [o.date, o.value]);
+  const weeks = netLiqWeekly(rows(w), rows(t), rows(r));
+  if (weeks.length < 20) throw new Error('net liquidity: too few weeks');
+  const last = weeks[weeks.length - 1];
+  return { ...summarize('netLiq', weeks), chg4w: nlChange(weeks, 4), chg13w: nlChange(weeks, 13),
+    walcl: last.walcl, tga: last.tga, rrp: last.rrp, source: w.source };
 }
 
 // Yahoo chart JSON → [{date, value}] of daily closes. Bar timestamps are shifted by the exchange's
@@ -840,6 +855,7 @@ async function buildPayload(apiKey, event = null) {
       : SERIES[k].loader === 'cape' ? loadCape()
       : SERIES[k].loader === 'buffett' ? loadBuffett(apiKey, raw)
       : SERIES[k].loader === 'sofrSpread' ? loadSofrSpread(apiKey)
+      : SERIES[k].loader === 'netLiq' ? loadNetLiq(apiKey)
       : SERIES[k].loader === 'cftc' ? loadLevShort()
       : loadSeries(k, apiKey, raw)))),
     loadVixLive().catch((e) => ({ error: e.message })),
@@ -972,4 +988,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { buffettSummary, quarterEnd, parseMultplTable, capeSummary, MULTPL_CAPE, breadthSummary, pctOver, maxDailyGap, parseMofCsv, mergeJgb, withLatest, joinUsJp, changeOver, usJpSummary, parseCsv, parseApiJson, weekly, summarize, parseCboeQuote, parseYahooQuote, loadLiveQuote, tnxToPercent, parseTreasuryCurve, mergeLive, dxyFromRates, parseDxySeries, joinSofrIorb, parseYahooSeries, parseCftcLevShort, SERIES, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; jgbHistCache = { rows: null, expiresAt: 0 }; capeCache = { rows: null, expiresAt: 0 }; } };
+module.exports.__test = { buffettSummary, quarterEnd, parseMultplTable, capeSummary, MULTPL_CAPE, breadthSummary, pctOver, maxDailyGap, parseMofCsv, mergeJgb, withLatest, joinUsJp, changeOver, usJpSummary, parseCsv, parseApiJson, weekly, summarize, parseCboeQuote, parseYahooQuote, loadLiveQuote, tnxToPercent, parseTreasuryCurve, mergeLive, dxyFromRates, parseDxySeries, joinSofrIorb, parseYahooSeries, parseCftcLevShort, loadNetLiq, SERIES, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; jgbHistCache = { rows: null, expiresAt: 0 }; capeCache = { rows: null, expiresAt: 0 }; } };

@@ -35,7 +35,7 @@ test('a risk-off mix turns stocks/BTC red and bonds/gold green, and every vote s
   const G = {
     markets: {
       vix: ser(end, 22, 34), hyOas: ser(end, 4.4, 5.6), us10y: ser(end, 4.6, 4.2), us2y: ser(end, 4.5, 4.4),
-      cape: { latest: 36 }, buffett: { latest: 200 }, sofrSpread: { latest: 9 }, move: { latest: 125 },
+      cape: { latest: 36 }, buffett: { latest: 200 }, sofrSpread: { latest: 9 }, move: { latest: 125 }, netLiq: { latest: 5600, chg13w: { pct: -4.2 }, chg4w: { abs: -160 } },
       dollar: ser(end, 100, 102), spxew: { rel1m: -2.1 }, usjp10y: Object.assign(ser(end, 3.0, 2.6), { chg1m: -0.4 })
     },
     extra: { ry10: { value: 2.1, change1m: -0.3 }, be10: { value: 2.6 }, ism: { value: 48.5 } },

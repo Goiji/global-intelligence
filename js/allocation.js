@@ -70,6 +70,10 @@
     const cape = lat('cape'), buf = lat('buffett');
     if(isNum(cape) || isNum(buf)) s.val = { cape, buf };
     if(isNum(lat('sofrSpread'))) s.sofr = { v: lat('sofrSpread') };
+    if(isNum(lat('netLiq'))){
+      const N = S.netLiq;
+      s.nl = { v: N.latest, p13: N.chg13w && isNum(N.chg13w.pct) ? N.chg13w.pct : null, c4: N.chg4w && isNum(N.chg4w.abs) ? N.chg4w.abs : null };
+    }
     if(isNum(lat('move'))) s.move = { v: lat('move') };
     if(isNum(lat('dollar'))){
       const m = monthAgo(S.dollar.hist, S.dollar.date);
@@ -95,6 +99,7 @@
   // ---------- เกณฑ์ ----------
   // แต่ละกฎ: watch = สินทรัพย์ที่กฎนี้ดูในแต่ละคอลัมน์ · read(x) คืน { txt, now:{asset:±1}, nowWhy, next:{...}, nextWhy }
   // ช่องที่ watch แต่ไม่มีโหวต = อินดี้ตัวนี้ "ไม่ชี้ทาง" ในตอนนี้ (นับเป็นตัวหารด้วย)
+  const NL_4W = 100;   // Fed net liquidity: 4-week change ($ bn) that counts as money clearly coming in / leaving
   const ALL = (d, list) => list.reduce((o, k) => (o[k] = d, o), {});
   const RULES = [
     { key: 'ry', go: 'ry10', name: tr('Real yield 10 ปี', '10Y real yield'),
@@ -194,6 +199,20 @@
         if(x.v > 5){ o.now = { btc: -1, tech: -1, spx: -1, usd: 1 }; o.nowWhy = tr('เกิน +5 bp: เงินสดในระบบตึง คนต้องการดอลลาร์', 'above +5 bp: cash is tight and dollars are in demand'); }
         else if(x.v < 0){ o.now = { btc: 1, tech: 1 }; o.nowWhy = tr('ติดลบ: เงินสดล้นระบบ', 'negative: plenty of cash in the system'); }
         else o.nowWhy = tr('0 ถึง +5 bp: เริ่มตึงเล็กน้อย', '0 to +5 bp: slightly tight');
+        return o;
+      } },
+    { key: 'nl', go: 'mkNetLiq', name: tr('เงินในระบบจาก Fed', 'Fed net liquidity'),
+      watch: { now: ['btc', 'spx', 'tech'], next: ['btc', 'spx', 'tech'] },
+      read(x){
+        const P = window.NL_PCT || 3, M = NL_4W;
+        const bn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + '$' + Math.abs(Math.round(v)) + tr(' พันล้าน', ' bn');
+        const o = { txt: '$' + (x.v / 1000).toFixed(2) + tr(' ล้านล้าน', ' tn') + (isNum(x.p13) ? tr(' · 3 เดือน ', ' · 3 months ') + sgn(x.p13, 1) + '%' : '') + (isNum(x.c4) ? tr(' · 4 สัปดาห์ ', ' · 4 weeks ') + bn(x.c4) : '') };
+        if(isNum(x.p13) && x.p13 >= P){ o.now = { btc: 1, spx: 1, tech: 1 }; o.nowWhy = tr('3 เดือนเพิ่ม ' + P + '% ขึ้นไป: เงินไหลเข้าระบบ หนุนหุ้นและ BTC', 'up ' + P + '% or more in 3 months: money flowing in, supports stocks and BTC'); }
+        else if(isNum(x.p13) && x.p13 <= -P){ o.now = { btc: -1, spx: -1, tech: -1 }; o.nowWhy = tr('3 เดือนลด ' + P + '% ขึ้นไป: เงินไหลออกจากระบบ กดดันหุ้นและ BTC', 'down ' + P + '% or more in 3 months: money flowing out, a headwind for stocks and BTC'); }
+        else o.nowWhy = isNum(x.p13) ? tr('3 เดือนเปลี่ยนไม่ถึง ' + P + '%: ทรงตัว', 'changed less than ' + P + '% in 3 months: steady') : tr('ยังไม่มีค่าย้อนหลัง 3 เดือน', 'no 3-month history yet');
+        if(isNum(x.c4) && x.c4 >= M){ o.next = { btc: 1, spx: 1, tech: 1 }; o.nextWhy = tr('4 สัปดาห์เพิ่ม $' + M + ' พันล้านขึ้นไป: เงินกำลังไหลเข้า', 'up $' + M + ' bn or more in 4 weeks: money is coming in'); }
+        else if(isNum(x.c4) && x.c4 <= -M){ o.next = { btc: -1, spx: -1, tech: -1 }; o.nextWhy = tr('4 สัปดาห์ลด $' + M + ' พันล้านขึ้นไป: เงินกำลังไหลออก', 'down $' + M + ' bn or more in 4 weeks: money is leaving'); }
+        else o.nextWhy = isNum(x.c4) ? tr('4 สัปดาห์ขยับไม่ถึง $' + M + ' พันล้าน', 'moved less than $' + M + ' bn in 4 weeks') : tr('ยังไม่มีค่าย้อนหลัง 4 สัปดาห์', 'no 4-week history yet');
         return o;
       } },
     { key: 'move', go: 'mkMove', name: tr('MOVE (ความผันผวนบอนด์)', 'MOVE (bond volatility)'),
