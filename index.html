@@ -1004,31 +1004,6 @@ body{margin:0}
 </header>
 
 <main class="grid">
-<section class="card full alloc" id="allocCard">
-<div class="al-top"><h2>⚖️ <span data-en="Asset Tilt">น้ำหนักสินทรัพย์ตามอินดี้</span> <span class="h-en" data-en="From the indicators across this site">สรุปจากอินดี้ทุกแท็บของเว็บ</span></h2> <div class="tip"><button type="button" class="tip-btn" aria-label="ตารางนี้คิดยังไง" data-en-aria="How is this table worked out?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
-  <div class="i18n-th">
-  <p><b>วิธีคิด:</b> อินดี้แต่ละตัวโหวตให้สินทรัพย์ที่มันเกี่ยวข้อง · ▲ = หนุน (ให้น้ำหนักมาก) · ▼ = กดดัน (ให้น้ำหนักน้อย) · • = ยังไม่ชี้ทาง · แต่ละตัวมี 1 เสียงเท่ากัน</p>
-  <p><b>สองคอลัมน์:</b> ตอนนี้ = ดูจากระดับของอินดี้วันนี้ · กำลังเปลี่ยนไปทาง = ดูจากทิศทางราว 1 เดือนล่าสุด</p>
-  <p><b>สีของจุด:</b> เขียวเข้ม = ▲ มากกว่า ▼ ตั้งแต่ 2 เสียง (และอย่างน้อย 30% ของอินดี้ในช่องนั้น) · เขียวอ่อน = ▲ มากกว่า 1 เสียง · วงกลมกลวง = เสียงเท่ากันหรือยังไม่มีใครชี้ทาง · แดงอ่อน / แดงเข้ม = กลับกันกับเขียว · ขีด = ยังไม่มีข้อมูล</p>
-  <p><b>เกณฑ์ระดับ:</b> ใช้ตัวเลขเดียวกับสีบนการ์ดของอินดี้นั้น เช่น VIX ต่ำกว่า 20 = นิ่ง, 30 ขึ้นไป = กลัวหนัก · Real yield 2% ขึ้นไป = ตึง, ต่ำกว่า 1% = ผ่อน · คะแนน BTC 6.5 ขึ้นไป = ถูก</p>
-  <p><b>ดูที่มา:</b> แตะแถวไหนก็ได้ จะเห็นทุกอินดี้ที่ดูช่องนั้น ค่าล่าสุด และเหตุผล · แตะชื่ออินดี้เพื่อไปที่การ์ดของมัน</p>
-  </div>
-  <div class="i18n-en" lang="en">
-  <p><b>How it works:</b> each indicator votes on the assets it relates to · ▲ = supportive (overweight) · ▼ = a headwind (underweight) · • = not pointing either way · every indicator gets one equal vote</p>
-  <p><b>Two columns:</b> Now = today's indicator levels · Shifting toward = the direction over roughly the last month</p>
-  <p><b>Dot colours:</b> solid green = ▲ beats ▼ by 2 or more (and by at least 30% of the indicators in that cell) · light green = ▲ ahead by 1 · hollow ring = a tie, or nothing pointing either way · light / solid red = the reverse of green · dash = no data yet</p>
-  <p><b>Level thresholds:</b> the same numbers that colour each indicator's own card, e.g. VIX under 20 = calm, 30 or more = heavy fear · real yield 2% or more = tight, under 1% = easy · BTC Buy Score 6.5 or more = cheap</p>
-  <p><b>See why:</b> tap any row to see every indicator behind it, its latest value and the reason · tap an indicator's name to jump to its card</p>
-  </div>
-</div></div></div>
-<div class="al-legend"><span><i class="al-dot sm ow2"></i><span data-en="Overweight">ให้น้ำหนักมาก</span></span><span><i class="al-dot sm ow1"></i><span data-en="Lean in">เอียงเพิ่ม</span></span><span><i class="al-dot sm mix"></i><span data-en="Mixed / no signal">ขัดกัน / ไม่ชี้ทาง</span></span><span><i class="al-dot sm uw1"></i><span data-en="Lean out">เอียงลด</span></span><span><i class="al-dot sm uw2"></i><span data-en="Underweight">ให้น้ำหนักน้อย</span></span></div>
-<div class="al-summary" id="allocSummary" data-en="Waiting for the indicators to load…">กำลังรออินดี้โหลด…</div>
-<div class="al-table" id="allocTable"></div>
-<div class="al-hint muted" data-en="Tap a row to see which indicators drive it. ▲ = votes for · ▼ = votes against · / = indicators covering that cell">แตะแถวเพื่อดูว่าอินดี้ตัวไหนดันให้เป็นสีนั้น · ▲ = เสียงหนุน · ▼ = เสียงกดดัน · / = จำนวนอินดี้ที่ดูช่องนั้น</div>
-<div class="model-note" data-en="⚙️ A mechanical summary of the indicators already on this site with fixed rules, so it can lag or disagree with the news. Not investment advice.">⚙️ สรุปแบบกลไกจากอินดี้ที่มีอยู่บนเว็บด้วยเกณฑ์ตายตัว จึงอาจช้ากว่าหรือขัดกับข่าวได้ · ไม่ใช่คำแนะนำการลงทุน</div>
-<div class="al-cov muted" id="allocCoverage"></div>
-</section>
-
 <section class="card full pulse" id="pulseCard">
 <h2>🧭 <span data-en="Market Pulse">ภาวะตลาดวันนี้</span> <span class="h-en" data-en="From live market gauges, not headlines">อ่านจากราคาตลาดจริง ไม่ใช่จากข่าว</span></h2>
 <div class="pulse-top">
@@ -1598,6 +1573,31 @@ body{margin:0}
 <section class="card full">
 <h2>📋 <span data-en="Morning Brief">สรุปเช้านี้</span> <span class="h-en i18n-th">Morning Brief</span></h2>
 <div class="brief" id="aiBrief" data-en="Analysing the latest news…">กำลังวิเคราะห์ข่าวล่าสุด…</div>
+</section>
+
+<section class="card full alloc" id="allocCard">
+<div class="al-top"><h2>⚖️ <span data-en="Asset Tilt">น้ำหนักสินทรัพย์ตามอินดี้</span> <span class="h-en" data-en="From the indicators across this site">สรุปจากอินดี้ทุกแท็บของเว็บ</span></h2> <div class="tip"><button type="button" class="tip-btn" aria-label="ตารางนี้คิดยังไง" data-en-aria="How is this table worked out?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+  <div class="i18n-th">
+  <p><b>วิธีคิด:</b> อินดี้แต่ละตัวโหวตให้สินทรัพย์ที่มันเกี่ยวข้อง · ▲ = หนุน (ให้น้ำหนักมาก) · ▼ = กดดัน (ให้น้ำหนักน้อย) · • = ยังไม่ชี้ทาง · แต่ละตัวมี 1 เสียงเท่ากัน</p>
+  <p><b>สองคอลัมน์:</b> ตอนนี้ = ดูจากระดับของอินดี้วันนี้ · กำลังเปลี่ยนไปทาง = ดูจากทิศทางราว 1 เดือนล่าสุด</p>
+  <p><b>สีของจุด:</b> เขียวเข้ม = ▲ มากกว่า ▼ ตั้งแต่ 2 เสียง (และอย่างน้อย 30% ของอินดี้ในช่องนั้น) · เขียวอ่อน = ▲ มากกว่า 1 เสียง · วงกลมกลวง = เสียงเท่ากันหรือยังไม่มีใครชี้ทาง · แดงอ่อน / แดงเข้ม = กลับกันกับเขียว · ขีด = ยังไม่มีข้อมูล</p>
+  <p><b>เกณฑ์ระดับ:</b> ใช้ตัวเลขเดียวกับสีบนการ์ดของอินดี้นั้น เช่น VIX ต่ำกว่า 20 = นิ่ง, 30 ขึ้นไป = กลัวหนัก · Real yield 2% ขึ้นไป = ตึง, ต่ำกว่า 1% = ผ่อน · คะแนน BTC 6.5 ขึ้นไป = ถูก</p>
+  <p><b>ดูที่มา:</b> แตะแถวไหนก็ได้ จะเห็นทุกอินดี้ที่ดูช่องนั้น ค่าล่าสุด และเหตุผล · แตะชื่ออินดี้เพื่อไปที่การ์ดของมัน</p>
+  </div>
+  <div class="i18n-en" lang="en">
+  <p><b>How it works:</b> each indicator votes on the assets it relates to · ▲ = supportive (overweight) · ▼ = a headwind (underweight) · • = not pointing either way · every indicator gets one equal vote</p>
+  <p><b>Two columns:</b> Now = today's indicator levels · Shifting toward = the direction over roughly the last month</p>
+  <p><b>Dot colours:</b> solid green = ▲ beats ▼ by 2 or more (and by at least 30% of the indicators in that cell) · light green = ▲ ahead by 1 · hollow ring = a tie, or nothing pointing either way · light / solid red = the reverse of green · dash = no data yet</p>
+  <p><b>Level thresholds:</b> the same numbers that colour each indicator's own card, e.g. VIX under 20 = calm, 30 or more = heavy fear · real yield 2% or more = tight, under 1% = easy · BTC Buy Score 6.5 or more = cheap</p>
+  <p><b>See why:</b> tap any row to see every indicator behind it, its latest value and the reason · tap an indicator's name to jump to its card</p>
+  </div>
+</div></div></div>
+<div class="al-legend"><span><i class="al-dot sm ow2"></i><span data-en="Overweight">ให้น้ำหนักมาก</span></span><span><i class="al-dot sm ow1"></i><span data-en="Lean in">เอียงเพิ่ม</span></span><span><i class="al-dot sm mix"></i><span data-en="Mixed / no signal">ขัดกัน / ไม่ชี้ทาง</span></span><span><i class="al-dot sm uw1"></i><span data-en="Lean out">เอียงลด</span></span><span><i class="al-dot sm uw2"></i><span data-en="Underweight">ให้น้ำหนักน้อย</span></span></div>
+<div class="al-summary" id="allocSummary" data-en="Waiting for the indicators to load…">กำลังรออินดี้โหลด…</div>
+<div class="al-table" id="allocTable"></div>
+<div class="al-hint muted" data-en="Tap a row to see which indicators drive it. ▲ = votes for · ▼ = votes against · / = indicators covering that cell">แตะแถวเพื่อดูว่าอินดี้ตัวไหนดันให้เป็นสีนั้น · ▲ = เสียงหนุน · ▼ = เสียงกดดัน · / = จำนวนอินดี้ที่ดูช่องนั้น</div>
+<div class="model-note" data-en="⚙️ A mechanical summary of the indicators already on this site with fixed rules, so it can lag or disagree with the news. Not investment advice.">⚙️ สรุปแบบกลไกจากอินดี้ที่มีอยู่บนเว็บด้วยเกณฑ์ตายตัว จึงอาจช้ากว่าหรือขัดกับข่าวได้ · ไม่ใช่คำแนะนำการลงทุน</div>
+<div class="al-cov muted" id="allocCoverage"></div>
 </section>
 </main>
 <div class="footer">
