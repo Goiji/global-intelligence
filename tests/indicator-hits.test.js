@@ -117,3 +117,19 @@ test('hit rate: one card per situation, with a plain sentence, a two-column comp
   assert.match(html, /✅|➖|❌|⚠️/);
   assert.doesNotMatch(html, /จุด<|ih-tag|NaN|undefined/);
 });
+
+test('hit rate: cards keep the same order when the horizon changes', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const T = sb.window.__ihTest;
+  const n = 300, weeks = [], btc = [], spx = [], pi = [], piCross = [], vix = [];
+  for (let i = 0; i < n; i++) { weeks.push(wk(i)); btc.push(100 * (1 + 0.3 * Math.sin(i / 9)) + i); spx.push(1000 + 50 * Math.sin(i / 7)); pi.push(i % 40 < 6 ? 0.95 : 0.5); piCross.push(null); vix.push(i % 30 < 8 ? 35 : 14); }
+  const D = { weeks, btc, spx, pi, piCross, vix };
+  const box = sb.document.getElementById('ihPanels');
+  const order = () => [...box.innerHTML.matchAll(/class="ih-card[^"]*"><div class="ih-c-top"><b>([^<]+)<\/b>(?:<span[^>]*>[^<]*<\/span>)?<\/div><p class="ih-c-when">([^<]+)/g)].map((m) => m[1] + '|' + m[2]).join('\n');
+  T.setData(D, 4); T.render(); const a = order();
+  T.setData(D, 13); T.render(); const b = order();
+  T.setData(D, 26); T.render(); const c = order();
+  assert.ok(a.length > 0);
+  assert.equal(a, b); assert.equal(b, c);
+  assert.doesNotMatch(box.innerHTML, /NaN|undefined/);
+});
