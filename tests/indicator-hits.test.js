@@ -74,7 +74,7 @@ test('hit rate: DVOL daily → weekly merge, and the cards render', async () => 
   assert.match(box.innerHTML, /class="ih-tile/);
   assert.match(box.innerHTML, /Pi Cycle Top/);
   assert.match(box.innerHTML, /class="ih-ring/);
-  assert.match(box.innerHTML, /ไม่เคยชี้ขึ้น|never says up/, 'Pi Cycle only warns');
+  assert.match(box.innerHTML, /ไม่มีเกณฑ์ชี้ขึ้น|no up rule/, 'Pi Cycle only warns'); assert.match(box.innerHTML, /เมื่อ เส้นแดงสูงถึง 90%/);
   assert.match(box.innerHTML, /ยังวัดไม่ได้|Not testable yet/);
   assert.doesNotMatch(box.innerHTML, /NaN|undefined/);
 });
