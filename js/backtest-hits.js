@@ -23,12 +23,13 @@
     sofr:   (D, i) => ({ v: D.sofr[i] }),
     pi:     (D, i) => ({ v: D.pi[i], sinceCross: D.piCross && isNum(D.piCross[i]) ? D.piCross[i] : null }),
     dvol:   (D, i) => ({ v: D.dvol[i], ch: lag(D.dvol, i) == null ? null : D.dvol[i] - lag(D.dvol, i) }),
+    cot:    (D, i) => ({ pct: D.cot[i] }),
     nl:     (D, i) => ({ v: D.nl[i], p13: i >= 13 && D.nl[i - 13] ? (D.nl[i] / D.nl[i - 13] - 1) * 100 : null, c4: lag(D.nl, i) == null ? null : D.nl[i] - lag(D.nl, i) })
   };
   // the field a "1-month direction" reading needs (a week without it has no reading in that column)
   const IH_LAGF = { ry: 'ch', vix: 'm', hy: 'ch', dollar: 'pct', dvol: 'ch', nl: 'c4' };
   // the field a "today's level" reading needs, where the level itself is a change
-  const IH_NOWF = { nl: 'p13' };
+  const IH_NOWF = { nl: 'p13', cot: 'pct' };
   const IH_HAVE = Object.keys(IH_INPUT);
 
   // one row per (rule, column, asset) the rule votes on

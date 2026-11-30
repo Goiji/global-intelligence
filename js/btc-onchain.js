@@ -281,7 +281,7 @@
   const tile = (k, v, s, color) => '<div class="oc-tile"><div class="k">' + (color ? '<i style="background:' + color + '"></i>' : '') + k + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>';
 
   // ---------- state ----------
-  const S = { D: null, T: null, pl: null, pi: null, costMode: 'price', costRange: 365, holdRange: 365, plAxis: 'time', plRange: 0, piRange: 0 };
+  const S = { D: null, T: null, pl: null, pi: null, costMode: 'price', costRange: 365, holdRange: 365, plAxis: 'time', plRange: 0, piRange: 0, cotRange: 0, cot: null };
   function livePrice(){
     const v = parseFloat((el('priceInput') || {}).value);
     return isFinite(v) && v > 1000 ? v : (S.D ? S.D.price[S.D.lastP] : null);
@@ -539,6 +539,114 @@
       { name: tr('เส้นฟ้า: เฉลี่ย 350 วัน × 2', 'Blue: 350-day average × 2'), color: C.lth }, { name: tr('เส้นประ = วันที่เส้นแดงแตะเส้นฟ้า', 'dashed = day red reached blue'), color: C.axis, op: 0.7 }]);
   }
 
+  // ---------- 3c) COT: CFTC Commitments of Traders, CME Bitcoin futures ----------
+  // /.netlify/functions/cot-btc → weekly net positions (long − short, in BTC) of 4 groups since Apr 2018.
+  // The asset tilt table reads am13 = asset managers' 3-month net change as % of all open contracts (COT_PCT).
+  const COT_PCT = 3, COT_W = 13;
+  const COT_G = [
+    { k: 'am', color: C.up, th: 'กองทุนระยะยาว', en: 'Asset managers', thS: 'กองทุนรวม บำนาญ ประกัน', enS: 'mutual funds, pensions, insurers' },
+    { k: 'lev', color: C.dn, th: 'กองทุนเก็งกำไร', en: 'Leveraged funds', thS: 'เฮดจ์ฟันด์', enS: 'hedge funds' },
+    { k: 'dealer', color: C.lth, th: 'ธนาคาร/ดีลเลอร์', en: 'Dealers', thS: 'รับอีกฝั่งให้ลูกค้า', enS: 'banks on the other side' },
+    { k: 'other', color: C.rp, th: 'รายใหญ่อื่น ๆ', en: 'Other large traders', thS: 'ไม่เข้ากลุ่มไหน', enS: 'fit no other group' }
+  ];
+  const cotCross = (c, a, b) => !!(c.reclass && c.dates[a] <= c.reclass[1] && c.dates[b] >= c.reclass[0]);
+  // change of series k over COT_W reports ending at report i (null across the 2024 regrouping)
+  const cotChg = (c, k, i) => i >= COT_W && c[k][i] != null && c[k][i - COT_W] != null && !cotCross(c, i - COT_W, i) ? c[k][i] - c[k][i - COT_W] : null;
+  let cotP = null;
+  function loadCot(){
+    if(!cotP) cotP = getJ('/.netlify/functions/cot-btc', 20000).then(c => {
+      if(!(c && Array.isArray(c.dates) && c.dates.length > 50 && Array.isArray(c.am))) throw new Error('bad payload');
+      return c;
+    });
+    return cotP;
+  }
+  function cotPublish(c){
+    const i = c.dates.length - 1, pct = c.am13 ? c.am13[i] : null;
+    if(!isNum(pct)) return;
+    try{
+      (window.GI_SIG = window.GI_SIG || {}).cot = { pct, am: c.am[i], date: c.dates[i] };
+      if(window.giAllocUpdate) window.giAllocUpdate('cot');
+    }catch(e){}
+  }
+  // weekly → daily step arrays on the price grid (D) or, without prices, on a grid from the first report
+  function cotPrep(c, D){
+    const ms = d => Date.parse(d + 'T00:00:00Z');
+    const t0 = D ? D.t0 : ms(c.dates[0]), idx = d => Math.round((ms(d) - t0) / DAY);
+    const first = idx(c.dates[0]), last = idx(c.dates[c.dates.length - 1]);
+    const n = Math.max(last + 1, D ? D.n : 0), out = { t0, t: i => t0 + i * DAY, first, last, n, idx, wk: c.dates.map(idx) };
+    COT_G.forEach(g => {
+      const a = new Array(n).fill(null);
+      c.dates.forEach((d, j) => { const s = idx(d), e = j + 1 < c.dates.length ? idx(c.dates[j + 1]) : last + 1; for(let k = Math.max(0, s); k < e && k < n; k++) a[k] = c[g.k][j]; });
+      out[g.k] = a;
+    });
+    return out;
+  }
+  // how often BTC was higher 13 weeks after a report, by the asset managers' 3-month change (Friday closes)
+  function cotHits(c, D){
+    if(!D || !c.am13) return null;
+    const pxAt = d => { const i = Math.round((Date.parse(d + 'T00:00:00Z') + 3 * DAY - D.t0) / DAY); for(let k = i; k >= i - 3 && k >= 0; k--) if(D.price[k] != null) return D.price[k]; return null; };
+    const px = c.dates.map(pxAt), g = { up: [0, 0], dn: [0, 0], all: [0, 0] };
+    for(let i = 0; i + COT_W < c.dates.length; i++){
+      const v = c.am13[i], a = px[i], b = px[i + COT_W];
+      if(!isNum(v) || !a || !b) continue;
+      const r = b > a ? 1 : 0;
+      g.all[0]++; g.all[1] += r;
+      if(v >= COT_PCT){ g.up[0]++; g.up[1] += r; } else if(v <= -COT_PCT){ g.dn[0]++; g.dn[1] += r; }
+    }
+    return g.all[0] >= 50 && g.up[0] >= 10 && g.dn[0] >= 10 ? g : null;
+  }
+  function cotSummary(){
+    const c = S.cot; if(!c) return;
+    const i = c.dates.length - 1, P = livePrice(), d = Date.parse(c.dates[i] + 'T00:00:00Z');
+    const bs = v => btcSigned(v) + ' BTC';
+    el('cotAsOf').textContent = tr('ตัวเลข ณ วันอังคาร ' + dLong(d) + ' (CFTC ประกาศวันศุกร์ถัดมา) · รายสัปดาห์ตั้งแต่ ' + dLong(Date.parse(c.dates[0] + 'T00:00:00Z')),
+      'Positions as of Tuesday ' + dLong(d) + ' (published by the CFTC that Friday) · weekly since ' + dLong(Date.parse(c.dates[0] + 'T00:00:00Z')));
+    el('cotTiles').innerHTML = COT_G.map(g => {
+      const v = c[g.k][i], ch = cotChg(c, g.k, i);
+      return tile(tr(g.th, g.en), '<span class="' + cls(v) + '">' + bs(v) + '</span>',
+        tr('3 เดือน ', '3 months ') + (ch == null ? '–' : '<b class="' + cls(ch) + '">' + bs(ch) + '</b>') + (P && v ? ' · ≈ ' + usdShort(v * P) : ''), g.color);
+    }).join('');
+    const amPct = c.am13 ? c.am13[i] : null, amCh = cotChg(c, 'am', i);
+    const V = !isNum(amPct) ? ['warn', tr('🟡 ยังเทียบ 3 เดือนไม่ได้', '🟡 No 3-month comparison yet'), tr('ช่วงนี้คร่อมช่วงที่ CFTC ย้ายผู้เล่นข้ามกลุ่ม ตัวเลขเปลี่ยนเพราะการย้ายกลุ่ม ไม่ใช่การซื้อขายจริง', 'This window spans the CFTC\'s regrouping of traders, so the change is a relabelling, not real trading.')]
+      : amPct >= COT_PCT ? ['buy', tr('🟢 กองทุนระยะยาวกำลังซื้อเพิ่ม', '🟢 Asset managers are adding'), tr('3 เดือนล่าสุดถือซื้อสุทธิเพิ่ม ' + bs(amCh) + ' เท่ากับ ' + sgnPct(amPct) + ' ของสัญญาทั้งหมดใน CME', 'Over 3 months their net long grew by ' + bs(amCh) + ', ' + sgnPct(amPct) + ' of all open CME contracts.')]
+      : amPct <= -COT_PCT ? ['sell', tr('🔴 กองทุนระยะยาวกำลังถอย', '🔴 Asset managers are pulling back'), tr('3 เดือนล่าสุดถือซื้อสุทธิลดลง ' + btcN(-amCh) + ' BTC เท่ากับ ' + sgnPct(amPct) + ' ของสัญญาทั้งหมดใน CME', 'Over 3 months their net long shrank by ' + btcN(-amCh) + ' BTC, ' + sgnPct(amPct) + ' of all open CME contracts.')]
+      : ['warn', tr('🟡 กองทุนระยะยาวถือราวเดิม', '🟡 Asset managers are holding steady'), tr('3 เดือนล่าสุดถือซื้อสุทธิเปลี่ยน ' + bs(amCh) + ' (' + sgnPct(amPct) + ' ของสัญญาทั้งหมด) ไม่ถึง ' + COT_PCT + '% จึงยังไม่ชี้ทาง', 'Over 3 months their net long changed by ' + bs(amCh) + ' (' + sgnPct(amPct) + ' of all contracts), less than ' + COT_PCT + '%, so no signal.')];
+    const box = el('cotVerdict'); box.className = 'oc-verdict ' + V[0]; box.innerHTML = '<b>' + V[1] + '</b>' + V[2];
+    const pts = [], lev = c.lev[i], levCh = cotChg(c, 'lev', i), lev0 = levCh == null ? null : lev - levCh;
+    if(lev != null) pts.push((lev < 0
+      ? tr('กองทุนเก็งกำไรถือขายสุทธิ ' + btcN(-lev) + ' BTC' + (lev0 == null ? '' : ' (3 เดือนก่อน ' + (lev0 < 0 ? 'ถือขาย ' + btcN(-lev0) : 'ถือซื้อ ' + btcN(lev0)) + ' BTC)'),
+           'Leveraged funds are net short ' + btcN(-lev) + ' BTC' + (lev0 == null ? '' : ' (3 months ago: ' + (lev0 < 0 ? 'short ' + btcN(-lev0) : 'long ' + btcN(lev0)) + ' BTC)'))
+      : tr('กองทุนเก็งกำไรถือซื้อสุทธิ ' + btcN(lev) + ' BTC', 'Leveraged funds are net long ' + btcN(lev) + ' BTC'))
+      + tr(' · ส่วนใหญ่เป็นการขายฟิวเจอร์สคู่กับถือ BTC จริงเพื่อกินส่วนต่างราคา ไม่ได้แปลว่ามองว่าราคาจะลง ถ้าถือขายน้อยลง มักแปลว่าส่วนต่างแคบจนไม่คุ้มทำ',
+           ': mostly futures sold against real BTC to pocket the price gap, not a bet on a fall. Smaller shorts usually mean the gap got too thin to be worth it.'));
+    const oi = c.oi[i], oiCh = cotChg(c, 'oi', i);
+    if(oi != null) pts.push(tr('สัญญาที่เปิดค้างใน CME รวม ' + btcN(oi) + ' BTC' + (P ? ' (≈ ' + usdShort(oi * P) + ')' : '') + (oiCh == null ? '' : ' · 3 เดือน ' + pct(oiCh / (oi - oiCh), 0) + (oiCh >= 0 ? ' คนใช้ CME มากขึ้น' : ' คนใช้ CME น้อยลง')),
+      'Open CME contracts total ' + btcN(oi) + ' BTC' + (P ? ' (≈ ' + usdShort(oi * P) + ')' : '') + (oiCh == null ? '' : ' · 3 months ' + pct(oiCh / (oi - oiCh), 0) + (oiCh >= 0 ? ': more activity on CME' : ': less activity on CME'))));
+    const H = cotHits(c, S.D), sh = g => Math.round(g[1] / g[0] * 100) + '%';
+    if(H) pts.push(tr('ตั้งแต่ 2018 หลังสัปดาห์ที่กองทุนระยะยาวเพิ่มการถือซื้อ ' + COT_PCT + '% ขึ้นไป ราคา 3 เดือนต่อมาสูงกว่าเดิม ' + sh(H.up) + ' ของครั้ง · ลดลง ' + COT_PCT + '% ขึ้นไป ' + sh(H.dn) + ' · ค่าปกติทุกสัปดาห์ ' + sh(H.all),
+      'Since 2018, after weeks when asset managers added ' + COT_PCT + '% or more, the price was higher 3 months later ' + sh(H.up) + ' of the time · after cuts of ' + COT_PCT + '% or more: ' + sh(H.dn) + ' · normal for any week: ' + sh(H.all)));
+    el('cotPoints').innerHTML = pts.map(x => '<li>' + x + '</li>').join('');
+  }
+  const sgnPct = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1) + '%';
+  function cotChart(){
+    const c = S.cot; if(!c) return;
+    const D = S.D, G = cotPrep(c, D), to = Math.max(G.last, D ? D.lastP : 0);
+    const from = S.cotRange ? Math.max(G.first, to - S.cotRange) : G.first;
+    const rc = c.reclass ? G.idx(c.reclass[1]) : null;
+    const vl = rc != null && rc >= from && rc <= to ? [{ i: rc, label: tr('ย้ายกลุ่ม', 'regrouped') }] : [];
+    if(D) ocChart(el('cotPxChart'), { from, to, t: G.t, log: true, yFmt: usdShort, H: 140,
+      series: [{ name: tr('ราคา BTC', 'BTC price'), color: C.price, values: D.price, width: 1.4, fmt: usd }],
+      label: tr('ราคา BTC ช่วงเดียวกัน', 'BTC price over the same period') });
+    else el('cotPxChart').innerHTML = '';
+    ocChart(el('cotChart'), { from, to, t: G.t, zero: true, yFmt: btcShort, H: 280,
+      series: COT_G.map(g => ({ name: tr(g.th, g.en), color: g.color, values: G[g.k], width: g.k === 'am' || g.k === 'lev' ? 2 : 1.5, fmt: v => btcSigned(v) + ' BTC' })),
+      hlines: [{ v: 0, label: tr('เหนือ 0 = ถือซื้อ · ใต้ 0 = ถือขาย', 'above 0 = long · below 0 = short') }], vlines: vl,
+      extra: i => D && D.price[i] ? '<div class="d">' + tr('ราคา ', 'Price ') + usd(D.price[i]) + '</div>' : '',
+      label: tr('ถือสุทธิของผู้เล่นแต่ละกลุ่มในฟิวเจอร์ส BTC ของ CME', 'Net positions of each group in CME bitcoin futures') });
+    legend(el('cotLegend'), COT_G.map(g => ({ name: tr(g.th + ' (' + g.thS + ')', g.en + ' (' + g.enS + ')'), color: g.color }))
+      .concat(vl.length ? [{ name: tr('เส้นประ = CFTC ย้ายผู้เล่นข้ามกลุ่ม (ต.ค. 2024)', 'dashed = CFTC regrouped traders (Oct 2024)'), color: C.axis, op: 0.7 }] : []));
+  }
+
   // ---------- 4) Strategy ----------
   function mstrSummary(){
     const T = S.T; if(!T) return;
@@ -593,6 +701,7 @@
     try{ holdSummary(); holdCharts(); }catch(e){}
     try{ plSummary(); plChart(); }catch(e){}
     try{ piSummary(); piChart(); }catch(e){}
+    try{ cotSummary(); cotChart(); }catch(e){}
     try{ mstrSummary(); mstrCharts(); }catch(e){}
   }
   function status(){
@@ -614,10 +723,17 @@
     seg(el('ocPlAxis'), v => { S.plAxis = v; plChart(); });
     seg(el('ocPlRange'), v => { S.plRange = +v; plChart(); });
     seg(el('ocPiRange'), v => { S.piRange = +v; piChart(); });
+    seg(el('cotRange'), v => { S.cotRange = +v; cotChart(); });
     const hp = loadHolders().then(d => { S.D = prep(d); S.pl = fitPowerLaw(S.D); S.pi = piCycle(S.D.price); piPublish(S.pi, S.D.t); }).catch(() => { S.holdErr = true; });
     const tp = loadTreasury().then(t => { S.T = t; }).catch(() => { S.mstrErr = true; });
     hp.then(() => { try{ costSummary(); costChart(); holdSummary(); holdCharts(); plSummary(); plChart(); }catch(e){} try{ piSummary(); piChart(); }catch(e){} status(); });
     tp.then(() => { try{ mstrSummary(); }catch(e){} status(); });
+    const cp = loadCot().then(c => { S.cot = c; cotPublish(c); }).catch(() => {
+      const a = el('cotAsOf'); if(a) a.textContent = tr('ดึงรายงาน CFTC ไม่สำเร็จ ลองรีเฟรชอีกครั้ง', 'Could not load the CFTC report, refresh to retry');
+    });
+    // the price chart and the hit rates need the daily prices too: draw once with what has arrived
+    cp.then(() => { try{ cotSummary(); cotChart(); }catch(e){} });
+    Promise.all([hp, cp]).then(() => { try{ cotSummary(); cotChart(); }catch(e){} });
     Promise.all([hp, tp]).then(() => { try{ mstrSummary(); mstrCharts(); }catch(e){} status(); });
     // the live price moves the "now" numbers; charts stay as they are
     let shownP = 0, shownAt = 0;
@@ -626,6 +742,7 @@
       const p = livePrice(); if(!p || (Math.abs(p / (shownP || 1) - 1) < 0.001 && Date.now() - shownAt < 30000)) return;
       shownP = p; shownAt = Date.now();
       try{ costSummary(); plSummary(); mstrSummary(); }catch(e){}
+      try{ cotSummary(); }catch(e){}
     }, 5000);
     let rz = null, lastW = window.innerWidth;
     window.addEventListener('resize', () => { if(window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rz); rz = setTimeout(() => { if(document.body.classList.contains('theme-btc')) renderAll(); else S.dirty = true; }, 250); });
@@ -653,10 +770,15 @@
     const price = new Array(last + 1).fill(null); m.forEach((v, d) => { price[d] = v; });
     return { start: new Date(START).toISOString().slice(0, 10), days: last + 1, price };
   }
+  // หน้า Overview: ค่า COT สำหรับตารางน้ำหนักสินทรัพย์ (ไฟล์เล็ก ดึงครั้งเดียวแล้วใช้ซ้ำในแท็บ BTC)
+  async function cotLite(){
+    if(window.GI_SIG && window.GI_SIG.cot) return;
+    try{ cotPublish(await loadCot()); }catch(e){ cotP = null; }
+  }
   if(typeof document !== 'undefined' && document.addEventListener && typeof window.fetch === 'function'){
-    const go = () => setTimeout(piLite, 3500);
+    const go = () => { setTimeout(piLite, 3500); setTimeout(cotLite, 4500); };
     if(document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
 
-  window.__oc = { piCycle, piZone, sma, ocBuildPrice, ocShapeTreasury, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, shareBelow, ocChart, S, renderAll };   // tests
+  window.__oc = { cotPrep, cotHits, cotChg, cotPublish, COT_PCT, piCycle, piZone, sma, ocBuildPrice, ocShapeTreasury, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, shareBelow, ocChart, S, renderAll };   // tests
 })();

@@ -19,6 +19,7 @@ import capitalMarkets from '../netlify/functions/capital-markets.js';
 import countryProfiles from '../netlify/functions/country-profiles.js';
 import cmcFearGreed from '../netlify/functions/cmc-fear-greed.js';
 import consensus from '../netlify/functions/consensus.js';
+import cotBtc from '../netlify/functions/cot-btc.js';
 import dvol from '../netlify/functions/dvol.js';
 import dvolHistory from '../netlify/functions/dvol-history.js';
 import econExtra from '../netlify/functions/econ-extra.js';
@@ -46,7 +47,7 @@ import visitors from '../netlify/functions/visitors.js';
 import wti from '../netlify/functions/wti.js';
 
 const HANDLERS = {
-  'btc-holders': btcHolders, 'btc-mining': btcMining, 'btc-treasury': btcTreasury, calendar, 'capital-markets': capitalMarkets, 'cmc-fear-greed': cmcFearGreed, consensus, 'country-profiles': countryProfiles,
+  'btc-holders': btcHolders, 'btc-mining': btcMining, 'btc-treasury': btcTreasury, calendar, 'capital-markets': capitalMarkets, 'cmc-fear-greed': cmcFearGreed, consensus, 'cot-btc': cotBtc, 'country-profiles': countryProfiles,
   dvol, 'dvol-history': dvolHistory, 'econ-extra': econExtra, 'etf-flow': etfFlow, 'fed-odds': fedOdds, 'fred-data': fredData, 'gold-th': goldTh, 'hash-history': hashHistory, 'indicator-history': indicatorHistory, liquidations, 'macro-map': macroMap, markets,
   'news-feed': newsFeed, 'oil-price': oilPrice, onchain, 'options-gex': optionsGex, stablecoins, 'us-gainers': usGainers, usdjpy, visitors, 'yield-curve': yieldCurve, 'sofr-history': sofrHistory, 'reserves-history': reservesHistory, 'netliq-history': netliqHistory, wti,
 };

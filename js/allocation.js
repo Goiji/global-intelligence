@@ -3,6 +3,7 @@
 //   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM)
 //   btc.js      → btcScore, dvol, etf, stable, gex
 //   btc-onchain.js → pi (Pi Cycle Top: ดึงเฉพาะราคารายวันหลังหน้าโหลด แม้ยังไม่เปิดแท็บ BTC)
+//                    cot (รายงาน COT ของ CFTC: ฟิวเจอร์ส BTC ใน CME ดึงหลังหน้าโหลดเช่นกัน)
 // แต่ละตัวชี้วัด "โหวต" +1 (ให้น้ำหนักมาก) / −1 (ให้น้ำหนักน้อย) / 0 (ไม่ชี้ทาง) ให้สินทรัพย์ที่มันเกี่ยวข้อง
 //   คอลัมน์ "ตอนนี้"            = ดูจากระดับของตัวชี้วัดวันนี้
 //   คอลัมน์ "กำลังเปลี่ยนไปทาง" = ดูจากทิศทาง ~1 เดือนล่าสุดของตัวชี้วัด
@@ -93,12 +94,14 @@
     if(G.stable && G.stable.key && G.stable.key !== 'none') s.stable = G.stable;
     if(G.gex && isNum(G.gex.total)) s.gex = G.gex;
     if(G.pi && isNum(G.pi.v)) s.pi = G.pi;
+    if(G.cot && isNum(G.cot.pct)) s.cot = G.cot;
     return s;
   }
 
   // ---------- เกณฑ์ ----------
   // แต่ละกฎ: watch = สินทรัพย์ที่กฎนี้ดูในแต่ละคอลัมน์ · read(x) คืน { txt, now:{asset:±1}, nowWhy, next:{...}, nextWhy }
   // ช่องที่ watch แต่ไม่มีโหวต = ตัวชี้วัดนี้ "ไม่ชี้ทาง" ในตอนนี้ (นับเป็นตัวหารด้วย)
+  const COT_PCT = 3;   // COT: asset managers' 3-month net change, % of all open CME BTC futures, that counts as clearly adding / cutting
   const NL_4W = 100;   // Fed net liquidity: 4-week change ($ bn) that counts as money clearly coming in / leaving
   const ALL = (d, list) => list.reduce((o, k) => (o[k] = d, o), {});
   const RULES = [
@@ -288,6 +291,16 @@
         if(isNum(x.sinceCross) && x.sinceCross <= 90){ o.now = { btc: -1 }; o.nowWhy = tr('เส้น 111 วันแตะเส้นยาวใน 3 เดือนล่าสุด: ในอดีตราคาขึ้นสูงสุดแล้วร่วงหนักทุกครั้ง', 'the 111-day line reached the long line within 3 months: every past time, the price peaked and then fell hard'); }
         else if(x.v >= 0.9){ o.now = { btc: -1 }; o.nowWhy = tr('90% ขึ้นไป: ใกล้แตะ ราคาร้อนแรงเหมือนช่วงก่อนร่วงหนักในอดีต', '90% or more: close to touching, as hot as before past big falls'); }
         else o.nowWhy = x.v >= 0.75 ? tr('75–90%: ราคาเริ่มร้อนแรง ยังไม่เตือน', '75–90%: heating up, no warning yet') : tr('ต่ำกว่า 75%: ราคายังไม่ร้อนแรง ไม่มีสัญญาณเตือน', 'below 75%: not overheated, no warning');
+        return o;
+      } },
+    { key: 'cot', go: 'cotPanel', name: tr('กองทุนระยะยาวใน CME (COT)', 'Asset managers on CME (COT)'),
+      watch: { now: ['btc'], next: [] },
+      read(x){
+        const P = COT_PCT, btc = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.round(Math.abs(v)).toLocaleString('en-US') + ' BTC';
+        const o = { txt: (isNum(x.am) ? tr('ถือซื้อสุทธิ ', 'net long ') + btc(x.am) + ' · ' : '') + tr('3 เดือน ', '3 months ') + sgn(x.pct, 1) + tr('% ของสัญญาทั้งหมด', '% of all contracts') };
+        if(x.pct >= P){ o.now = { btc: 1 }; o.nowWhy = tr('3 เดือนเพิ่มการถือซื้อ ' + P + '% ของสัญญาทั้งหมดขึ้นไป: กองทุนระยะยาวกำลังซื้อเพิ่ม ในอดีตราคา 3 เดือนต่อมาขึ้นบ่อยกว่าปกติ', 'added ' + P + '% or more of all contracts in 3 months: long-term funds are buying more; in the past the price rose more often than usual over the next 3 months'); }
+        else if(x.pct <= -P){ o.now = { btc: -1 }; o.nowWhy = tr('3 เดือนลดการถือซื้อ ' + P + '% ของสัญญาทั้งหมดขึ้นไป: กองทุนระยะยาวกำลังถอย ในอดีตราคา 3 เดือนต่อมาขึ้นน้อยกว่าปกติ', 'cut ' + P + '% or more of all contracts in 3 months: long-term funds are pulling back; in the past the price rose less often than usual over the next 3 months'); }
+        else o.nowWhy = tr('3 เดือนเปลี่ยนไม่ถึง ' + P + '% ของสัญญาทั้งหมด: ถือราวเดิม', 'changed less than ' + P + '% of all contracts in 3 months: holding about the same');
         return o;
       } },
     { key: 'stable', go: 'stableNum', name: tr('มูลค่า stablecoin', 'Stablecoin supply'),

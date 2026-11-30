@@ -1659,7 +1659,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=bf8ca5d6ab"></script>
-<script src="js/allocation.js?v=bce6a3e8b1"></script>
+<script src="js/allocation.js?v=79e9dd90dc"></script>
 
 </section>
 
@@ -2053,7 +2053,7 @@ window.setHeaderStamp();
 <script src="js/backtest-reserves.js?v=c43133795e"></script>
 <script src="js/backtest-netliq.js?v=bb3c1ec31e"></script>
 <script src="js/backtest-curve.js?v=9ab7e3ea2d"></script>
-<script src="js/backtest-hits.js?v=ddfaea3ab0"></script>
+<script src="js/backtest-hits.js?v=14e1be3424"></script>
 </section>
 
 <section id="macroTab" class="tabpage">
@@ -2295,6 +2295,7 @@ window.setHeaderStamp();
     <button type="button" data-sec="btcSecDeriv" data-en="Sentiment &amp; leverage">อารมณ์ตลาด &amp; เลเวอเรจ</button>
     <button type="button" data-sec="btcSecLiq" data-en="Liquidations">ล้างพอร์ต</button>
     <button type="button" data-sec="btcSecOpt" data-en="Options">Options</button>
+    <button type="button" data-sec="cotPanel" data-en="COT">COT</button>
     <button type="button" data-sec="btcSecMine" data-en="Miners">นักขุด</button>
     <button type="button" data-sec="ocCostPanel" data-en="On-chain">On-chain</button>
     <button type="button" data-sec="ocMstrPanel" data-en="Strategy">Strategy</button>
@@ -2825,6 +2826,40 @@ window.setHeaderStamp();
       </div>
     </div>
 
+    <!-- COT: CFTC Commitments of Traders, CME Bitcoin futures (js/btc-onchain.js, netlify/functions/cot-btc.js) -->
+    <div class="panel chart-panel oc-panel" id="cotPanel">
+      <h2 style="margin-bottom:6px;"><span data-en="COT: are big funds buying or selling BTC futures?">COT: กองทุนใหญ่ถือฟิวเจอร์ส BTC ฝั่งซื้อหรือขาย</span> <div class="tip"><button type="button" class="tip-btn" aria-label="รายงาน COT คืออะไร" data-en-aria="What is the COT report?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+        <div class="i18n-th">
+        <p><b>คืออะไร:</b> รายงานของ CFTC (หน่วยงานกำกับตลาดฟิวเจอร์สของสหรัฐฯ) ออกทุกวันศุกร์ · บอกว่าผู้เล่นแต่ละกลุ่มในฟิวเจอร์ส BTC ของตลาด CME ถือฝั่งซื้อหรือขายอยู่เท่าไร · ตัวเลขเป็นของวันอังคารก่อนหน้า · 1 สัญญา = 5 BTC</p>
+        <p><b>ถือสุทธิ:</b> จำนวนที่ถือฝั่งซื้อ ลบ ฝั่งขาย · บวก = ถือซื้อมากกว่า (ได้ถ้าราคาขึ้น) · ลบ = ถือขายมากกว่า (ได้ถ้าราคาลง)</p>
+        <p><b>ผู้เล่น 4 กลุ่ม:</b> กองทุนระยะยาว = กองทุนรวม บำนาญ ประกัน มักถือซื้อ · กองทุนเก็งกำไร = เฮดจ์ฟันด์ มักถือขาย · ธนาคาร/ดีลเลอร์ = รับอีกฝั่งให้ลูกค้า · รายใหญ่อื่น ๆ = บริษัทหรือคนรวยที่ไม่เข้ากลุ่มไหน</p>
+        <p><b>ทำไมเฮดจ์ฟันด์ถือขาย:</b> ส่วนใหญ่ซื้อ BTC จริง (เช่นผ่าน ETF) แล้วขายฟิวเจอร์สที่ราคาแพงกว่าไว้ เพื่อกินส่วนต่างราคาแบบไม่เสี่ยงขึ้นลง · จึงไม่ได้แปลว่ามองว่าราคาจะลง</p>
+        <p><b>อ่านสี:</b> 🟢 กองทุนระยะยาวเพิ่มการถือซื้อ 3% ของสัญญาทั้งหมดขึ้นไปใน 3 เดือน · 🔴 ลดลง 3% ขึ้นไป · 🟡 เปลี่ยนน้อยกว่านั้น = ถือราวเดิม</p>
+        <p><b>ข้อควรรู้:</b> เป็นแค่ตลาด CME ไม่รวมตลาดคริปโตอื่น · ก.ย.–ต.ค. 2024 CFTC ย้ายผู้เล่นบางรายข้ามกลุ่ม เส้นจึงกระโดด ไม่ใช่การซื้อขายจริง</p>
+        </div>
+        <div class="i18n-en" lang="en">
+        <p><b>What it is:</b> a report from the CFTC (the US futures regulator), out every Friday · shows how much each group of players holds on each side of CME bitcoin futures · the numbers are from the Tuesday before · 1 contract = 5 BTC</p>
+        <p><b>Net position:</b> what a group holds betting on a rise minus what it holds betting on a fall · positive = mostly long (gains if the price rises) · negative = mostly short (gains if it falls)</p>
+        <p><b>4 groups:</b> asset managers = mutual funds, pensions, insurers, usually long · leveraged funds = hedge funds, usually short · dealers = banks taking the other side for clients · other large traders = companies or wealthy traders that fit no other group</p>
+        <p><b>Why hedge funds are short:</b> most of them buy real BTC (for example through ETFs) and sell the pricier futures against it to pocket the gap without price risk · so it does not mean they expect a fall</p>
+        <p><b>Colours:</b> 🟢 asset managers added 3% or more of all contracts to their net long in 3 months · 🔴 cut 3% or more · 🟡 changed less than that = holding about the same</p>
+        <p><b>Keep in mind:</b> CME only, other crypto exchanges are not included · in Sep–Oct 2024 the CFTC moved some traders between groups, so the lines jump there without any real trading</p>
+        </div>
+      </div></div></h2>
+      <div class="oc-asof" id="cotAsOf" data-en="Loading the CFTC report…">กำลังโหลดรายงาน CFTC…</div>
+      <div class="oc-verdict" id="cotVerdict"></div>
+      <div class="oc-tiles" id="cotTiles"></div>
+      <ul class="oc-points" id="cotPoints"></ul>
+      <div class="oc-ctrl">
+        <div></div>
+        <div class="oc-seg" id="cotRange"><button type="button" data-v="365" data-en="1Y">1 ปี</button><button type="button" data-v="1096" data-en="3Y">3 ปี</button><button type="button" data-v="0" class="on" data-en="All">ทั้งหมด</button></div>
+      </div>
+      <div class="oc-chart" id="cotPxChart"></div>
+      <div class="oc-chart" id="cotChart"></div>
+      <div class="oc-legend" id="cotLegend"></div>
+      <details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" data-en="CFTC Commitments of Traders, Traders in Financial Futures (futures only), CME Bitcoin (5 BTC a contract), weekly since Apr 2018 · net = long − short, in BTC · BTC price: the same daily prices as the on-chain cards">CFTC Commitments of Traders แบบ Traders in Financial Futures (เฉพาะฟิวเจอร์ส) สัญญา Bitcoin ของ CME (5 BTC ต่อสัญญา) รายสัปดาห์ตั้งแต่ เม.ย. 2018 · ถือสุทธิ = ฝั่งซื้อ − ฝั่งขาย คิดเป็น BTC · ราคา BTC: ราคารายวันชุดเดียวกับการ์ด on-chain</div></details>
+    </div>
+
     <!-- MINERS: cost of production + are miners selling? (see fetchMining / netlify/functions/btc-mining.js) -->
     <div class="panel chart-panel mine-panel" id="btcSecMine">
       <h2 data-en="Miners">นักขุด (Miners)</h2>
@@ -3104,7 +3139,7 @@ window.setHeaderStamp();
   #btcTab .oc-table small{color:var(--muted);font-size:11px}
 </style>
 
-<script src="js/btc-onchain.js?v=26e6624e09"></script>
+<script src="js/btc-onchain.js?v=1b83cb9c40"></script>
 
 </section>
 
