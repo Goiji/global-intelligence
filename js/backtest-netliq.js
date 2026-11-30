@@ -157,6 +157,14 @@
       pts.push(tr(nm + ' อีก 1 เดือน หลัง 4 สัปดาห์ที่เงินเพิ่ม $' + NL_4W + ' พันล้านขึ้นไป สูงกว่าเดิม ' + pc(mu.share) + ' หลังเงินลดเท่ากัน ' + pc(md.share) + ' (ทุกสัปดาห์ ' + pc(A.all[4].share) + ')',
         nm + ' 1 month later: after 4 weeks with $' + NL_4W + ' bn+ coming in it was higher ' + pc(mu.share) + ' of the time, after the same amount leaving ' + pc(md.share) + ' (every week ' + pc(A.all[4].share) + ').'));
     });
+    // 2008: the Fed poured money in while stocks were still crashing, which blurs the full-history split
+    if(has('spx') && D.weeks[0] < '2010-01-01'){
+      const i0 = D.weeks.findIndex(w => w >= '2010-01-01'), cut = a => a ? a.slice(i0) : a;
+      const R = nlStats({ weeks: D.weeks.slice(i0), nl: D.nl.slice(i0), spx: cut(D.spx), btc: null }).spx;
+      if(R){ const u = R.z.up[13], d = R.z.down[13];
+        pts.push(tr('S&P 500 ตั้งแต่ปี 2010 (ไม่นับวิกฤตปี 2008 ที่ Fed อัดเงินตอนหุ้นยังร่วงอยู่): อีก 3 เดือน หลังสัปดาห์ 🟢 สูงกว่าเดิม ' + pc(u.share) + ' หลังสัปดาห์ 🔴 ' + pc(d.share) + ' (ทุกสัปดาห์ ' + pc(R.all[13].share) + ')',
+          'S&P 500 since 2010 (leaving out 2008, when the Fed poured money in while stocks were still falling): 3 months later it was higher ' + pc(u.share) + ' of the time after 🟢 weeks and ' + pc(d.share) + ' after 🔴 weeks (every week ' + pc(R.all[13].share) + ').')); }
+    }
     // the longest "money flowing out" stretch, and what prices did during it
     const outs = S.runs.filter(r => r.z < 0).sort((a, b) => (b.b - b.a) - (a.b - a.a));
     if(outs.length){
