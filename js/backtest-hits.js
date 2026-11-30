@@ -127,30 +127,10 @@
   const tr = window.tr || ((th) => th);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const pc = (x) => (x == null ? '–' : Math.round(x * 100) + '%');
-  const pts = (x) => { if(x == null) return '–'; const v = Math.round(x * 100); return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v); };
   const NAME = { btc: 'BTC', spx: 'S&P 500' };
   const HLBL = { 4: tr('1 เดือน', '1 month'), 13: tr('3 เดือน', '3 months'), 26: tr('6 เดือน', '6 months') };
-  const COL = { now: tr('ดูตัวเลขตอนนั้นว่าสูงหรือต่ำ', 'is the number high or low right then'), next: tr('ดูว่าเดือนที่ผ่านมาตัวเลขขยับขึ้นหรือลงเร็วแค่ไหน', 'how fast the number moved over the past month') };
-  const COLX = { 'nl:now': tr('ดูว่า 3 เดือนที่ผ่านมาเงินเพิ่มขึ้นหรือลดลง', 'whether it grew or shrank over the past 3 months'),
-    'cot:now': tr('ดูว่า 3 เดือนที่ผ่านมาตัวเลขเพิ่มขึ้นหรือลดลง', 'whether it grew or shrank over the past 3 months') };
-  // short tag next to the name, so the two cards of one indicator (high or low / moving fast) tell apart at a glance
-  const TAG = { now: tr('ดูว่าสูงหรือต่ำ', 'high or low?'), next: tr('ดูว่าขยับเร็วแค่ไหน', 'moving fast?') };
-  const TAGX = { 'nl:now': tr('ดูว่าเพิ่มหรือลดใน 3 เดือน', 'up or down over 3 months?'), 'cot:now': tr('ดูว่าเพิ่มหรือลดใน 3 เดือน', 'up or down over 3 months?') };
   const yr = (d) => (d ? d.slice(0, 4) : '');
-  const grade = (s) => (s.thin || s.edge == null ? 'thin' : s.edge >= IH_GOOD / 100 ? 'good' : s.edge <= -IH_GOOD / 100 ? 'bad' : 'meh');
-  const GRADE = { good: tr('ชี้ถูกบ่อยกว่าปกติ', 'Better than normal'), meh: tr('พอ ๆ กับปกติ', 'About normal'), bad: tr('แย่กว่าปกติ', 'Worse than normal'), thin: tr('ตัวอย่างน้อย ยังสรุปไม่ได้', 'Too few cases to tell') };
 
-  // ring: the arc = how often it was right, the white notch = the normal rate
-  function ring(g, kind){
-    const R = 19, C = 2 * Math.PI * R, cx = 24, cy = 24;
-    if(g.hit == null) return '<svg class="ih-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="' + R + '" class="tr"/><text x="24" y="28" text-anchor="middle" class="na">–</text></svg>';
-    const a = g.base * 2 * Math.PI - Math.PI / 2, x1 = cx + Math.cos(a) * (R - 6), y1 = cy + Math.sin(a) * (R - 6), x2 = cx + Math.cos(a) * (R + 6), y2 = cy + Math.sin(a) * (R + 6);
-    const cls = g.edge >= IH_GOOD / 100 ? 'good' : g.edge <= -IH_GOOD / 100 ? 'bad' : 'meh';
-    return '<svg class="ih-ring ' + kind + '" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="' + R + '" class="tr"/>'
-      + '<circle cx="24" cy="24" r="' + R + '" class="arc ' + cls + '" stroke-dasharray="' + (g.hit * C).toFixed(2) + ' ' + C.toFixed(2) + '" transform="rotate(-90 24 24)"/>'
-      + '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" class="base"/>'
-      + '<text x="24" y="28" text-anchor="middle">' + Math.round(g.hit * 100) + '</text></svg>';
-  }
   // each card's rule in plain words (same thresholds as RULES in js/allocation.js) · null = the rule never points that way
   const RT = (th, en) => tr(th, en);
   const IH_RULE_TXT = {
@@ -175,40 +155,60 @@
     if(t.asset === 'spx' && kind === 'up' && 'spxUp' in r) return r.spxUp;
     return r[kind];
   }
-  function side(g, kind, t){
-    const lbl = kind === 'up' ? tr('▲ ชี้ขึ้น', '▲ Says up') : tr('▼ ชี้ลง', '▼ Says down');
-    const when = ruleTxt(t, kind);
-    const whenHtml = when ? '<em class="ih-when">' + esc(tr('เมื่อ ', 'when ') + when) + '</em>' : '';
-    if(when === null) return '<div class="ih-side off"><b>' + lbl + '</b><span class="muted">' + esc(kind === 'up' ? tr('ตัวนี้ใช้เตือนขาลงอย่างเดียว ไม่มีเกณฑ์ชี้ขึ้น', 'only warns of falls, has no up rule') : tr('ตัวนี้ไม่มีเกณฑ์ชี้ลง', 'has no down rule')) + '</span></div>';
-    if(!g.n) return '<div class="ih-side off"><div><b>' + lbl + '</b>' + whenHtml + '<span class="muted">' + esc(tr('ช่วงที่มีข้อมูล ยังไม่เคยเข้าเกณฑ์นี้', 'never happened in the data we have')) + '</span></div></div>';
-    const what = kind === 'up' ? tr('ขึ้น', 'up') : tr('ลง', 'down'), norm = kind === 'up' ? tr('ขึ้นเอง', 'rises') : tr('ลงเอง', 'falls');
-    return '<div class="ih-side ' + kind + '">' + ring(g, kind) + '<div><b>' + lbl + '</b>' + whenHtml
-      + '<span>' + esc(tr(HLBL[H] + 'ต่อมา ราคา' + what + ' ' + pc(g.hit) + ' ของครั้ง', HLBL[H] + ' later the price was ' + what + ' ' + pc(g.hit) + ' of the time')) + '</span>'
-      + '<span class="muted">' + esc(tr('ปกติราคา' + norm + ' ' + pc(g.base) + ' ของเวลา', 'normally ' + norm + ' ' + pc(g.base) + ' of the time')) + '</span>'
-      + '<small>' + esc(tr(g.n + ' สัปดาห์ · ' + g.runs + ' ช่วง', g.n + ' weeks · ' + g.runs + (g.runs === 1 ? ' stretch' : ' stretches'))) + '</small></div></div>';
+  // one card per situation ("when X happens"): the price after it vs what normally happens
+  const IH_SIDE_N = 13, IH_SIDE_RUNS = 3;
+  function sitGrade(g){
+    if(g.n < IH_SIDE_N || g.runs < IH_SIDE_RUNS) return 'thin';
+    return g.edge >= IH_GOOD / 100 ? 'good' : g.edge <= -IH_GOOD / 100 ? 'bad' : 'meh';
   }
-  function tile(x){
-    const s = x.s, t = x.t, g = grade(s);
-    const today = x.today == null ? '' : x.today > 0 ? '<span class="ih-now g">' + esc(tr('ตอนนี้ชี้ขึ้น', 'Now: up')) + '</span>'
-      : x.today < 0 ? '<span class="ih-now r">' + esc(tr('ตอนนี้ชี้ลง', 'Now: down')) + '</span>' : '<span class="ih-now">' + esc(tr('ตอนนี้ไม่ชี้ทาง', 'Now: no signal')) + '</span>';
-    return '<div class="ih-tile ' + g + '">'
-      + '<div class="ih-top"><div><b>' + esc(t.rule.name) + ' <span class="ih-tag ' + t.col + '">' + esc(TAGX[t.key + ':' + t.col] || TAG[t.col]) + '</span></b><small>' + esc(COLX[t.key + ':' + t.col] || COL[t.col]) + ' · ' + esc(tr('ข้อมูล ', 'data ') + yr(s.first) + '–' + yr(s.last)) + '</small></div>'
-      + '<div class="ih-score"><b>' + (s.edge == null ? '–' : pts(s.edge)) + '</b><small>' + esc(tr('จุด', 'pts')) + '</small></div></div>'
-      + '<div class="ih-grade">' + esc(GRADE[g]) + today + '</div>'
-      + '<div class="ih-sides">' + side(s.up, 'up', t) + side(s.down, 'down', t) + '</div></div>';
+  const VERDICT = {
+    good: tr('✅ ใช้ได้: เกิดบ่อยกว่าปกติ', '✅ Useful: happens more often than normal'),
+    meh: tr('➖ ช่วยได้น้อย: พอ ๆ กับปกติ', '➖ Barely helps: about the same as normal'),
+    bad: tr('❌ ใช้ไม่ได้: เกิดน้อยกว่าปกติ', '❌ Not useful: happens less often than normal'),
+    thin: tr('⚠️ เคยเกิดไม่กี่ครั้ง ยังสรุปไม่ได้', '⚠️ Only happened a few times, too early to tell')
+  };
+  const ORDER = { good: 0, meh: 1, bad: 2, thin: 3 };
+  // rows (one per rule/column) → situations (one per side that has happened)
+  function ihSituations(rows){
+    const out = [];
+    rows.forEach(x => ['up', 'down'].forEach(kind => {
+      const g = x.s[kind], when = ruleTxt(x.t, kind) === undefined ? tr('เข้าเกณฑ์ชี้' + (kind === 'up' ? 'ขึ้น' : 'ลง'), 'it points ' + kind) : ruleTxt(x.t, kind);
+      if(!g || !g.n || when === null) return;
+      out.push({ t: x.t, kind, g, when, s: x.s, grade: sitGrade(g), active: x.today === (kind === 'up' ? 1 : -1) });
+    }));
+    return out.sort((p, q) => (ORDER[p.grade] - ORDER[q.grade]) || (q.g.edge - p.g.edge));
+  }
+  window.__ihTest.ihSituations = ihSituations;
+  const moveWord = (kind) => (kind === 'up' ? tr('ขึ้น', 'rose') : tr('ลง', 'fell'));
+  function card(x){
+    const g = x.g, a = NAME[x.t.asset], hit = Math.round(g.hit * 100), base = Math.round(g.base * 100);
+    const col = (v, lbl, cls) => '<div class="ih-col ' + cls + '"><b>' + v + '%</b><span class="ih-bar"><i style="height:' + Math.max(3, v) + '%"></i></span><small>' + esc(lbl) + '</small></div>';
+    return '<div class="ih-card ' + x.grade + (x.active ? ' active' : '') + '">'
+      + '<div class="ih-c-top"><b>' + esc(x.t.rule.name) + '</b>' + (x.active ? '<span class="ih-live">' + esc(tr('● ตอนนี้เข้าเกณฑ์นี้', '● Happening now')) + '</span>' : '') + '</div>'
+      + '<p class="ih-c-when">' + esc(tr('เมื่อ ', 'When ') + x.when) + '</p>'
+      + '<div class="ih-c-body"><p class="ih-c-head">' + esc(tr(HLBL[H] + 'ต่อมา ' + a + ' ', HLBL[H] + ' later ' + a + ' ')) + '<b class="' + x.kind + '">' + esc(moveWord(x.kind)) + '</b>'
+      + esc(tr(' ' + hit + '% ของครั้ง', ' ' + hit + '% of the time')) + '<span>' + esc(tr('ปกติ' + moveWord(x.kind) + 'เอง ' + base + '%', 'normally ' + base + '%')) + '</span></p>'
+      + '<div class="ih-cmp">' + col(hit, tr('หลังเกิด', 'after it'), x.kind) + col(base, tr('ปกติ', 'normal'), 'base') + '</div></div>'
+      + '<p class="ih-verdict">' + esc(VERDICT[x.grade]) + '</p>'
+      + '<small class="ih-c-foot">' + esc(tr('เคยเกิด ' + g.n + ' สัปดาห์ · ข้อมูล ' + yr(x.s.first) + '–' + yr(x.s.last), 'happened in ' + g.n + ' weeks · data ' + yr(x.s.first) + '–' + yr(x.s.last))) + '</small></div>';
+  }
+  function nowList(sits, asset){
+    const on = sits.filter(x => x.active);
+    if(!on.length) return '<p class="ih-nowbox none">' + esc(tr('ตอนนี้ยังไม่มีตัวชี้วัดไหนเข้าเกณฑ์สำหรับ ' + NAME[asset], 'No indicator is giving a signal for ' + NAME[asset] + ' right now')) + '</p>';
+    return '<div class="ih-nowbox"><b>' + esc(tr('ตอนนี้กำลังเกิด', 'Happening now')) + '</b><ul>' + on.map(x => '<li class="' + x.grade + '"><span class="' + x.kind + '">' + (x.kind === 'up' ? '▲' : '▼') + '</span> '
+      + esc(x.t.rule.name + ': ' + x.when + tr(' → ที่ผ่านมา ' + NAME[asset] + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% ของครั้ง (ปกติ ' + Math.round(x.g.base * 100) + '%)', ' → in the past ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% of the time (normally ' + Math.round(x.g.base * 100) + '%)'))
+      + ' <em>' + esc(VERDICT[x.grade].split(':')[0]) + '</em></li>').join('') + '</ul></div>';
   }
 
   let DATA = null, H = 13, tog = null;
   const view = { btc: true, spx: true };
   const el = (id) => document.getElementById(id);
 
-  function summary(rows, asset){
-    const ok = rows.filter(x => !x.s.thin && x.s.edge != null).sort((a, b) => b.s.edge - a.s.edge);
+  function summary(sits, asset){
+    const ok = sits.filter(x => x.grade !== 'thin');
     if(!ok.length) return tr('ยังมีข้อมูลไม่พอ', 'Not enough data yet');
-    const best = ok[0], worst = ok[ok.length - 1], nGood = ok.filter(x => x.s.edge >= IH_GOOD / 100).length;
-    const nm = (x) => x.t.rule.name + ' ' + pts(x.s.edge);
-    return tr(NAME[asset] + ' เช็กราคา ' + HLBL[H] + 'ต่อมา: ชี้ถูกบ่อยกว่าปกติ ' + nGood + ' จาก ' + ok.length + ' ตัว · ดีสุด ' + nm(best) + (worst !== best && worst.s.edge < 0 ? ' · แย่สุด ' + nm(worst) : ''),
-      NAME[asset] + ', ' + HLBL[H] + ' ahead: ' + nGood + ' of ' + ok.length + ' better than normal · best ' + nm(best) + (worst !== best && worst.s.edge < 0 ? ' · worst ' + nm(worst) : ''));
+    const nGood = ok.filter(x => x.grade === 'good').length;
+    return tr('เช็กราคา ' + HLBL[H] + 'ต่อมา: ใช้ได้ ' + nGood + ' จาก ' + ok.length + ' สัญญาณ', 'Price checked ' + HLBL[H] + ' later: ' + nGood + ' of ' + ok.length + ' signals useful');
   }
 
   function render(){
@@ -216,11 +216,11 @@
     const RULES = (window.__allocTest && window.__allocTest.RULES) || [];
     const miss = ihMissing(RULES);
     const parts = IH_ASSETS.filter(a => view[a] && DATA[a]).map(a => {
-      const rows = ihAll(DATA, RULES, H).filter(x => x.t.asset === a)
-        .sort((p, q) => (p.s.thin - q.s.thin) || ((q.s.edge == null ? -9 : q.s.edge) - (p.s.edge == null ? -9 : p.s.edge)));
+      const sits = ihSituations(ihAll(DATA, RULES, H).filter(x => x.t.asset === a));
       const m = (miss[a] || []).map(r => r.name);
-      return '<div class="ih-asset ' + a + '"><h3>' + esc(NAME[a]) + '<small>' + esc(summary(rows, a)) + '</small></h3>'
-        + '<div class="ih-grid">' + rows.map(tile).join('') + '</div>'
+      return '<div class="ih-asset ' + a + '"><h3>' + esc(NAME[a]) + '<small>' + esc(summary(sits, a)) + '</small></h3>'
+        + nowList(sits, a)
+        + '<div class="ih-grid">' + sits.map(card).join('') + '</div>'
         + (m.length ? '<p class="ih-miss">' + esc(tr('ยังวัดไม่ได้ (ไม่มีข้อมูลย้อนหลังฟรีพอ): ', 'Not testable yet (no free history long enough): ') + m.join(' · ')) + '</p>' : '') + '</div>';
     });
     box.innerHTML = parts.length ? parts.join('') : '<p class="muted">' + esc(tr('เลือก BTC หรือ S&P 500 ด้านบน', 'Pick BTC or the S&P 500 above')) + '</p>';

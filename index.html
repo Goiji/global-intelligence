@@ -1830,6 +1830,32 @@ window.setHeaderStamp();
   #backtestTab .ih-ring text{fill:#eef3ff;font-size:13px;font-weight:800} #backtestTab .ih-ring text.na{fill:#8e9bb5}
   #backtestTab .ih-key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:#c3cbe0;margin:4px 0 2px;align-items:center}
   #backtestTab .ih-key svg{width:30px;height:30px;vertical-align:middle;margin-right:4px}
+  #backtestTab .ih-nowbox{margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1px solid rgba(247,143,179,.45);background:rgba(247,143,179,.07);font-size:13px;line-height:1.6}
+  #backtestTab .ih-nowbox.none{border-color:var(--line);background:rgba(255,255,255,.03);color:var(--muted)}
+  #backtestTab .ih-nowbox b{color:#ffb8d1} #backtestTab .ih-nowbox ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:4px}
+  #backtestTab .ih-nowbox li{color:#d9e0ef} #backtestTab .ih-nowbox li em{font-style:normal;font-weight:700;white-space:nowrap}
+  #backtestTab .ih-nowbox .up{color:var(--good)} #backtestTab .ih-nowbox .down{color:var(--bad)}
+  #backtestTab .ih-card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:6px}
+  #backtestTab .ih-card.good{border-color:rgba(69,212,131,.55)} #backtestTab .ih-card.bad{border-color:rgba(255,101,119,.4)} #backtestTab .ih-card.thin{opacity:.7}
+  #backtestTab .ih-card.active{box-shadow:0 0 0 2px rgba(247,143,179,.55)}
+  #backtestTab .ih-c-top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+  #backtestTab .ih-c-top b{font-size:15px}
+  #backtestTab .ih-live{font-size:11px;font-weight:700;color:#ffb8d1;white-space:nowrap}
+  #backtestTab .ih-c-when{margin:0;font-size:13px;color:#c3cbe0;line-height:1.5}
+  #backtestTab .ih-c-body{display:flex;gap:12px;align-items:flex-end;justify-content:space-between}
+  #backtestTab .ih-c-head{margin:0;font-size:15px;font-weight:700;line-height:1.5;color:var(--text)}
+  #backtestTab .ih-c-head b.up{color:var(--good)} #backtestTab .ih-c-head b.down{color:var(--bad)}
+  #backtestTab .ih-c-head span{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+  #backtestTab .ih-cmp{display:flex;gap:8px;flex:none}
+  #backtestTab .ih-col{display:flex;flex-direction:column;align-items:center;width:44px;gap:3px}
+  #backtestTab .ih-col b{font-size:13px} #backtestTab .ih-col small{font-size:10.5px;color:var(--muted);white-space:nowrap}
+  #backtestTab .ih-bar{position:relative;width:26px;height:64px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+  #backtestTab .ih-bar i{position:absolute;left:0;right:0;bottom:0;border-radius:6px 6px 0 0;background:#8e9bb5}
+  #backtestTab .ih-col.up .ih-bar i{background:var(--good)} #backtestTab .ih-col.down .ih-bar i{background:var(--bad)}
+  #backtestTab .ih-col.up b{color:var(--good)} #backtestTab .ih-col.down b{color:var(--bad)}
+  #backtestTab .ih-verdict{margin:0;font-size:13px;font-weight:700;color:#c3cbe0}
+  #backtestTab .ih-card.good .ih-verdict{color:var(--good)} #backtestTab .ih-card.bad .ih-verdict{color:#ff8a98}
+  #backtestTab .ih-c-foot{color:var(--muted);font-size:11px}
   #backtestTab .ih-miss{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6}
   @media (max-width:420px){#backtestTab .ih-grid{grid-template-columns:1fr}}
 </style>
@@ -1847,15 +1873,13 @@ window.setHeaderStamp();
 <main class="grid">
 <div class="bt-band ih" id="btGrpIh"><span class="ico">🎯</span><div><b data-en="Indicator hit rate">ความแม่นของตัวชี้วัด</b><small data-en="Weekly data, 2003 to today · the votes of the asset tilt table on the Overview tab">ข้อมูลรายสัปดาห์ 2003 – ปัจจุบัน · ใช้เกณฑ์เดียวกับตารางน้ำหนักสินทรัพย์ในหน้า Overview</small></div></div>
 <section class="card full bt-g ih" id="ih">
-<h2>🎯 <span data-en="Which indicators beat what usually happens?">ตัวชี้วัดไหนชี้ถูกบ่อยกว่าปกติ</span> <div class="tip"><button type="button" class="tip-btn" aria-label="อ่านค่ายังไง" data-en-aria="How to read this" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
-<p><b data-en="How it is checked:">วิธีเช็ก:</b> <span data-en="every week since 2003, ask each indicator which way it points, using the same rules as the asset tilt table · then look at the price 1, 3 or 6 months later · up signal is right if the price is higher · down signal is right if it is not">ทุกสัปดาห์ตั้งแต่ปี 2003 ดูว่าตัวชี้วัดแต่ละตัวชี้ทางไหน โดยใช้เกณฑ์เดียวกับตารางน้ำหนักสินทรัพย์ · แล้วดูราคาอีก 1, 3 หรือ 6 เดือนต่อมา · ชี้ขึ้นแล้วราคาสูงกว่าเดิม = ถูก · ชี้ลงแล้วราคาไม่สูงกว่าเดิม = ถูก</span></p>
-<p><b data-en="Two different time spans:">มีช่วงเวลาสองแบบ:</b> <span data-en="looking back: 'high or low?' cards use the number right then, 'moving fast?' cards use how fast it moved over the past month (like a fever: is it high, and is it rising) · so one indicator can have two cards · looking ahead: the 1 / 3 / 6 month buttons choose how long after the signal the price is checked">มองย้อนหลัง: บางการ์ด "ดูว่าสูงหรือต่ำ" คือดูตัวเลขตอนนั้น บางการ์ด "ดูว่าขยับเร็วแค่ไหน" คือดูว่าเดือนที่ผ่านมาตัวเลขขึ้นหรือลงเร็วแค่ไหน (เหมือนวัดไข้: ตัวร้อนไหม กับ ไข้กำลังขึ้นไหม) · ตัวชี้วัดเดียวกันจึงมีได้สองการ์ด · มองไปข้างหน้า: ปุ่ม 1 / 3 / 6 เดือน คือเลือกว่าจะเช็กราคาหลังเกิดสัญญาณไปนานแค่ไหน</span></p>
-<p><b data-en="Why compare with normal:">ทำไมต้องเทียบกับปกติ:</b> <span data-en="BTC and stocks rise more often than they fall · so saying 'up' every week is already right more than half the time · an indicator only helps if it is right more often than that">BTC และหุ้นขึ้นบ่อยกว่าลงอยู่แล้ว · บอกว่า "ขึ้น" ทุกสัปดาห์ก็ถูกเกินครึ่งแล้ว · ตัวชี้วัดจะมีประโยชน์ก็ต่อเมื่อถูกบ่อยกว่านั้น</span></p>
-<p><b data-en="The big number:">ตัวเลขใหญ่:</b> <span data-en="how many percentage points more often it was right than normal, both directions combined · +5 or more = green · −5 or less = red">ชี้ถูกบ่อยกว่าปกติกี่จุด (%) รวมทั้งตอนชี้ขึ้นและชี้ลง · +5 ขึ้นไป = เขียว · −5 ลงไป = แดง</span></p>
-<p><b data-en="Be careful:">ข้อควรระวัง:</b> <span data-en="weeks next to each other usually give the same answer, so 'stretches' (runs of signal weeks) matter more than weeks · fewer than 4 stretches or 26 weeks = too few to tell · all in hindsight, not a trading signal">สัปดาห์ติดกันมักให้คำตอบเหมือนกัน จำนวน "ช่วง" (สัญญาณที่ต่อเนื่องกัน) จึงสำคัญกว่าจำนวนสัปดาห์ · ต่ำกว่า 4 ช่วงหรือ 26 สัปดาห์ = ยังสรุปไม่ได้ · ทั้งหมดเป็นการมองย้อนหลัง ไม่ใช่สัญญาณซื้อขาย</span></p>
+<h2>🎯 <span data-en="Which signals actually helped?">สัญญาณไหนใช้ได้จริง</span> <div class="tip"><button type="button" class="tip-btn" aria-label="อ่านค่ายังไง" data-en-aria="How to read this" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+<p><b data-en="How it is checked:">วิธีเช็ก:</b> <span data-en="every week since 2003, check whether each signal was happening, using the same rules as the asset tilt table · then look at the price 1, 3 or 6 months later (the buttons)">ทุกสัปดาห์ตั้งแต่ปี 2003 ดูว่าสัญญาณแต่ละอันเกิดอยู่ไหม โดยใช้เกณฑ์เดียวกับตารางน้ำหนักสินทรัพย์ · แล้วดูราคา 1, 3 หรือ 6 เดือนต่อมา (ปุ่มด้านบน)</span></p>
+<p><b data-en="The two columns:">สองแท่ง:</b> <span data-en="after it = how often the price went that way after the signal · normal = how often it went that way anyway, on any week · a signal is useful only when the first is clearly taller">หลังเกิด = หลังเกิดสัญญาณ ราคาไปทางนั้นบ่อยแค่ไหน · ปกติ = ราคาไปทางนั้นเองบ่อยแค่ไหน ในสัปดาห์ไหนก็ได้ · สัญญาณใช้ได้ก็ต่อเมื่อแท่งแรกสูงกว่าชัดเจน</span></p>
+<p><b data-en="Why compare with normal:">ทำไมต้องเทียบกับปกติ:</b> <span data-en="BTC and stocks rise more often than they fall · so a signal that says up is not useful just because the price often rose afterwards">BTC และหุ้นขึ้นบ่อยกว่าลงอยู่แล้ว · สัญญาณที่บอกว่าขึ้น จึงไม่ได้เก่งแค่เพราะหลังจากนั้นราคาขึ้นบ่อย</span></p>
+<p><b data-en="Be careful:">ข้อควรระวัง:</b> <span data-en="signals that happened in fewer than 13 weeks are marked too early to tell · all in hindsight, not a trading signal">สัญญาณที่เกิดไม่ถึง 13 สัปดาห์ จะบอกว่ายังสรุปไม่ได้ · ทั้งหมดเป็นการมองย้อนหลัง ไม่ใช่สัญญาณซื้อขาย</span></p>
 </div></div></h2>
-<p class="bt-lead" data-en="Each card is one indicator from the asset tilt table. The ring shows how often its signal turned out right; the white notch shows what normally happens (how often the price rose or fell by itself on the same weeks).">แต่ละการ์ดคือตัวชี้วัดหนึ่งตัวจากตารางน้ำหนักสินทรัพย์ วงกลมบอกว่าสัญญาณของมันถูกบ่อยแค่ไหน ขีดสีขาวคือค่าปกติ (ราคาขึ้นหรือลงเองบ่อยแค่ไหนในสัปดาห์เดียวกัน)</p>
-<div class="ih-key"><span><svg viewBox="0 0 48 48" class="ih-ring" aria-hidden="true"><circle cx="24" cy="24" r="19" class="tr"/><circle cx="24" cy="24" r="19" class="arc good" stroke-dasharray="83.6 119.4" transform="rotate(-90 24 24)"/><line x1="20" y1="36.4" x2="16.3" y2="47.8" class="base"/></svg><span data-en="arc = right">เส้นวง = ชี้ถูก</span></span><span><span style="display:inline-block;width:3px;height:12px;background:#eef3ff;border-radius:2px;vertical-align:middle;margin-right:6px"></span><span data-en="notch = normal">ขีดขาว = ค่าปกติ</span></span><span data-en="the number in the ring = % right">เลขในวง = % ที่ถูก</span></div>
+<p class="bt-lead" data-en="Each card is one situation, for example &quot;when VIX is below 20&quot;. It shows how often the price went the way the signal pointed afterwards, next to how often it does that anyway. Green tick = useful.">แต่ละการ์ดคือหนึ่งสถานการณ์ เช่น "เมื่อ VIX ต่ำกว่า 20" บอกว่าหลังจากนั้นราคาไปทางที่สัญญาณบอกบ่อยแค่ไหน เทียบกับปกติที่ราคาไปทางนั้นเองอยู่แล้ว ติ๊กเขียว = ใช้ได้</p>
 <div class="yc-tg" role="group" aria-label="Options"><span id="ihToggles" style="display:contents"><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button></span><span class="sep"></span><span class="ih-hlbl" data-en="Check the price after the signal:">เช็กราคาหลังเกิดสัญญาณ:</span><span id="ihHorizon" style="display:contents"><button type="button" data-v="4" style="--c:#eef3ff" data-en="1 month later">1 เดือนต่อมา</button><button type="button" data-v="13" style="--c:#eef3ff" data-en="3 months later">3 เดือนต่อมา</button><button type="button" data-v="26" style="--c:#eef3ff" data-en="6 months later">6 เดือนต่อมา</button></span></div>
 <p class="muted" id="ihStatus" data-en="Loading indicator history…">กำลังโหลดข้อมูลย้อนหลังของตัวชี้วัด…</p>
 <div id="ihPanels"></div>
@@ -2060,7 +2084,7 @@ window.setHeaderStamp();
 <script src="js/backtest-reserves.js?v=c43133795e"></script>
 <script src="js/backtest-netliq.js?v=bb3c1ec31e"></script>
 <script src="js/backtest-curve.js?v=9ab7e3ea2d"></script>
-<script src="js/backtest-hits.js?v=f11dda0eab"></script>
+<script src="js/backtest-hits.js?v=413c53439c"></script>
 </section>
 
 <section id="macroTab" class="tabpage">

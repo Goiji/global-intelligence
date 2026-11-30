@@ -71,10 +71,11 @@ test('hit rate: DVOL daily → weekly merge, and the cards render', async () => 
   assert.equal(D.dvol[5], 60); assert.equal(D.dvol[6], 85); assert.equal(D.dvol[7], null);
   const box = sb.document.getElementById('ihPanels');
   T.setData(D, 13); T.render();
-  assert.match(box.innerHTML, /class="ih-tile/);
+  assert.match(box.innerHTML, /class="ih-card/);
   assert.match(box.innerHTML, /Pi Cycle Top/);
-  assert.match(box.innerHTML, /class="ih-ring/);
-  assert.match(box.innerHTML, /ไม่มีเกณฑ์ชี้ขึ้น|no up rule/, 'Pi Cycle only warns'); assert.match(box.innerHTML, /เมื่อ เส้นแดงสูงถึง 90%/);
+  assert.match(box.innerHTML, /class="ih-cmp"/);
+  assert.match(box.innerHTML, /เมื่อ เส้นแดงสูงถึง 90%/);
+  assert.doesNotMatch(box.innerHTML, /ไม่มีเกณฑ์ชี้ขึ้น|ไม่เคยชี้/, 'sides a rule never uses are left out');
   assert.match(box.innerHTML, /ยังวัดไม่ได้|Not testable yet/);
   assert.doesNotMatch(box.innerHTML, /NaN|undefined/);
 });
@@ -102,13 +103,17 @@ test('hit rate: Fed net liquidity merges by week and needs 13 weeks of history f
   assert.equal(T.ihVote(D, t, 20), 1);
 });
 
-test('hit rate: each card names its kind next to the title (level / 1-month change)', async () => {
+test('hit rate: one card per situation, with a plain sentence, a two-column compare and what is happening now', async () => {
   const sb = await runAllScripts(makeSandbox());
   const T = sb.window.__ihTest;
-  const n = 120, weeks = [], btc = [], hy = [];
+  const n = 160, weeks = [], btc = [], hy = [];
   for (let i = 0; i < n; i++) { weeks.push(wk(i)); btc.push(100 + i); hy.push(i % 20 < 10 ? 3 : 6); }
   T.setData({ weeks, btc, hy }, 4); T.render();
   const html = sb.document.getElementById('ihPanels').innerHTML;
-  assert.match(html, /class="ih-tag now">(ดูว่าสูงหรือต่ำ|high or low\?)</);
-  assert.match(html, /class="ih-tag next">(ดูว่าขยับเร็วแค่ไหน|moving fast\?)</);
+  assert.match(html, /เมื่อ ต่ำกว่า 3\.5%|When below 3\.5%/);
+  assert.match(html, /1 เดือนต่อมา BTC |1 month later BTC /);
+  assert.match(html, /ปกติขึ้นเอง|normally/);
+  assert.match(html, /class="ih-nowbox/);
+  assert.match(html, /✅|➖|❌|⚠️/);
+  assert.doesNotMatch(html, /จุด<|ih-tag|NaN|undefined/);
 });
