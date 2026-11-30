@@ -65,6 +65,10 @@ function shape(entity, history, list) {
 
 // The list goes back to the first purchase (holdings then = that purchase), not a truncated page.
 const complete = (tx) => Array.isArray(tx) && tx.length > 0 && Math.abs((tx[0].balance || 0) - tx[0].btc) < 1;
+// …and reaches today's holdings: the newest filing's balance equals the current total. When CoinGecko has already
+// added a new 8-K to the total but the history call was rate-limited, the saved list stops one filing short.
+const current = (tx, holdings) => complete(tx) && Math.abs((tx[tx.length - 1].balance || 0) - (holdings || 0)) < 1;
+const lastDate = (tx) => (Array.isArray(tx) && tx.length ? tx[tx.length - 1].date : '');
 
 async function load() {
   const [entity, history, list] = await Promise.all([
@@ -92,16 +96,21 @@ exports.handler = async function (event) {
   }
   try {
     const data = { ...(await load()), source: 'coingecko', fetchedAt: new Date(now).toISOString() };
-    if (!complete(data.tx)) {
-      // CoinGecko often rate-limits the history call from shared server IPs: reuse the last list that had one.
-      // (or a short default page of 100 that misses the early buys): reuse the last full list.
-      const prev = (memCache.lastGood && complete(memCache.lastGood.tx) && memCache.lastGood) || (await kvGetGood(event, KV_KEY, 30 * 86400000));
-      if (prev && complete(prev.tx)) data.tx = prev.tx;
+    const holdings = data.strategy.holdings;
+    if (!current(data.tx, holdings)) {
+      // CoinGecko often rate-limits the history call from shared server IPs (or answers a short page that misses
+      // the early buys): fall back to whichever full list is newest. The page fetches the history itself when the
+      // list is still a filing behind (txBehind), so it shows the new buy right away.
+      const prev = (memCache.lastGood && memCache.lastGood.tx) || ((await kvGetGood(event, KV_KEY, 30 * 86400000)) || {}).tx;
+      const best = [data.tx, prev].filter(complete).sort((a, b) => (lastDate(b) > lastDate(a) ? 1 : lastDate(b) < lastDate(a) ? -1 : 0))[0];
+      if (best) data.tx = best;
     }
-    const ok = complete(data.tx);
-    memCache = { data, expiresAt: now + (ok ? TTL_S : 300) * 1000, lastGood: ok ? data : (memCache.lastGood || data) };
-    if (ok) await kvPutGood(event, KV_KEY, data);
-    return { statusCode: 200, headers, body: JSON.stringify(data) };
+    const ok = current(data.tx, holdings);
+    if (!ok) data.txBehind = true;   // list is a filing behind the total: cache only briefly so the next call picks it up
+    memCache = { data, expiresAt: now + (ok ? TTL_S : 300) * 1000, lastGood: complete(data.tx) ? data : (memCache.lastGood || data) };
+    if (complete(data.tx)) await kvPutGood(event, KV_KEY, data);
+    const h = ok ? headers : { ...headers, 'Cache-Control': 'public, max-age=120, s-maxage=300' };
+    return { statusCode: 200, headers: h, body: JSON.stringify(data) };
   } catch (e) {
     const good = memCache.lastGood || (await kvGetGood(event, KV_KEY, 14 * 86400000));
     if (good) return { statusCode: 200, headers: { ...headers, 'Cache-Control': 'public, max-age=300, s-maxage=300' }, body: JSON.stringify({ ...good, stale: true }) };
@@ -109,4 +118,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { shape, complete, _expire: () => { memCache.expiresAt = 0; }, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
+module.exports.__test = { shape, complete, current, _expire: () => { memCache.expiresAt = 0; }, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
