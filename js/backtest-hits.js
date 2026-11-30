@@ -130,7 +130,9 @@
   const pts = (x) => { if(x == null) return '–'; const v = Math.round(x * 100); return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v); };
   const NAME = { btc: 'BTC', spx: 'S&P 500' };
   const HLBL = { 4: tr('1 เดือน', '1 month'), 13: tr('3 เดือน', '3 months'), 26: tr('6 เดือน', '6 months') };
-  const COL = { now: tr('ดูจากระดับวันนี้', "today's level"), next: tr('ดูจากทิศทาง 1 เดือน', '1-month direction') };
+  const COL = { now: tr('สัญญาณ: ดูค่าวันนั้น', 'signal: the level that week'), next: tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 1 เดือนก่อนหน้า', 'signal: its change over the month before') };
+  const COLX = { 'nl:now': tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 3 เดือนก่อนหน้า', 'signal: its change over the 3 months before'),
+    'cot:now': tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 3 เดือนก่อนหน้า', 'signal: its change over the 3 months before') };
   const yr = (d) => (d ? d.slice(0, 4) : '');
   const grade = (s) => (s.thin || s.edge == null ? 'thin' : s.edge >= IH_GOOD / 100 ? 'good' : s.edge <= -IH_GOOD / 100 ? 'bad' : 'meh');
   const GRADE = { good: tr('ชี้ถูกบ่อยกว่าปกติ', 'Better than normal'), meh: tr('พอ ๆ กับปกติ', 'About normal'), bad: tr('แย่กว่าปกติ', 'Worse than normal'), thin: tr('ตัวอย่างน้อย ยังสรุปไม่ได้', 'Too few cases to tell') };
@@ -146,12 +148,39 @@
       + '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" class="base"/>'
       + '<text x="24" y="28" text-anchor="middle">' + Math.round(g.hit * 100) + '</text></svg>';
   }
-  function side(g, kind){
-    const lbl = kind === 'up' ? tr('▲ ตอนชี้ขึ้น', '▲ When it said up') : tr('▼ ตอนชี้ลง', '▼ When it said down');
-    if(!g.n) return '<div class="ih-side off"><b>' + lbl + '</b><span class="muted">' + esc(kind === 'up' ? tr('ไม่เคยชี้ขึ้น', 'never says up') : tr('ไม่เคยชี้ลง', 'never says down')) + '</span></div>';
-    const what = kind === 'up' ? tr('ขึ้นจริง', 'rose') : tr('ลงจริง', 'fell'), norm = kind === 'up' ? tr('ขึ้นเอง', 'rises') : tr('ลงเอง', 'falls');
-    return '<div class="ih-side ' + kind + '">' + ring(g, kind) + '<div><b>' + lbl + '</b>'
-      + '<span>' + esc(tr('ราคา' + what + ' ' + pc(g.hit) + ' ของครั้ง', 'price ' + what + ' ' + pc(g.hit) + ' of the time')) + '</span>'
+  // each card's rule in plain words (same thresholds as RULES in js/allocation.js) · null = the rule never points that way
+  const RT = (th, en) => tr(th, en);
+  const IH_RULE_TXT = {
+    'ry:now':      { up: RT('ต่ำกว่า 1%', 'below 1%'), down: RT('2% ขึ้นไป', '2% or more') },
+    'ry:next':     { up: RT('ลดลง 0.25 ขึ้นไปใน 1 เดือน', 'down 0.25 or more in a month'), down: RT('เพิ่มขึ้น 0.25 ขึ้นไปใน 1 เดือน', 'up 0.25 or more in a month') },
+    'curve:now':   { up: null, down: RT('ติดลบ (กลับหัว)', 'below 0 (inverted)') },
+    'vix:now':     { up: RT('ต่ำกว่า 20 (ตลาดนิ่ง)', 'below 20 (calm)'), down: RT('30 ขึ้นไป (กลัวหนัก)', '30 or more (heavy fear)') },
+    'vix:next':    { up: RT('ยังสูง 25 ขึ้นไป แต่ลดลงจากเดือนก่อน', 'still 25+ but lower than a month ago'), down: RT('พุ่งขึ้น 25% ขึ้นไปจากเดือนก่อน', 'up 25% or more on a month ago') },
+    'hy:now':      { up: RT('ต่ำกว่า 3.5% (บริษัทกู้เงินง่าย)', 'below 3.5% (companies borrow easily)'), down: RT('5% ขึ้นไป (บริษัทกู้เงินยาก)', '5% or more (borrowing is hard)') },
+    'hy:next':     { up: RT('แคบลง 0.5% ขึ้นไปใน 1 เดือน', 'narrower by 0.5% or more in a month'), down: RT('กว้างขึ้น 0.5% ขึ้นไปใน 1 เดือน', 'wider by 0.5% or more in a month') },
+    'dollar:next': { up: RT('ดอลลาร์อ่อนลง 1.5% ขึ้นไปใน 1 เดือน', 'dollar down 1.5% or more in a month'), down: RT('ดอลลาร์แข็งขึ้น 1.5% ขึ้นไปใน 1 เดือน', 'dollar up 1.5% or more in a month') },
+    'sofr:now':    { up: RT('ติดลบ (เงินสดล้นระบบ)', 'below 0 (plenty of cash)'), down: RT('เกิน +5 bp (เงินสดตึง)', 'above +5 bp (cash is tight)'), spxUp: null },
+    'pi:now':      { up: null, down: RT('เส้นแดงสูงถึง 90% ของเส้นฟ้า หรือเพิ่งแตะกันใน 3 เดือน', 'red line at 90%+ of the blue one, or they touched in the last 3 months') },
+    'dvol:now':    { up: null, down: RT('80 ขึ้นไป (ตื่นตระหนก)', '80 or more (panic)') },
+    'dvol:next':   { up: RT('ลดลง 10 จุดขึ้นไปใน 1 เดือน', 'down 10 pts or more in a month'), down: RT('เพิ่มขึ้น 10 จุดขึ้นไปใน 1 เดือน', 'up 10 pts or more in a month') },
+    'nl:now':      { up: RT('3 เดือนล่าสุดเพิ่มขึ้น 3% ขึ้นไป', 'up 3% or more over 3 months'), down: RT('3 เดือนล่าสุดลดลง 3% ขึ้นไป', 'down 3% or more over 3 months') },
+    'nl:next':     { up: RT('4 สัปดาห์เพิ่มขึ้น $100 พันล้านขึ้นไป', 'up $100 bn or more in 4 weeks'), down: RT('4 สัปดาห์ลดลง $100 พันล้านขึ้นไป', 'down $100 bn or more in 4 weeks') },
+    'cot:now':     { up: RT('กองทุนระยะยาวใน CME เพิ่มการถือซื้อ 3% ของสัญญาทั้งหมดขึ้นไปใน 3 เดือน', 'asset managers on CME added 3%+ of all contracts to their net long in 3 months'), down: RT('กองทุนระยะยาวใน CME ลดการถือซื้อ 3% ของสัญญาทั้งหมดขึ้นไปใน 3 เดือน', 'asset managers on CME cut their net long by 3%+ of all contracts in 3 months') }
+  };
+  function ruleTxt(t, kind){
+    const r = IH_RULE_TXT[t.key + ':' + t.col]; if(!r) return undefined;
+    if(t.asset === 'spx' && kind === 'up' && 'spxUp' in r) return r.spxUp;
+    return r[kind];
+  }
+  function side(g, kind, t){
+    const lbl = kind === 'up' ? tr('▲ ชี้ขึ้น', '▲ Says up') : tr('▼ ชี้ลง', '▼ Says down');
+    const when = ruleTxt(t, kind);
+    const whenHtml = when ? '<em class="ih-when">' + esc(tr('เมื่อ ', 'when ') + when) + '</em>' : '';
+    if(when === null) return '<div class="ih-side off"><b>' + lbl + '</b><span class="muted">' + esc(kind === 'up' ? tr('ตัวนี้ใช้เตือนขาลงอย่างเดียว ไม่มีเกณฑ์ชี้ขึ้น', 'only warns of falls, has no up rule') : tr('ตัวนี้ไม่มีเกณฑ์ชี้ลง', 'has no down rule')) + '</span></div>';
+    if(!g.n) return '<div class="ih-side off"><div><b>' + lbl + '</b>' + whenHtml + '<span class="muted">' + esc(tr('ช่วงที่มีข้อมูล ยังไม่เคยเข้าเกณฑ์นี้', 'never happened in the data we have')) + '</span></div></div>';
+    const what = kind === 'up' ? tr('ขึ้น', 'up') : tr('ลง', 'down'), norm = kind === 'up' ? tr('ขึ้นเอง', 'rises') : tr('ลงเอง', 'falls');
+    return '<div class="ih-side ' + kind + '">' + ring(g, kind) + '<div><b>' + lbl + '</b>' + whenHtml
+      + '<span>' + esc(tr('อีก ' + HLBL[H] + ' ราคา' + what + ' ' + pc(g.hit) + ' ของครั้ง', HLBL[H] + ' later the price was ' + what + ' ' + pc(g.hit) + ' of the time')) + '</span>'
       + '<span class="muted">' + esc(tr('ปกติราคา' + norm + ' ' + pc(g.base) + ' ของเวลา', 'normally ' + norm + ' ' + pc(g.base) + ' of the time')) + '</span>'
       + '<small>' + esc(tr(g.n + ' สัปดาห์ · ' + g.runs + ' ช่วง', g.n + ' weeks · ' + g.runs + (g.runs === 1 ? ' stretch' : ' stretches'))) + '</small></div></div>';
   }
@@ -163,7 +192,7 @@
       + '<div class="ih-top"><div><b>' + esc(t.rule.name) + '</b><small>' + esc(COL[t.col]) + ' · ' + esc(tr('ข้อมูล ', 'data ') + yr(s.first) + '–' + yr(s.last)) + '</small></div>'
       + '<div class="ih-score"><b>' + (s.edge == null ? '–' : pts(s.edge)) + '</b><small>' + esc(tr('จุด', 'pts')) + '</small></div></div>'
       + '<div class="ih-grade">' + esc(GRADE[g]) + today + '</div>'
-      + '<div class="ih-sides">' + side(s.up, 'up') + side(s.down, 'down') + '</div></div>';
+      + '<div class="ih-sides">' + side(s.up, 'up', t) + side(s.down, 'down', t) + '</div></div>';
   }
 
   let DATA = null, H = 13, tog = null;
@@ -175,8 +204,8 @@
     if(!ok.length) return tr('ยังมีข้อมูลไม่พอ', 'Not enough data yet');
     const best = ok[0], worst = ok[ok.length - 1], nGood = ok.filter(x => x.s.edge >= IH_GOOD / 100).length;
     const nm = (x) => x.t.rule.name + ' ' + pts(x.s.edge);
-    return tr(NAME[asset] + ' ดูไป ' + HLBL[H] + ': ชี้ถูกบ่อยกว่าปกติ ' + nGood + ' จาก ' + ok.length + ' ตัว · ดีสุด ' + nm(best) + (worst.s.edge < 0 ? ' · แย่สุด ' + nm(worst) : ''),
-      NAME[asset] + ', ' + HLBL[H] + ' ahead: ' + nGood + ' of ' + ok.length + ' better than normal · best ' + nm(best) + (worst.s.edge < 0 ? ' · worst ' + nm(worst) : ''));
+    return tr(NAME[asset] + ' ดูไป ' + HLBL[H] + ': ชี้ถูกบ่อยกว่าปกติ ' + nGood + ' จาก ' + ok.length + ' ตัว · ดีสุด ' + nm(best) + (worst !== best && worst.s.edge < 0 ? ' · แย่สุด ' + nm(worst) : ''),
+      NAME[asset] + ', ' + HLBL[H] + ' ahead: ' + nGood + ' of ' + ok.length + ' better than normal · best ' + nm(best) + (worst !== best && worst.s.edge < 0 ? ' · worst ' + nm(worst) : ''));
   }
 
   function render(){
