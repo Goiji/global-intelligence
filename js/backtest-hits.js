@@ -130,12 +130,12 @@
   const pts = (x) => { if(x == null) return '–'; const v = Math.round(x * 100); return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v); };
   const NAME = { btc: 'BTC', spx: 'S&P 500' };
   const HLBL = { 4: tr('1 เดือน', '1 month'), 13: tr('3 เดือน', '3 months'), 26: tr('6 เดือน', '6 months') };
-  const COL = { now: tr('สัญญาณ: ดูค่าวันนั้น', 'signal: the level that week'), next: tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 1 เดือนก่อนหน้า', 'signal: its change over the month before') };
-  const COLX = { 'nl:now': tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 3 เดือนก่อนหน้า', 'signal: its change over the 3 months before'),
-    'cot:now': tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 3 เดือนก่อนหน้า', 'signal: its change over the 3 months before') };
-  // short tag next to the name, so the two cards of one indicator (level / change) tell apart at a glance
-  const TAG = { now: tr('ค่าวันนั้น', 'level'), next: tr('เปลี่ยนใน 1 เดือน', '1-month change') };
-  const TAGX = { 'nl:now': tr('เปลี่ยนใน 3 เดือน', '3-month change'), 'cot:now': tr('เปลี่ยนใน 3 เดือน', '3-month change') };
+  const COL = { now: tr('ดูตัวเลขตอนนั้นว่าสูงหรือต่ำ', 'is the number high or low right then'), next: tr('ดูว่าเดือนที่ผ่านมาตัวเลขขยับขึ้นหรือลงเร็วแค่ไหน', 'how fast the number moved over the past month') };
+  const COLX = { 'nl:now': tr('ดูว่า 3 เดือนที่ผ่านมาเงินเพิ่มขึ้นหรือลดลง', 'whether it grew or shrank over the past 3 months'),
+    'cot:now': tr('ดูว่า 3 เดือนที่ผ่านมาตัวเลขเพิ่มขึ้นหรือลดลง', 'whether it grew or shrank over the past 3 months') };
+  // short tag next to the name, so the two cards of one indicator (high or low / moving fast) tell apart at a glance
+  const TAG = { now: tr('ดูว่าสูงหรือต่ำ', 'high or low?'), next: tr('ดูว่าขยับเร็วแค่ไหน', 'moving fast?') };
+  const TAGX = { 'nl:now': tr('ดูว่าเพิ่มหรือลดใน 3 เดือน', 'up or down over 3 months?'), 'cot:now': tr('ดูว่าเพิ่มหรือลดใน 3 เดือน', 'up or down over 3 months?') };
   const yr = (d) => (d ? d.slice(0, 4) : '');
   const grade = (s) => (s.thin || s.edge == null ? 'thin' : s.edge >= IH_GOOD / 100 ? 'good' : s.edge <= -IH_GOOD / 100 ? 'bad' : 'meh');
   const GRADE = { good: tr('ชี้ถูกบ่อยกว่าปกติ', 'Better than normal'), meh: tr('พอ ๆ กับปกติ', 'About normal'), bad: tr('แย่กว่าปกติ', 'Worse than normal'), thin: tr('ตัวอย่างน้อย ยังสรุปไม่ได้', 'Too few cases to tell') };
@@ -183,7 +183,7 @@
     if(!g.n) return '<div class="ih-side off"><div><b>' + lbl + '</b>' + whenHtml + '<span class="muted">' + esc(tr('ช่วงที่มีข้อมูล ยังไม่เคยเข้าเกณฑ์นี้', 'never happened in the data we have')) + '</span></div></div>';
     const what = kind === 'up' ? tr('ขึ้น', 'up') : tr('ลง', 'down'), norm = kind === 'up' ? tr('ขึ้นเอง', 'rises') : tr('ลงเอง', 'falls');
     return '<div class="ih-side ' + kind + '">' + ring(g, kind) + '<div><b>' + lbl + '</b>' + whenHtml
-      + '<span>' + esc(tr('อีก ' + HLBL[H] + ' ราคา' + what + ' ' + pc(g.hit) + ' ของครั้ง', HLBL[H] + ' later the price was ' + what + ' ' + pc(g.hit) + ' of the time')) + '</span>'
+      + '<span>' + esc(tr(HLBL[H] + 'ต่อมา ราคา' + what + ' ' + pc(g.hit) + ' ของครั้ง', HLBL[H] + ' later the price was ' + what + ' ' + pc(g.hit) + ' of the time')) + '</span>'
       + '<span class="muted">' + esc(tr('ปกติราคา' + norm + ' ' + pc(g.base) + ' ของเวลา', 'normally ' + norm + ' ' + pc(g.base) + ' of the time')) + '</span>'
       + '<small>' + esc(tr(g.n + ' สัปดาห์ · ' + g.runs + ' ช่วง', g.n + ' weeks · ' + g.runs + (g.runs === 1 ? ' stretch' : ' stretches'))) + '</small></div></div>';
   }
@@ -207,7 +207,7 @@
     if(!ok.length) return tr('ยังมีข้อมูลไม่พอ', 'Not enough data yet');
     const best = ok[0], worst = ok[ok.length - 1], nGood = ok.filter(x => x.s.edge >= IH_GOOD / 100).length;
     const nm = (x) => x.t.rule.name + ' ' + pts(x.s.edge);
-    return tr(NAME[asset] + ' ดูไป ' + HLBL[H] + ': ชี้ถูกบ่อยกว่าปกติ ' + nGood + ' จาก ' + ok.length + ' ตัว · ดีสุด ' + nm(best) + (worst !== best && worst.s.edge < 0 ? ' · แย่สุด ' + nm(worst) : ''),
+    return tr(NAME[asset] + ' เช็กราคา ' + HLBL[H] + 'ต่อมา: ชี้ถูกบ่อยกว่าปกติ ' + nGood + ' จาก ' + ok.length + ' ตัว · ดีสุด ' + nm(best) + (worst !== best && worst.s.edge < 0 ? ' · แย่สุด ' + nm(worst) : ''),
       NAME[asset] + ', ' + HLBL[H] + ' ahead: ' + nGood + ' of ' + ok.length + ' better than normal · best ' + nm(best) + (worst !== best && worst.s.edge < 0 ? ' · worst ' + nm(worst) : ''));
   }
 
