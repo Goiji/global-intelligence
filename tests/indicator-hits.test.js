@@ -112,7 +112,7 @@ test('hit rate: one card per situation, with a plain sentence, a two-column comp
   const html = sb.document.getElementById('ihPanels').innerHTML;
   assert.match(html, /เมื่อ ต่ำกว่า 3\.5%|When below 3\.5%/);
   assert.match(html, /1 เดือนต่อมา BTC |1 month later BTC /);
-  assert.match(html, /ปกติขึ้นเอง|normally/);
+  assert.match(html, /ช่วงปกติ .* จาก 100 ครั้ง|normally/);
   assert.match(html, /class="ih-nowbox/);
   assert.match(html, /✅|➖|❌|⚠️/);
   assert.doesNotMatch(html, /จุด<|ih-tag|NaN|undefined/);
