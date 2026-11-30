@@ -135,10 +135,10 @@
   function side(g, kind){
     const lbl = kind === 'up' ? tr('▲ ตอนชี้ขึ้น', '▲ When it said up') : tr('▼ ตอนชี้ลง', '▼ When it said down');
     if(!g.n) return '<div class="ih-side off"><b>' + lbl + '</b><span class="muted">' + esc(kind === 'up' ? tr('ไม่เคยชี้ขึ้น', 'never says up') : tr('ไม่เคยชี้ลง', 'never says down')) + '</span></div>';
-    const what = kind === 'up' ? tr('ขึ้นจริง', 'rose') : tr('ลงจริง', 'fell');
+    const what = kind === 'up' ? tr('ขึ้นจริง', 'rose') : tr('ลงจริง', 'fell'), norm = kind === 'up' ? tr('ขึ้นเอง', 'rises') : tr('ลงเอง', 'falls');
     return '<div class="ih-side ' + kind + '">' + ring(g, kind) + '<div><b>' + lbl + '</b>'
-      + '<span>' + esc(tr(what + ' ' + pc(g.hit) + ' ของครั้ง', what + ' ' + pc(g.hit) + ' of the time')) + '</span>'
-      + '<span class="muted">' + esc(tr('เดาเอาก็' + what + ' ' + pc(g.base), 'by guessing: ' + pc(g.base))) + '</span>'
+      + '<span>' + esc(tr('ราคา' + what + ' ' + pc(g.hit) + ' ของครั้ง', 'price ' + what + ' ' + pc(g.hit) + ' of the time')) + '</span>'
+      + '<span class="muted">' + esc(tr('ปกติราคา' + norm + ' ' + pc(g.base) + ' ของเวลา (= เดาเอา)', 'normally ' + norm + ' ' + pc(g.base) + ' of the time (= guessing)')) + '</span>'
       + '<small>' + esc(tr(g.n + ' สัปดาห์ · ' + g.runs + ' ช่วง', g.n + ' weeks · ' + g.runs + (g.runs === 1 ? ' stretch' : ' stretches'))) + '</small></div></div>';
   }
   function tile(x){
@@ -160,7 +160,7 @@
     const ok = rows.filter(x => !x.s.thin && x.s.edge != null).sort((a, b) => b.s.edge - a.s.edge);
     if(!ok.length) return tr('ยังมีข้อมูลไม่พอ', 'Not enough data yet');
     const best = ok[0], worst = ok[ok.length - 1], nGood = ok.filter(x => x.s.edge >= IH_GOOD / 100).length;
-    const nm = (x) => x.t.rule.name + ' (' + pts(x.s.edge) + ')';
+    const nm = (x) => x.t.rule.name + ' ' + pts(x.s.edge);
     return tr(NAME[asset] + ' ดูไป ' + HLBL[H] + ': ชี้ถูกบ่อยกว่าเดา ' + nGood + ' จาก ' + ok.length + ' ตัว · ดีสุด ' + nm(best) + (worst.s.edge < 0 ? ' · แย่สุด ' + nm(worst) : ''),
       NAME[asset] + ', ' + HLBL[H] + ' ahead: ' + nGood + ' of ' + ok.length + ' beat guessing · best ' + nm(best) + (worst.s.edge < 0 ? ' · worst ' + nm(worst) : ''));
   }

@@ -1777,7 +1777,7 @@ window.setHeaderStamp();
   #backtestTab .ih-asset h3{margin:0 0 10px;font-size:18px;font-weight:800;display:flex;flex-direction:column;gap:2px}
   #backtestTab .ih-asset.btc h3{color:#ffb766} #backtestTab .ih-asset.spx h3{color:#e7c98a}
   #backtestTab .ih-asset h3 small{font-size:13px;font-weight:500;color:#c3cbe0;line-height:1.5}
-  #backtestTab .ih-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+  #backtestTab .ih-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
   #backtestTab .ih-tile{border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;background:rgba(255,255,255,.025);display:flex;flex-direction:column;gap:8px;border-top:3px solid #5d6a85}
   #backtestTab .ih-tile.good{border-top-color:#45d483} #backtestTab .ih-tile.bad{border-top-color:#ff6577} #backtestTab .ih-tile.thin{opacity:.72;border-top-style:dashed}
   #backtestTab .ih-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
@@ -1791,12 +1791,12 @@ window.setHeaderStamp();
   #backtestTab .ih-tile.good .ih-grade{color:var(--good)} #backtestTab .ih-tile.bad .ih-grade{color:#ff8a98}
   #backtestTab .ih-now{font-weight:600;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
   #backtestTab .ih-now.g{color:var(--good);border-color:rgba(69,212,131,.45)} #backtestTab .ih-now.r{color:#ff8a98;border-color:rgba(255,101,119,.45)}
-  #backtestTab .ih-sides{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #backtestTab .ih-sides{display:grid;grid-template-columns:1fr;gap:6px}
   #backtestTab .ih-side{display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.45;background:rgba(11,16,32,.45);border-radius:10px;padding:8px}
   #backtestTab .ih-side>div{display:flex;flex-direction:column;min-width:0}
   #backtestTab .ih-side b{font-size:12px} #backtestTab .ih-side.up b{color:#8be3b0} #backtestTab .ih-side.down b{color:#ff9aa6}
   #backtestTab .ih-side small{color:var(--muted);font-size:10.5px}
-  #backtestTab .ih-side.off{flex-direction:column;gap:2px;color:var(--muted)}
+  #backtestTab .ih-side.off{gap:8px;align-items:center;color:var(--muted);padding:6px 8px}
   #backtestTab .ih-ring{width:46px;height:46px;flex:none}
   #backtestTab .ih-ring circle{fill:none;stroke-width:5}
   #backtestTab .ih-ring .tr{stroke:#24304a}
@@ -1806,7 +1806,7 @@ window.setHeaderStamp();
   #backtestTab .ih-key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:#c3cbe0;margin:4px 0 2px;align-items:center}
   #backtestTab .ih-key svg{width:30px;height:30px;vertical-align:middle;margin-right:4px}
   #backtestTab .ih-miss{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.6}
-  @media (max-width:420px){#backtestTab .ih-grid{grid-template-columns:1fr} #backtestTab .ih-sides{grid-template-columns:1fr}}
+  @media (max-width:420px){#backtestTab .ih-grid{grid-template-columns:1fr}}
 </style>
 <div class="wrap">
 <nav class="btc-subnav" id="btSubnav" aria-label="ส่วนต่าง ๆ ในแท็บ Backtest" data-en-aria="Sections in the Backtest tab">
@@ -2009,7 +2009,7 @@ window.setHeaderStamp();
 <script src="js/backtest-sofr.js?v=d7554a9144"></script>
 <script src="js/backtest-reserves.js?v=c43133795e"></script>
 <script src="js/backtest-curve.js?v=9ab7e3ea2d"></script>
-<script src="js/backtest-hits.js?v=f82e89ae86"></script>
+<script src="js/backtest-hits.js?v=468c87064a"></script>
 </section>
 
 <section id="macroTab" class="tabpage">
