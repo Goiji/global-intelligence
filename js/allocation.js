@@ -1,12 +1,12 @@
-// ⚖️ ตารางน้ำหนักสินทรัพย์ (Asset tilt) — สรุปจากอินดี้ที่มีอยู่แล้วบนเว็บ ไม่ได้ดึงข้อมูลใหม่เอง
+// ⚖️ ตารางน้ำหนักสินทรัพย์ (Asset tilt) — สรุปจากตัวชี้วัดที่มีอยู่แล้วบนเว็บ ไม่ได้ดึงข้อมูลใหม่เอง
 // สคริปต์อื่นส่งค่าเข้ามาทาง window.GI_SIG แล้วเรียก window.giAllocUpdate(key):
 //   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM)
 //   btc.js      → btcScore, dvol, etf, stable, gex
 //   btc-onchain.js → pi (Pi Cycle Top: ดึงเฉพาะราคารายวันหลังหน้าโหลด แม้ยังไม่เปิดแท็บ BTC)
-// แต่ละอินดี้ "โหวต" +1 (ให้น้ำหนักมาก) / −1 (ให้น้ำหนักน้อย) / 0 (ไม่ชี้ทาง) ให้สินทรัพย์ที่มันเกี่ยวข้อง
-//   คอลัมน์ "ตอนนี้"            = ดูจากระดับของอินดี้วันนี้
-//   คอลัมน์ "กำลังเปลี่ยนไปทาง" = ดูจากทิศทาง ~1 เดือนล่าสุดของอินดี้
-// เกณฑ์ทุกตัวเขียนไว้ใน RULES ด้านล่าง และเกณฑ์ระดับใช้ตัวเลขเดียวกับสีบนการ์ดของอินดี้นั้น ๆ
+// แต่ละตัวชี้วัด "โหวต" +1 (ให้น้ำหนักมาก) / −1 (ให้น้ำหนักน้อย) / 0 (ไม่ชี้ทาง) ให้สินทรัพย์ที่มันเกี่ยวข้อง
+//   คอลัมน์ "ตอนนี้"            = ดูจากระดับของตัวชี้วัดวันนี้
+//   คอลัมน์ "กำลังเปลี่ยนไปทาง" = ดูจากทิศทาง ~1 เดือนล่าสุดของตัวชี้วัด
+// เกณฑ์ทุกตัวเขียนไว้ใน RULES ด้านล่าง และเกณฑ์ระดับใช้ตัวเลขเดียวกับสีบนการ์ดของตัวชี้วัดนั้น ๆ
 (function(){
   const tr = window.tr || ((th) => th);
   const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -98,7 +98,7 @@
 
   // ---------- เกณฑ์ ----------
   // แต่ละกฎ: watch = สินทรัพย์ที่กฎนี้ดูในแต่ละคอลัมน์ · read(x) คืน { txt, now:{asset:±1}, nowWhy, next:{...}, nextWhy }
-  // ช่องที่ watch แต่ไม่มีโหวต = อินดี้ตัวนี้ "ไม่ชี้ทาง" ในตอนนี้ (นับเป็นตัวหารด้วย)
+  // ช่องที่ watch แต่ไม่มีโหวต = ตัวชี้วัดนี้ "ไม่ชี้ทาง" ในตอนนี้ (นับเป็นตัวหารด้วย)
   const NL_4W = 100;   // Fed net liquidity: 4-week change ($ bn) that counts as money clearly coming in / leaving
   const ALL = (d, list) => list.reduce((o, k) => (o[k] = d, o), {});
   const RULES = [
@@ -301,9 +301,9 @@
       } }
   ];
 
-  // สีของช่อง: net = จำนวน +1 ลบ −1 · n = อินดี้ที่มีข้อมูลและดูช่องนี้
+  // สีของช่อง: net = จำนวน +1 ลบ −1 · n = ตัวชี้วัดที่มีข้อมูลและดูช่องนี้
   //  เขียวเข้ม/แดงเข้ม = ห่างกัน 2 เสียงขึ้นไป และอย่างน้อย 30% ของ n · เขียวอ่อน/แดงอ่อน = ห่างกัน 1 เสียง
-  //  วงกลมกลวง = เสียงเท่ากันหรือไม่มีใครชี้ทาง · ขีด = ยังไม่มีอินดี้ที่มีข้อมูลเลย
+  //  วงกลมกลวง = เสียงเท่ากันหรือไม่มีใครชี้ทาง · ขีด = ยังไม่มีตัวชี้วัดที่มีข้อมูลเลย
   function tilt(up, down, n){
     if(!n) return 'na';
     const net = up - down;
@@ -364,7 +364,7 @@
     const order = (v) => (v.d ? 0 : 1);
     const list = c.list.slice().sort((a, b) => order(a) - order(b));
     return '<div class="al-dcol"><div class="al-dh"><span class="al-dot sm ' + c.tilt + '"></span>' + esc(title) + ' · <b>' + esc(TILT_LABEL[c.tilt]) + '</b></div>'
-      + (list.length ? '<ul>' + list.map(driverHtml).join('') + '</ul>' : '<div class="muted al-none">' + esc(tr('ไม่มีอินดี้ที่ดูช่องนี้ หรือยังโหลดไม่เสร็จ', 'No indicator covers this cell, or it is still loading')) + '</div>') + '</div>';
+      + (list.length ? '<ul>' + list.map(driverHtml).join('') + '</ul>' : '<div class="muted al-none">' + esc(tr('ไม่มีตัวชี้วัดที่ดูช่องนี้ หรือยังโหลดไม่เสร็จ', 'No indicator covers this cell, or it is still loading')) + '</div>') + '</div>';
   }
   function summaryHtml(res){
     const nm = (r) => r.asset.name;
@@ -375,7 +375,7 @@
     if(up.length) bits.push('<span class="al-sum g">' + esc(tr('เอียงเข้า', 'Lean in')) + '</span> ' + esc(up.join(', ')));
     if(dn.length) bits.push('<span class="al-sum r">' + esc(tr('เอียงออก', 'Lean out')) + '</span> ' + esc(dn.join(', ')));
     if(flips.length) bits.push('<span class="al-sum c">' + esc(tr('กำลังเปลี่ยน', 'Shifting')) + '</span> ' + flips.map((r) => esc(nm(r)) + ' → ' + (pos(r.next.tilt) ? '<b class="g">' + esc(tr('เพิ่ม', 'up')) + '</b>' : '<b class="r">' + esc(tr('ลด', 'down')) + '</b>')).join(', '));
-    if(!bits.length) bits.push(esc(tr('ยังไม่มีสินทรัพย์ไหนที่อินดี้ส่วนใหญ่ชี้ไปทางเดียวกัน', 'No asset has most indicators pointing the same way yet')));
+    if(!bits.length) bits.push(esc(tr('ยังไม่มีสินทรัพย์ไหนที่ตัวชี้วัดส่วนใหญ่ชี้ไปทางเดียวกัน', 'No asset has most indicators pointing the same way yet')));
     return bits.join('<span class="al-sep">·</span>');
   }
   let open = null, last = null;
@@ -395,9 +395,9 @@
         + '<div class="al-detail" id="alD_' + k + '"' + (isOpen ? '' : ' hidden') + '>' + colHtml(tr('ตอนนี้', 'Now'), r.now) + colHtml(tr('กำลังเปลี่ยนไปทาง', 'Shifting toward'), r.next) + '</div></div>';
     }).join('');
     box.innerHTML = head + rows;
-    const sum = el('allocSummary'); if(sum) sum.innerHTML = res.used ? summaryHtml(res) : esc(tr('กำลังรออินดี้โหลด…', 'Waiting for the indicators to load…'));
+    const sum = el('allocSummary'); if(sum) sum.innerHTML = res.used ? summaryHtml(res) : esc(tr('กำลังรอตัวชี้วัดโหลด…', 'Waiting for the indicators to load…'));
     const cov = el('allocCoverage');
-    if(cov) cov.textContent = tr('อ่านจากอินดี้ ' + res.used + ' จาก ' + res.total + ' ตัว', 'Reading ' + res.used + ' of ' + res.total + ' indicators')
+    if(cov) cov.textContent = tr('อ่านจากตัวชี้วัด ' + res.used + ' จาก ' + res.total + ' ตัว', 'Reading ' + res.used + ' of ' + res.total + ' indicators')
       + (res.used < res.total ? tr(' · ที่เหลือยังโหลดไม่เสร็จหรือดึงไม่ได้', ' · the rest are still loading or unavailable') : '')
       + tr(' · คำนวณ ', ' · computed ') + new Date().toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' });
   }
@@ -405,7 +405,7 @@
   function update(){ if(timer) return; timer = setTimeout(function(){ timer = null; try{ render(); }catch(e){ console.warn('[alloc]', e); } }, 80); }
   window.giAllocUpdate = update;
 
-  // แตะแถว = เปิด/ปิดรายละเอียด · แตะชื่ออินดี้ = ไปที่การ์ดของมัน (สลับแท็บให้ถ้าอยู่แท็บอื่น)
+  // แตะแถว = เปิด/ปิดรายละเอียด · แตะชื่อตัวชี้วัด = ไปที่การ์ดของมัน (สลับแท็บให้ถ้าอยู่แท็บอื่น)
   (function(){
     const box = el('allocTable'); if(!box || !box.addEventListener) return;
     box.addEventListener('click', function(e){

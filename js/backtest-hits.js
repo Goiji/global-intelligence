@@ -226,7 +226,7 @@
     }catch(e){
       started = false;
       const s = el('ihStatus');
-      if(s) s.textContent = tr('ดึงข้อมูลย้อนหลังของอินดี้ไม่สำเร็จ ลองเปิดแท็บนี้ใหม่อีกครั้ง', 'Could not load the indicator history. Open this tab again to retry.');
+      if(s) s.textContent = tr('ดึงข้อมูลย้อนหลังของตัวชี้วัดไม่สำเร็จ ลองเปิดแท็บนี้ใหม่อีกครั้ง', 'Could not load the indicator history. Open this tab again to retry.');
     }
   };
   window.__ihTest.render = render;
