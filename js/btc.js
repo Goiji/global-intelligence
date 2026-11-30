@@ -59,6 +59,8 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   }
 
   const isNum = (v) => typeof v === 'number' && isFinite(v);
+  // ส่งค่าให้ตารางน้ำหนักสินทรัพย์ในแท็บภาพรวม (js/allocation.js)
+  function giPub(k, v){ try{ (window.GI_SIG = window.GI_SIG || {})[k] = v; if(window.giAllocUpdate) window.giAllocUpdate(k); }catch(e){} }
 
   // ---------- elements ----------
   const el = id => document.getElementById(id);
@@ -193,6 +195,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const have = pillars.filter(p => isNum(p.v));
     const rawTotal = have.length ? have.reduce((a, p) => a + p.v, 0) / have.length : NaN;
     const final = Math.min(10, Math.max(1, rawTotal));
+    if(have.length >= 2 && isNum(final)) giPub('btcScore', { v: final, have: have.length });
 
     // update price / dd UI
     pxDisplay.textContent = price ? fmtUSD(price) : '—';
@@ -1173,6 +1176,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       }catch(e2){ d = null; }
     }
     if(!d){ el('dvolZone').textContent = tr('ดึงไม่สำเร็จ', 'Unavailable'); return; }
+    giPub('dvol', d);
     const v = d.latest, ch = d.change;
     el('dvolNum').innerHTML = v.toFixed(1) + (isNum(ch) ? '<span class="delta ' + (ch > 0 ? 'down' : ch < 0 ? 'up' : 'flat') + '">' + (ch > 0 ? '+' : '') + ch.toFixed(1) + '</span>' : '');
     el('dvolNum').style.color = v >= 80 ? 'var(--red)' : v >= 60 ? 'var(--amber)' : '';
@@ -1297,6 +1301,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   }
   function renderGexStats(d){
     const g = d.gex, spot = d.spot;
+    if(g && isNum(g.total)) giPub('gex', { total: g.total, zeroGamma: g.zeroGamma, spot });
     el('gexSpot').textContent = fmtPx(spot);
     el('gexSpotSub').textContent = tr('ดัชนี Deribit', 'Deribit index') + ' · ' + new Date(d.at).toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' }) + (d.stale ? tr(' (ค่าเก่า)', ' (stale)') : '');
     el('gexZero').textContent = fmtPx(g.zeroGamma);
@@ -1707,6 +1712,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       if(!isNum(d.net)) throw new Error('no value');
     }catch(e){ d = null; }
     if(!d){ el('etfZone').textContent = tr('ดึงไม่สำเร็จ (ข้อมูลรายวัน ลองใหม่ภายหลัง)', 'Unavailable (daily data, try later)'); return; }
+    giPub('etf', d);
     const z = etfZone(d.net);
     el('etfNum').textContent = fmtFlow(d.net);
     el('etfNum').style.color = z[1];
@@ -1781,6 +1787,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     }
     if(!d){ el('stableZone').textContent = tr('ดึงไม่สำเร็จ (ลองใหม่ภายหลัง)', 'Unavailable (try later)'); return; }
     const v = stableVerdict(d.ch7Pct, d.ch30Pct);
+    giPub('stable', { key: v.key, p7: d.ch7Pct, p30: d.ch30Pct });
     const p7 = d.ch7Pct;
     el('stableNum').innerHTML = fmtStableBn(d.latest) + (isNum(p7) ? '<span class="delta ' + (p7 > 0 ? 'up' : p7 < 0 ? 'down' : 'flat') + '">' + (p7 > 0 ? '+' : '') + p7.toFixed(2) + '% 7D</span>' : '');
     el('stableNum').style.color = v.color;

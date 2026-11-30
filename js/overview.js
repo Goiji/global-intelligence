@@ -2289,6 +2289,8 @@
   })();
   window.__pulseTest = { cuts: { vix: PULSE_GAUGES[0].cuts }, pulseLevel, pulseState, pulseMoves, renderPulse };
 
+  // ส่งค่าให้ตารางน้ำหนักสินทรัพย์ (js/allocation.js)
+  function giPub(k, v){ try{ (window.GI_SIG = window.GI_SIG || {})[k] = v; if(window.giAllocUpdate) window.giAllocUpdate(k); }catch(e){} }
   async function fetchMarkets(){
     try{
       const r = await fetchWithTimeout('/.netlify/functions/markets', 12000, { cache: 'no-cache' });
@@ -2296,6 +2298,7 @@
       if(!j || !j.series) throw new Error(j && j.error || 'HTTP ' + r.status);
       const S = j.series;
       lastMarketSeries = S;
+      giPub('markets', S);
       const nextIn = (isValidNum(j.ttl) && j.ttl > 0) ? Math.min(j.ttl * 1000, MARKETS_POLL_MS) : MARKETS_POLL_MS;
       const bp = (c) => (c == null ? '' : '<span class="delta ' + (c > 0 ? 'up' : c < 0 ? 'down' : 'flat') + '">' + (c > 0 ? '+' : '') + Math.round(c * 100) + ' bp</span>');
       if(S.us10y){ el('mkUs10y').innerHTML = esc(S.us10y.latest.toFixed(2)) + '%' + bp(S.us10y.change); setSpark('spUs10y', S.us10y, { color:'var(--accent)' }); }
@@ -2966,6 +2969,7 @@
       const j = await r.json();
       if(!j || !j.items) throw new Error((j && j.error) || 'HTTP ' + r.status);
       EXTRA = Object.assign({}, j.items, { __errors: j.errors || null });
+      try{ giPub('extra', { ry10: EXTRA.ry10, be10: EXTRA.be10, ism: extraView('ismMfg') }); }catch(e){}
       const nextIn = (isValidNum(j.ttl) && j.ttl > 0) ? Math.min(j.ttl * 1000, EXTRA_POLL_MS) : EXTRA_POLL_MS;
       extraNextAt = Date.now() + Math.max(nextIn, 60 * 1000);
     }catch(e){

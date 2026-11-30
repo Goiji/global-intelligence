@@ -1,0 +1,405 @@
+// ⚖️ ตารางน้ำหนักสินทรัพย์ (Asset tilt) — สรุปจากอินดี้ที่มีอยู่แล้วบนเว็บ ไม่ได้ดึงข้อมูลใหม่เอง
+// สคริปต์อื่นส่งค่าเข้ามาทาง window.GI_SIG แล้วเรียก window.giAllocUpdate(key):
+//   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM)
+//   btc.js      → btcScore, dvol, etf, stable, gex
+// แต่ละอินดี้ "โหวต" +1 (ให้น้ำหนักมาก) / −1 (ให้น้ำหนักน้อย) / 0 (ไม่ชี้ทาง) ให้สินทรัพย์ที่มันเกี่ยวข้อง
+//   คอลัมน์ "ตอนนี้"            = ดูจากระดับของอินดี้วันนี้
+//   คอลัมน์ "กำลังเปลี่ยนไปทาง" = ดูจากทิศทาง ~1 เดือนล่าสุดของอินดี้
+// เกณฑ์ทุกตัวเขียนไว้ใน RULES ด้านล่าง และเกณฑ์ระดับใช้ตัวเลขเดียวกับสีบนการ์ดของอินดี้นั้น ๆ
+(function(){
+  const tr = window.tr || ((th) => th);
+  const isNum = (v) => typeof v === 'number' && isFinite(v);
+  const el = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const sgn = (x, d) => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(x).toFixed(d == null ? 2 : d);
+
+  const ICON = {
+    btc: '<path d="M9 5v14M13 5v2M13 17v2M7 7h7a3 3 0 0 1 0 6H7m0 0h8a3 3 0 0 1 0 6H7"/>',
+    spx: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    tech: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
+    bond: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/>',
+    gold: '<path d="M4 19l3-7h10l3 7z"/><path d="M8.5 12l2-5h3l2 5"/>',
+    usd: '<circle cx="12" cy="12" r="9"/><path d="M15 9.2c-.6-1-1.7-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.5 6 4.3 0 1.3-1.3 2.3-3 2.3-1.4 0-2.6-.6-3.2-1.7M12 6v1.7M12 16.5V18"/>'
+  };
+  const ASSETS = [
+    { k: 'btc',  name: tr('บิตคอยน์', 'Bitcoin'), sub: 'BTC' },
+    { k: 'spx',  name: tr('หุ้นสหรัฐ', 'US stocks'), sub: 'S&P 500' },
+    { k: 'tech', name: tr('หุ้นเทค', 'Tech stocks'), sub: 'Nasdaq 100' },
+    { k: 'bond', name: tr('พันธบัตรระยะยาว', 'Long-term bonds'), sub: tr('บอนด์สหรัฐ 10 ปีขึ้นไป', 'US Treasuries 10Y+') },
+    { k: 'gold', name: tr('ทองคำ', 'Gold'), sub: 'XAU' },
+    { k: 'usd',  name: tr('ดอลลาร์สหรัฐ', 'US dollar'), sub: 'DXY' }
+  ];
+
+  // ---------- เตรียมค่าจากข้อมูลดิบ ----------
+  // ค่าเมื่อ ~30 วันก่อนจุดล่าสุด จาก hist [[date, value], ...] (เก่าไปใหม่)
+  function monthAgo(hist, date){
+    if(!Array.isArray(hist) || !hist.length) return null;
+    const last = date || hist[hist.length - 1][0];
+    const t = Date.parse(String(last).slice(0, 10) + 'T00:00:00Z');
+    if(!isFinite(t)) return null;
+    const cut = new Date(t - 30 * 86400000).toISOString().slice(0, 10);
+    let out = null;
+    for(const p of hist){ if(p && p[0] <= cut && isNum(p[1])) out = p[1]; else if(p && p[0] > cut) break; }
+    return out;
+  }
+  // รวมค่าดิบจาก GI_SIG ให้เป็นรูปเดียวที่ RULES อ่าน (ช่องไหนไม่มีข้อมูล = undefined)
+  function normalize(G){
+    G = G || {};
+    const S = G.markets || {}, X = G.extra || {}, s = {};
+    const lat = (k) => S[k] && isNum(S[k].latest) ? S[k].latest : null;
+    if(X.ry10 && isNum(X.ry10.value)) s.ry = { v: X.ry10.value, ch: isNum(X.ry10.change1m) ? X.ry10.change1m : null };
+    if(X.be10 && isNum(X.be10.value)) s.be = { v: X.be10.value };
+    if(X.ism && isNum(X.ism.value)) s.ism = { v: X.ism.value };
+    if(isNum(lat('us10y')) && isNum(lat('us2y'))){
+      s.curve = { v: Math.round((lat('us10y') - lat('us2y')) * 100) / 100 };
+    }
+    if(isNum(lat('us10y'))){
+      const m = monthAgo(S.us10y.hist, S.us10y.date);
+      s.y10 = { v: lat('us10y'), ch: isNum(m) ? lat('us10y') - m : null };
+    }
+    if(isNum(lat('vix'))){
+      const m = isNum(S.vix.monthAgo) ? S.vix.monthAgo : monthAgo(S.vix.hist, S.vix.date);
+      s.vix = { v: lat('vix'), m: isNum(m) ? m : null };
+    }
+    if(isNum(lat('hyOas'))){
+      const m = monthAgo(S.hyOas.hist, S.hyOas.date);
+      s.hy = { v: lat('hyOas'), ch: isNum(m) ? lat('hyOas') - m : null };
+    }
+    if(S.spxew && isNum(S.spxew.rel1m)) s.breadth = { v: S.spxew.rel1m };
+    const cape = lat('cape'), buf = lat('buffett');
+    if(isNum(cape) || isNum(buf)) s.val = { cape, buf };
+    if(isNum(lat('sofrSpread'))) s.sofr = { v: lat('sofrSpread') };
+    if(isNum(lat('move'))) s.move = { v: lat('move') };
+    if(isNum(lat('dollar'))){
+      const m = monthAgo(S.dollar.hist, S.dollar.date);
+      if(isNum(m) && m) s.dollar = { v: lat('dollar'), pct: (lat('dollar') / m - 1) * 100 };
+    }
+    const uj = S.usjp10y;
+    if(uj && isNum(uj.latest)){
+      const ch = isNum(uj.chg1m) ? uj.chg1m : (window.usJpChg1m ? window.usJpChg1m(uj) : monthAgo(uj.hist, uj.date) != null ? uj.latest - monthAgo(uj.hist, uj.date) : null);
+      if(isNum(ch)) s.usjp = { v: uj.latest, ch };
+    }
+    if(G.btcScore && isNum(G.btcScore.v)) s.score = G.btcScore;
+    if(G.dvol && isNum(G.dvol.latest)){
+      const m = monthAgo(G.dvol.hist, G.dvol.date);
+      s.dvol = { v: G.dvol.latest, ch: isNum(m) ? G.dvol.latest - m : null };
+    }
+    if(G.etf && isNum(G.etf.sum5)) s.etf = { v: G.etf.sum5 };
+    if(G.stable && G.stable.key && G.stable.key !== 'none') s.stable = G.stable;
+    if(G.gex && isNum(G.gex.total)) s.gex = G.gex;
+    return s;
+  }
+
+  // ---------- เกณฑ์ ----------
+  // แต่ละกฎ: watch = สินทรัพย์ที่กฎนี้ดูในแต่ละคอลัมน์ · read(x) คืน { txt, now:{asset:±1}, nowWhy, next:{...}, nextWhy }
+  // ช่องที่ watch แต่ไม่มีโหวต = อินดี้ตัวนี้ "ไม่ชี้ทาง" ในตอนนี้ (นับเป็นตัวหารด้วย)
+  const ALL = (d, list) => list.reduce((o, k) => (o[k] = d, o), {});
+  const RULES = [
+    { key: 'ry', go: 'ry10', name: tr('Real yield 10 ปี', '10Y real yield'),
+      watch: { now: ['btc', 'tech', 'gold', 'bond', 'usd'], next: ['btc', 'tech', 'gold', 'bond'] },
+      read(x){
+        const o = { txt: x.v.toFixed(2) + '%' + (isNum(x.ch) ? tr(' · 1 เดือน ', ' · 1 month ') + sgn(x.ch) : '') };
+        if(x.v >= 2){ o.now = { btc: -1, tech: -1, gold: -1, bond: 1, usd: 1 }; o.nowWhy = tr('สูง 2% ขึ้นไป: บอนด์ให้ผลตอบแทนจริงดี กดดันทอง BTC หุ้นเทค', '2% or more: bonds pay a solid real return, a headwind for gold, BTC and tech'); }
+        else if(x.v < 1){ o.now = { btc: 1, tech: 1, gold: 1, bond: -1, usd: -1 }; o.nowWhy = tr('ต่ำกว่า 1%: เงินปลอดภัยแทบไม่ได้อะไร หนุนทอง BTC หุ้นเทค', 'below 1%: safe money earns little, supportive for gold, BTC and tech'); }
+        else o.nowWhy = tr('1–2% ช่วงปกติ', '1–2%, the normal range');
+        if(isNum(x.ch) && x.ch >= 0.25){ o.next = ALL(-1, ['btc', 'tech', 'gold', 'bond']); o.nextWhy = tr('ขึ้นเร็ว +0.25 ขึ้นไปใน 1 เดือน: กดดันทั้งบอนด์ ทอง BTC หุ้นเทค', 'up 0.25 or more in a month: pressure on bonds, gold, BTC and tech'); }
+        else if(isNum(x.ch) && x.ch <= -0.25){ o.next = ALL(1, ['btc', 'tech', 'gold', 'bond']); o.nextWhy = tr('ลงเร็ว −0.25 ขึ้นไปใน 1 เดือน: หนุนบอนด์ ทอง BTC หุ้นเทค', 'down 0.25 or more in a month: supports bonds, gold, BTC and tech'); }
+        else o.nextWhy = isNum(x.ch) ? tr('ขยับไม่ถึง 0.25 ใน 1 เดือน', 'moved less than 0.25 in a month') : tr('ยังไม่มีค่าย้อนหลัง 1 เดือน', 'no 1-month history yet');
+        return o;
+      } },
+    { key: 'y10', go: 'mkUs10y', name: tr('ยีลด์บอนด์ 10 ปี', '10Y Treasury yield'),
+      watch: { now: [], next: ['bond'] },
+      read(x){
+        const o = { txt: x.v.toFixed(2) + '%' + (isNum(x.ch) ? tr(' · 1 เดือน ', ' · 1 month ') + sgn(x.ch) : '') };
+        if(isNum(x.ch) && x.ch >= 0.25){ o.next = { bond: -1 }; o.nextWhy = tr('ยีลด์ขึ้น 0.25 ขึ้นไปใน 1 เดือน = ราคาบอนด์ลง', 'yield up 0.25 or more in a month = bond prices falling'); }
+        else if(isNum(x.ch) && x.ch <= -0.25){ o.next = { bond: 1 }; o.nextWhy = tr('ยีลด์ลง 0.25 ขึ้นไปใน 1 เดือน = ราคาบอนด์ขึ้น', 'yield down 0.25 or more in a month = bond prices rising'); }
+        else o.nextWhy = tr('ขยับไม่ถึง 0.25 ใน 1 เดือน', 'moved less than 0.25 in a month');
+        return o;
+      } },
+    { key: 'curve', go: 'mkUs2y', name: tr('Yield curve 10Y−2Y', 'Yield curve 10Y−2Y'),
+      watch: { now: ['spx', 'bond'], next: [] },
+      read(x){
+        const o = { txt: sgn(x.v) + tr(' จุด', ' pts') };
+        if(x.v < 0){ o.now = { spx: -1, bond: 1 }; o.nowWhy = tr('กลับหัว (ติดลบ): เคยนำหน้า recession เกือบทุกครั้ง', 'inverted (below 0): has come before almost every recession'); }
+        else o.nowWhy = tr('ไม่กลับหัว', 'not inverted');
+        return o;
+      } },
+    { key: 'ism', go: 'ismMfg', name: tr('ISM ภาคการผลิต', 'ISM manufacturing'),
+      watch: { now: ['spx', 'bond'], next: [] },
+      read(x){
+        const o = { txt: x.v.toFixed(1) };
+        if(x.v >= 52){ o.now = { spx: 1, bond: -1 }; o.nowWhy = tr('52 ขึ้นไป: เศรษฐกิจขยายตัวดี', '52 or more: solid expansion'); }
+        else if(x.v < 50){ o.now = { spx: -1, bond: 1 }; o.nowWhy = tr('ต่ำกว่า 50: หดตัว เศรษฐกิจชะลอ', 'below 50: contraction, a slowdown'); }
+        else o.nowWhy = tr('50–52: ขยายตัวเล็กน้อย', '50–52: barely expanding');
+        return o;
+      } },
+    { key: 'be', go: 'be10', name: tr('เงินเฟ้อคาดการณ์ 10 ปี', '10Y breakeven inflation'),
+      watch: { now: ['gold', 'bond'], next: [] },
+      read(x){
+        const o = { txt: x.v.toFixed(2) + '%' };
+        if(x.v >= 2.5){ o.now = { gold: 1, bond: -1 }; o.nowWhy = tr('2.5% ขึ้นไป: ตลาดกลัวเงินเฟ้อ ทองได้เปรียบ บอนด์เสียเปรียบ', '2.5% or more: inflation worries favour gold over bonds'); }
+        else if(x.v < 1.8){ o.now = { gold: -1, bond: 1 }; o.nowWhy = tr('ต่ำกว่า 1.8%: ตลาดกังวลเศรษฐกิจชะลอ บอนด์ได้เปรียบ', 'below 1.8%: slowdown worries favour bonds'); }
+        else o.nowWhy = tr('1.8–2.5%: ใกล้เป้า 2%', '1.8–2.5%: near the 2% goal');
+        return o;
+      } },
+    { key: 'vix', go: 'mkVix', name: 'VIX',
+      watch: { now: ['spx', 'tech', 'gold', 'usd'], next: ['spx', 'tech', 'btc'] },
+      read(x){
+        const o = { txt: x.v.toFixed(1) + (isNum(x.m) ? tr(' · เดือนก่อน ', ' · a month ago ') + x.m.toFixed(1) : '') };
+        if(x.v < 20){ o.now = { spx: 1, tech: 1 }; o.nowWhy = tr('ต่ำกว่า 20: ตลาดนิ่ง', 'below 20: calm market'); }
+        else if(x.v >= 30){ o.now = { spx: -1, tech: -1, gold: 1, usd: 1 }; o.nowWhy = tr('30 ขึ้นไป: กลัวหนัก เงินหนีไปทองและดอลลาร์', '30 or more: heavy fear, money hides in gold and dollars'); }
+        else o.nowWhy = tr('20–30: เริ่มกังวล', '20–30: nervous');
+        if(isNum(x.m) && x.v >= 25 && x.v < x.m){ o.next = { spx: 1, tech: 1, btc: 1 }; o.nextWhy = tr('ยังสูงแต่ลงจากเดือนก่อน: ความกลัวเริ่มคลาย', 'still high but below last month: fear is easing'); }
+        else if(isNum(x.m) && x.v >= 20 && x.v >= x.m * 1.25){ o.next = { spx: -1, tech: -1, btc: -1 }; o.nextWhy = tr('พุ่ง 25% ขึ้นไปจากเดือนก่อน: ความกลัวกำลังเพิ่ม', 'up 25% or more on last month: fear is building'); }
+        else o.nextWhy = isNum(x.m) ? tr('ไม่ได้พุ่งหรือคลายจากจุดสูงชัดเจน', 'no clear spike or easing from a high') : tr('ยังไม่มีค่าย้อนหลัง 1 เดือน', 'no 1-month history yet');
+        return o;
+      } },
+    { key: 'hy', go: 'mkHy', name: tr('ส่วนต่างหุ้นกู้ HY', 'HY credit spread'),
+      watch: { now: ['spx', 'tech', 'btc'], next: ['spx', 'tech', 'btc', 'bond'] },
+      read(x){
+        const o = { txt: x.v.toFixed(2) + '%' + (isNum(x.ch) ? tr(' · 1 เดือน ', ' · 1 month ') + sgn(Math.round(x.ch * 100), 0) + ' bp' : '') };
+        if(x.v >= 5){ o.now = { spx: -1, tech: -1, btc: -1 }; o.nowWhy = tr('5% ขึ้นไป: สินเชื่อตึง', '5% or more: credit is tight'); }
+        else if(x.v < 3.5){ o.now = { spx: 1, tech: 1, btc: 1 }; o.nowWhy = tr('ต่ำกว่า 3.5%: สินเชื่อคล่อง', 'below 3.5%: credit flows easily'); }
+        else o.nowWhy = tr('3.5–5%: ปกติ', '3.5–5%: normal');
+        if(isNum(x.ch) && x.ch >= 0.5){ o.next = { spx: -1, tech: -1, btc: -1, bond: 1 }; o.nextWhy = tr('ถ่างขึ้น 50 bp ขึ้นไปใน 1 เดือน: เงินเริ่มหนีความเสี่ยงไปหาบอนด์รัฐ', 'widened 50 bp or more in a month: money is moving from risk to Treasuries'); }
+        else if(isNum(x.ch) && x.ch <= -0.5){ o.next = { spx: 1, tech: 1, btc: 1, bond: -1 }; o.nextWhy = tr('แคบลง 50 bp ขึ้นไปใน 1 เดือน: ตลาดกล้าเสี่ยงขึ้น', 'narrowed 50 bp or more in a month: risk appetite returning'); }
+        else o.nextWhy = tr('ขยับไม่ถึง 50 bp ใน 1 เดือน', 'moved less than 50 bp in a month');
+        return o;
+      } },
+    { key: 'val', go: 'mkCape', name: tr('มูลค่าหุ้น (CAPE · Buffett)', 'Stock valuation (CAPE · Buffett)'),
+      watch: { now: ['spx', 'tech'], next: [] },
+      read(x){
+        const bad = (x.cape >= 30 ? 1 : 0) + (x.buf >= 150 ? 1 : 0), good = (isNum(x.cape) && x.cape < 20 ? 1 : 0) + (isNum(x.buf) && x.buf < 100 ? 1 : 0);
+        const o = { txt: [isNum(x.cape) ? 'CAPE ' + x.cape.toFixed(1) : '', isNum(x.buf) ? 'Buffett ' + Math.round(x.buf) + '%' : ''].filter(Boolean).join(' · ') };
+        if(bad > good){ o.now = { spx: -1, tech: -1 }; o.nowWhy = tr('แพงมาก (CAPE 30 ขึ้นไป หรือ Buffett 150% ขึ้นไป)', 'very expensive (CAPE 30+ or Buffett 150%+)'); }
+        else if(good > bad){ o.now = { spx: 1, tech: 1 }; o.nowWhy = tr('ใกล้ค่าเฉลี่ยหรือถูก (CAPE ต่ำกว่า 20 หรือ Buffett ต่ำกว่า 100%)', 'near average or cheap (CAPE under 20 or Buffett under 100%)'); }
+        else o.nowWhy = tr('แพงกว่าค่าเฉลี่ย แต่ไม่ถึงโซนแพงมาก', 'above average, short of very expensive');
+        return o;
+      } },
+    { key: 'breadth', go: 'mkSpxew', name: tr('ความกว้างตลาด (SPXEW)', 'Market breadth (SPXEW)'),
+      watch: { now: [], next: ['spx'] },
+      read(x){
+        const o = { txt: sgn(x.v) + tr('% เทียบ S&P ใน 1 เดือน', '% vs S&P in 1 month') };
+        if(x.v >= 0.5){ o.next = { spx: 1 }; o.nextWhy = tr('หุ้นส่วนใหญ่วิ่งดีกว่าดัชนี: ขาขึ้นแข็งแรง', 'the average stock is beating the index: a healthy rally'); }
+        else if(x.v <= -1.5){ o.next = { spx: -1 }; o.nextWhy = tr('หุ้นส่วนใหญ่แพ้ดัชนี: ตลาดแคบ เปราะ', 'the average stock lags the index: a narrow, fragile market'); }
+        else o.nextWhy = tr('ใกล้เคียงกัน', 'roughly even');
+        return o;
+      } },
+    { key: 'sofr', go: 'mkSofr', name: 'SOFR − IORB',
+      watch: { now: ['btc', 'tech', 'spx', 'usd'], next: [] },
+      read(x){
+        const o = { txt: sgn(Math.round(x.v), 0) + ' bp' };
+        if(x.v > 5){ o.now = { btc: -1, tech: -1, spx: -1, usd: 1 }; o.nowWhy = tr('เกิน +5 bp: เงินสดในระบบตึง คนต้องการดอลลาร์', 'above +5 bp: cash is tight and dollars are in demand'); }
+        else if(x.v < 0){ o.now = { btc: 1, tech: 1 }; o.nowWhy = tr('ติดลบ: เงินสดล้นระบบ', 'negative: plenty of cash in the system'); }
+        else o.nowWhy = tr('0 ถึง +5 bp: เริ่มตึงเล็กน้อย', '0 to +5 bp: slightly tight');
+        return o;
+      } },
+    { key: 'move', go: 'mkMove', name: tr('MOVE (ความผันผวนบอนด์)', 'MOVE (bond volatility)'),
+      watch: { now: ['bond'], next: [] },
+      read(x){
+        const o = { txt: x.v.toFixed(0) };
+        if(x.v >= 110){ o.now = { bond: -1 }; o.nowWhy = tr('110 ขึ้นไป: ตลาดบอนด์แกว่งแรง', '110 or more: the bond market is swinging hard'); }
+        else if(x.v < 80){ o.now = { bond: 1 }; o.nowWhy = tr('ต่ำกว่า 80: ตลาดบอนด์สงบ', 'below 80: a calm bond market'); }
+        else o.nowWhy = tr('80–110: ปกติ', '80–110: normal');
+        return o;
+      } },
+    { key: 'dollar', go: 'mkDollar', name: tr('ดัชนีดอลลาร์', 'Dollar index'),
+      watch: { now: [], next: ['usd', 'gold', 'btc'] },
+      read(x){
+        const o = { txt: x.v.toFixed(2) + tr(' · 1 เดือน ', ' · 1 month ') + sgn(x.pct, 1) + '%' };
+        if(x.pct >= 1.5){ o.next = { usd: 1, gold: -1, btc: -1 }; o.nextWhy = tr('แข็งขึ้น 1.5% ขึ้นไปใน 1 เดือน: กดดันทองและ BTC', 'up 1.5% or more in a month: pressure on gold and BTC'); }
+        else if(x.pct <= -1.5){ o.next = { usd: -1, gold: 1, btc: 1 }; o.nextWhy = tr('อ่อนลง 1.5% ขึ้นไปใน 1 เดือน: หนุนทองและ BTC', 'down 1.5% or more in a month: supports gold and BTC'); }
+        else o.nextWhy = tr('ขยับไม่ถึง 1.5% ใน 1 เดือน', 'moved less than 1.5% in a month');
+        return o;
+      } },
+    { key: 'usjp', go: 'mkUsJp10y', name: tr('ส่วนต่างยีลด์ US−ญี่ปุ่น 10 ปี', 'US−Japan 10Y spread'),
+      watch: { now: [], next: ['usd', 'tech', 'btc'] },
+      read(x){
+        const o = { txt: x.v.toFixed(2) + '%' + tr(' · 1 เดือน ', ' · 1 month ') + sgn(x.ch) };
+        if(x.ch <= -0.25){ o.next = { usd: -1, tech: -1, btc: -1 }; o.nextWhy = tr('แคบลงเร็ว: เสี่ยง carry trade เยนถูกปิด ขายสินทรัพย์เสี่ยง', 'narrowing fast: yen carry-trade unwind risk, selling of risk assets'); }
+        else if(x.ch >= 0.25){ o.next = { usd: 1 }; o.nextWhy = tr('กว้างขึ้น: ดอลลาร์ได้เปรียบเยน', 'widening: the dollar gains on the yen'); }
+        else o.nextWhy = tr('ทรงตัว', 'steady');
+        return o;
+      } },
+    { key: 'score', go: 'scoreNumber', name: tr('คะแนนความน่าซื้อ BTC', 'BTC Buy Score'),
+      watch: { now: ['btc'], next: [] },
+      read(x){
+        const o = { txt: x.v.toFixed(1) + ' / 10' };
+        if(x.v >= 6.5){ o.now = { btc: 1 }; o.nowWhy = tr('6.5 ขึ้นไป: ถูกเมื่อเทียบกับประวัติ', '6.5 or more: cheap against history'); }
+        else if(x.v < 4){ o.now = { btc: -1 }; o.nowWhy = tr('ต่ำกว่า 4: แพงเมื่อเทียบกับประวัติ', 'below 4: expensive against history'); }
+        else o.nowWhy = tr('4–6.5: กลาง ๆ', '4–6.5: around fair value');
+        return o;
+      } },
+    { key: 'dvol', go: 'dvolNum', name: tr('DVOL (VIX ของ BTC)', 'DVOL (BTC volatility)'),
+      watch: { now: ['btc'], next: ['btc'] },
+      read(x){
+        const o = { txt: x.v.toFixed(1) + (isNum(x.ch) ? tr(' · 1 เดือน ', ' · 1 month ') + sgn(x.ch, 1) : '') };
+        if(x.v >= 80){ o.now = { btc: -1 }; o.nowWhy = tr('80 ขึ้นไป: ตื่นตระหนก', '80 or more: panic'); }
+        else o.nowWhy = tr('ต่ำกว่า 80: ไม่ตื่นตระหนก', 'below 80: no panic');
+        if(isNum(x.ch) && x.ch <= -10){ o.next = { btc: 1 }; o.nextWhy = tr('ลง 10 จุดขึ้นไปใน 1 เดือน: ความกลัวคลาย', 'down 10 pts or more in a month: fear easing'); }
+        else if(isNum(x.ch) && x.ch >= 10){ o.next = { btc: -1 }; o.nextWhy = tr('ขึ้น 10 จุดขึ้นไปใน 1 เดือน: ความกลัวเพิ่ม', 'up 10 pts or more in a month: fear building'); }
+        else o.nextWhy = isNum(x.ch) ? tr('ขยับไม่ถึง 10 จุดใน 1 เดือน', 'moved less than 10 pts in a month') : tr('ยังไม่มีค่าย้อนหลัง 1 เดือน', 'no 1-month history yet');
+        return o;
+      } },
+    { key: 'etf', go: 'etfNum', name: tr('เงินเข้า BTC ETF (5 วัน)', 'BTC ETF flow (5 days)'),
+      watch: { now: ['btc'], next: [] },
+      read(x){
+        const o = { txt: (x.v > 0 ? '+' : x.v < 0 ? '−' : '') + '$' + Math.round(Math.abs(x.v)).toLocaleString('en-US') + 'M' };
+        if(x.v >= 500){ o.now = { btc: 1 }; o.nowWhy = tr('ไหลเข้า $500M ขึ้นไป', 'inflow of $500M or more'); }
+        else if(x.v <= -500){ o.now = { btc: -1 }; o.nowWhy = tr('ไหลออก $500M ขึ้นไป', 'outflow of $500M or more'); }
+        else o.nowWhy = tr('เข้าออกไม่ถึง $500M', 'less than $500M either way');
+        return o;
+      } },
+    { key: 'gex', go: 'gexTotal', name: tr('Gamma ของ dealer (GEX)', 'Dealer gamma (GEX)'),
+      watch: { now: ['btc'], next: [] },
+      read(x){
+        const o = { txt: x.total >= 0 ? tr('บวก', 'positive') : tr('ลบ', 'negative') };
+        if(x.total < 0){ o.now = { btc: -1 }; o.nowWhy = tr('ลบ: dealer เร่งการแกว่ง ราคาวิ่งแรงได้ง่าย', 'negative: dealers amplify moves, price can swing hard'); }
+        else o.nowWhy = tr('บวก: dealer ช่วยหน่วงการแกว่ง', 'positive: dealers damp moves');
+        return o;
+      } },
+    { key: 'stable', go: 'stableNum', name: tr('มูลค่า stablecoin', 'Stablecoin supply'),
+      watch: { now: [], next: ['btc'] },
+      read(x){
+        const o = { txt: isNum(x.p30) ? tr('30 วัน ', '30 days ') + sgn(x.p30, 1) + '%' : isNum(x.p7) ? tr('7 วัน ', '7 days ') + sgn(x.p7, 1) + '%' : '' };
+        if(x.key === 'in'){ o.next = { btc: 1 }; o.nextWhy = tr('โตขึ้น: เงินใหม่เข้าโลกคริปโต', 'growing: new money entering crypto'); }
+        else if(x.key === 'out'){ o.next = { btc: -1 }; o.nextWhy = tr('หดตัว: เงินสดไหลออกจากคริปโต', 'shrinking: cash leaving crypto'); }
+        else o.nextWhy = tr('ทรงตัว', 'flat');
+        return o;
+      } }
+  ];
+
+  // สีของช่อง: net = จำนวน +1 ลบ −1 · n = อินดี้ที่มีข้อมูลและดูช่องนี้
+  //  เขียวเข้ม/แดงเข้ม = ห่างกัน 2 เสียงขึ้นไป และอย่างน้อย 30% ของ n · เขียวอ่อน/แดงอ่อน = ห่างกัน 1 เสียง
+  //  วงกลมกลวง = เสียงเท่ากันหรือไม่มีใครชี้ทาง · ขีด = ยังไม่มีอินดี้ที่มีข้อมูลเลย
+  function tilt(up, down, n){
+    if(!n) return 'na';
+    const net = up - down;
+    if(Math.abs(net) >= 2 && Math.abs(net) / n >= 0.3) return net > 0 ? 'ow2' : 'uw2';
+    if(net >= 1) return 'ow1';
+    if(net <= -1) return 'uw1';
+    return up || down ? 'mix' : 'flat';
+  }
+  function compute(G){
+    const s = normalize(G);
+    const cells = {};
+    ASSETS.forEach((a) => { cells[a.k] = { now: [], next: [] }; });
+    let used = 0;
+    RULES.forEach((r) => {
+      if(!s[r.key]) return;
+      let o;
+      try{ o = r.read(s[r.key]); }catch(e){ return; }
+      if(!o) return;
+      used++;
+      ['now', 'next'].forEach((col) => {
+        r.watch[col].forEach((k) => {
+          const d = (o[col] && o[col][k]) || 0;
+          cells[k][col].push({ key: r.key, go: r.go, name: r.name, txt: o.txt, d, why: o[col + 'Why'] || '' });
+        });
+      });
+    });
+    const rows = ASSETS.map((a) => {
+      const out = { asset: a };
+      ['now', 'next'].forEach((col) => {
+        const list = cells[a.k][col];
+        const up = list.filter((v) => v.d > 0).length, down = list.filter((v) => v.d < 0).length;
+        out[col] = { list, up, down, n: list.length, tilt: tilt(up, down, list.length) };
+      });
+      return out;
+    });
+    return { rows, used, total: RULES.length };
+  }
+
+  // ---------- วาด ----------
+  const TILT_LABEL = {
+    ow2: tr('ให้น้ำหนักมาก', 'Overweight'), ow1: tr('เอียงไปทางเพิ่ม', 'Lean overweight'),
+    uw2: tr('ให้น้ำหนักน้อย', 'Underweight'), uw1: tr('เอียงไปทางลด', 'Lean underweight'),
+    mix: tr('สัญญาณขัดกัน', 'Mixed signals'), flat: tr('ยังไม่ชี้ทาง', 'No clear signal'), na: tr('ยังไม่มีข้อมูล', 'No data yet')
+  };
+  const pos = (t) => t === 'ow1' || t === 'ow2', neg = (t) => t === 'uw1' || t === 'uw2';
+  function dotHtml(c){
+    const t = c.tilt;
+    const tally = t === 'na' ? '' : '<small class="al-tally">' + (c.up ? '<b class="g">▲' + c.up + '</b>' : '') + (c.down ? '<b class="r">▼' + c.down + '</b>' : '') + (!c.up && !c.down ? '<b>0</b>' : '') + '<span>/' + c.n + '</span></small>';
+    return '<span class="al-dot ' + t + '" title="' + esc(TILT_LABEL[t]) + '">' + (t === 'na' ? '–' : '') + '</span>' + tally;
+  }
+  function driverHtml(v){
+    const cls = v.d > 0 ? 'g' : v.d < 0 ? 'r' : 'z';
+    return '<li class="' + cls + '"><span class="al-mk">' + (v.d > 0 ? '▲' : v.d < 0 ? '▼' : '•') + '</span><span class="al-dv">'
+      + '<button type="button" class="al-go" data-go="' + esc(v.go) + '">' + esc(v.name) + '</button> <em>' + esc(v.txt) + '</em>'
+      + (v.why ? '<span class="al-why">' + esc(v.why) + '</span>' : '') + '</span></li>';
+  }
+  function colHtml(title, c){
+    const order = (v) => (v.d ? 0 : 1);
+    const list = c.list.slice().sort((a, b) => order(a) - order(b));
+    return '<div class="al-dcol"><div class="al-dh"><span class="al-dot sm ' + c.tilt + '"></span>' + esc(title) + ' · <b>' + esc(TILT_LABEL[c.tilt]) + '</b></div>'
+      + (list.length ? '<ul>' + list.map(driverHtml).join('') + '</ul>' : '<div class="muted al-none">' + esc(tr('ไม่มีอินดี้ที่ดูช่องนี้ หรือยังโหลดไม่เสร็จ', 'No indicator covers this cell, or it is still loading')) + '</div>') + '</div>';
+  }
+  function summaryHtml(res){
+    const nm = (r) => r.asset.name;
+    const up = res.rows.filter((r) => pos(r.now.tilt)).map(nm), dn = res.rows.filter((r) => neg(r.now.tilt)).map(nm);
+    const flips = res.rows.filter((r) => (pos(r.now.tilt) && neg(r.next.tilt)) || (neg(r.now.tilt) && pos(r.next.tilt))
+      || (!pos(r.now.tilt) && !neg(r.now.tilt) && (pos(r.next.tilt) || neg(r.next.tilt))));
+    const bits = [];
+    if(up.length) bits.push('<span class="al-sum g">' + esc(tr('เอียงเข้า', 'Lean in')) + '</span> ' + esc(up.join(', ')));
+    if(dn.length) bits.push('<span class="al-sum r">' + esc(tr('เอียงออก', 'Lean out')) + '</span> ' + esc(dn.join(', ')));
+    if(flips.length) bits.push('<span class="al-sum c">' + esc(tr('กำลังเปลี่ยน', 'Shifting')) + '</span> ' + flips.map((r) => esc(nm(r)) + ' → ' + (pos(r.next.tilt) ? '<b class="g">' + esc(tr('เพิ่ม', 'up')) + '</b>' : '<b class="r">' + esc(tr('ลด', 'down')) + '</b>')).join(', '));
+    if(!bits.length) bits.push(esc(tr('ยังไม่มีสินทรัพย์ไหนที่อินดี้ส่วนใหญ่ชี้ไปทางเดียวกัน', 'No asset has most indicators pointing the same way yet')));
+    return bits.join('<span class="al-sep">·</span>');
+  }
+  let open = null, last = null;
+  function render(){
+    const box = el('allocTable'); if(!box) return;
+    const res = compute(window.GI_SIG);
+    last = res;
+    const head = '<div class="al-row al-head"><span></span>'
+      + '<span class="al-col now"><b>' + esc(tr('ตอนนี้', 'Now')) + '</b><small>' + esc(tr('จากระดับวันนี้', "today's levels")) + '</small></span>'
+      + '<span class="al-col next"><b>' + esc(tr('กำลังเปลี่ยนไปทาง', 'Shifting toward')) + '</b><small>' + esc(tr('จากทิศทาง 1 เดือน', '1-month direction')) + '</small></span></div>';
+    const rows = res.rows.map((r) => {
+      const k = r.asset.k, isOpen = open === k;
+      return '<div class="al-item' + (isOpen ? ' open' : '') + '" data-k="' + k + '">'
+        + '<button type="button" class="al-row" aria-expanded="' + isOpen + '" aria-controls="alD_' + k + '">'
+        + '<span class="al-name"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg><span><b>' + esc(r.asset.name) + '</b><small>' + esc(r.asset.sub) + '</small></span><i class="al-chev" aria-hidden="true"></i></span>'
+        + '<span class="al-cell now">' + dotHtml(r.now) + '</span><span class="al-cell next">' + dotHtml(r.next) + '</span></button>'
+        + '<div class="al-detail" id="alD_' + k + '"' + (isOpen ? '' : ' hidden') + '>' + colHtml(tr('ตอนนี้', 'Now'), r.now) + colHtml(tr('กำลังเปลี่ยนไปทาง', 'Shifting toward'), r.next) + '</div></div>';
+    }).join('');
+    box.innerHTML = head + rows;
+    const sum = el('allocSummary'); if(sum) sum.innerHTML = res.used ? summaryHtml(res) : esc(tr('กำลังรออินดี้โหลด…', 'Waiting for the indicators to load…'));
+    const cov = el('allocCoverage');
+    if(cov) cov.textContent = tr('อ่านจากอินดี้ ' + res.used + ' จาก ' + res.total + ' ตัว', 'Reading ' + res.used + ' of ' + res.total + ' indicators')
+      + (res.used < res.total ? tr(' · ที่เหลือยังโหลดไม่เสร็จหรือดึงไม่ได้', ' · the rest are still loading or unavailable') : '')
+      + tr(' · คำนวณ ', ' · computed ') + new Date().toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' });
+  }
+  let timer = null;
+  function update(){ if(timer) return; timer = setTimeout(function(){ timer = null; try{ render(); }catch(e){ console.warn('[alloc]', e); } }, 80); }
+  window.giAllocUpdate = update;
+
+  // แตะแถว = เปิด/ปิดรายละเอียด · แตะชื่ออินดี้ = ไปที่การ์ดของมัน (สลับแท็บให้ถ้าอยู่แท็บอื่น)
+  (function(){
+    const box = el('allocTable'); if(!box || !box.addEventListener) return;
+    box.addEventListener('click', function(e){
+      const t = e.target;
+      const go = t && t.closest ? t.closest('.al-go') : null;
+      if(go){
+        const n = el(go.dataset.go); if(!n) return;
+        const page = n.closest ? n.closest('.tabpage') : null;
+        if(page && !page.classList.contains('active')){
+          const b = document.querySelector('.tabbtn[data-tab="' + page.id + '"]'); if(b) b.click();
+        }
+        setTimeout(function(){
+          const card = (n.closest && (n.closest('.metric') || n.closest('.sl-tile') || n.closest('.panel') || n.closest('.card'))) || n;
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          card.classList.add('flash'); setTimeout(function(){ card.classList.remove('flash'); }, 1600);
+        }, 60);
+        return;
+      }
+      const row = t && t.closest ? t.closest('.al-row') : null;
+      if(!row || row.classList.contains('al-head')) return;
+      const k = row.parentNode && row.parentNode.dataset ? row.parentNode.dataset.k : null; if(!k) return;
+      open = open === k ? null : k;
+      render();
+    });
+  })();
+
+  window.__allocTest = { normalize, compute, tilt, RULES, ASSETS, monthAgo };
+  update();
+})();

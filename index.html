@@ -647,6 +647,87 @@ body{margin:0}
     .pulse-state{font-size:28px}
     .pulse-gauges{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
+  /* ⚖️ ตารางน้ำหนักสินทรัพย์ (js/allocation.js) */
+  .al-top{display:flex;align-items:flex-start;gap:6px}
+  .al-top h2{margin-bottom:12px}
+  .al-top .tip{margin-top:3px}
+  .al-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin:-2px 0 14px}
+  .al-legend>span{display:inline-flex;align-items:center;gap:6px}
+  .al-summary{font-size:14px;line-height:1.7;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.02);border:1px solid var(--line-soft);margin-bottom:16px}
+  .al-summary .al-sum{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 9px;border-radius:999px;margin-right:4px;vertical-align:1px}
+  .al-summary .al-sum.g{color:var(--good);background:rgba(90,196,146,.12)}
+  .al-summary .al-sum.r{color:var(--bad);background:rgba(228,106,114,.12)}
+  .al-summary .al-sum.c{color:var(--accent-hi);background:rgba(212,178,106,.12)}
+  .al-summary b.g,.al-tally b.g{color:var(--good)}.al-summary b.r,.al-tally b.r{color:var(--bad)}
+  .al-sep{color:var(--line);margin:0 10px}
+  .al-table{--alc:170px;display:flex;flex-direction:column;gap:8px}
+  .al-row{display:grid;grid-template-columns:1fr var(--alc) var(--alc);align-items:center;width:100%;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
+  .al-head{padding:0 0 2px}
+  .al-col{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 6px;border-radius:12px 12px 0 0}
+  .al-col b{font-size:15px;font-weight:700;color:#f3eee3}
+  .al-col small{font-size:11px;color:var(--muted);margin-top:2px}
+  .al-col.now{background:linear-gradient(180deg,rgba(212,178,106,.22),rgba(212,178,106,.10));border:1px solid var(--gold-line);border-bottom:0}
+  .al-col.now b{color:var(--accent-hi)}
+  .al-item{border:1px solid var(--line-soft);border-radius:14px;background:rgba(255,255,255,.018);transition:border-color .2s,background .2s;overflow:hidden}
+  .al-item:hover,.al-item.open{border-color:var(--gold-line);background:rgba(212,178,106,.03)}
+  .al-item>.al-row{cursor:pointer;min-height:68px}
+  .al-item>.al-row:focus-visible{outline:2px solid var(--gold-line);outline-offset:-2px;border-radius:14px}
+  .al-name{display:flex;align-items:center;gap:14px;padding:12px 16px;min-width:0}
+  .al-name svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .al-name>span{display:flex;flex-direction:column;min-width:0}
+  .al-name b{font-size:16px;font-weight:700;color:#f6f1e6}
+  .al-name small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .al-chev{margin-left:auto;width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s;flex:none;opacity:.7}
+  .al-item.open .al-chev{transform:rotate(-135deg)}
+  .al-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;align-self:stretch;padding:8px 0}
+  .al-cell.now{background:rgba(212,178,106,.06);border-left:1px solid var(--gold-line);border-right:1px solid var(--gold-line)}
+  .al-dot{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;flex:none;color:var(--muted);font-style:normal;font-weight:700}
+  .al-dot.ow2{background:radial-gradient(circle at 35% 30%,#8fe3b9,#3fae79 55%,#2a7c56);box-shadow:0 3px 10px rgba(90,196,146,.35),inset 0 -2px 0 rgba(0,0,0,.2)}
+  .al-dot.uw2{background:radial-gradient(circle at 35% 30%,#f5a3a9,#d9545e 55%,#a23a43);box-shadow:0 3px 10px rgba(228,106,114,.35),inset 0 -2px 0 rgba(0,0,0,.2)}
+  .al-dot.ow1{background:rgba(90,196,146,.5);box-shadow:inset 0 0 0 2px rgba(90,196,146,.95)}
+  .al-dot.uw1{background:rgba(228,106,114,.5);box-shadow:inset 0 0 0 2px rgba(228,106,114,.95)}
+  .al-dot.mix,.al-dot.flat{box-shadow:inset 0 0 0 2px rgba(141,149,166,.55)}
+  .al-dot.na{width:auto;height:auto;font-size:18px;opacity:.6}
+  .al-dot.sm{width:13px;height:13px;box-shadow:none}
+  .al-dot.sm.ow1{box-shadow:inset 0 0 0 1.5px rgba(90,196,146,.9)}.al-dot.sm.uw1{box-shadow:inset 0 0 0 1.5px rgba(228,106,114,.9)}
+  .al-dot.sm.mix,.al-dot.sm.flat{box-shadow:inset 0 0 0 1.5px rgba(141,149,166,.7)}
+  .al-tally{font-size:11px;color:var(--muted);display:inline-flex;gap:5px;font-variant-numeric:tabular-nums;line-height:1}
+  .al-tally b{font-weight:600}
+  .al-detail{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 16px 16px;border-top:1px solid var(--line-soft)}
+  .al-detail[hidden]{display:none}
+  .al-dcol{padding-top:12px}
+  .al-dh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px}
+  .al-dh b{color:var(--text);font-weight:600}
+  .al-dcol ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  .al-dcol li{display:flex;gap:9px;font-size:12.5px;line-height:1.5}
+  .al-dcol li.z{opacity:.62}
+  .al-mk{flex:none;width:14px;text-align:center;font-size:11px;line-height:19px}
+  li.g .al-mk{color:var(--good)} li.r .al-mk{color:var(--bad)} li.z .al-mk{color:var(--muted)}
+  .al-dv{min-width:0}
+  .al-dv em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+  .al-why{display:block;color:var(--muted);font-size:12px}
+  li.g .al-why{color:rgba(90,196,146,.9)} li.r .al-why{color:rgba(228,106,114,.92)}
+  .al-go{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--text);cursor:pointer;text-decoration:underline dotted rgba(212,178,106,.5);text-underline-offset:3px}
+  .al-go:hover,.al-go:focus-visible{color:var(--accent-hi);outline:none}
+  .al-none{font-size:12px}
+  .al-hint{font-size:12px;margin-top:12px}
+  .al-cov{font-size:11px;margin-top:8px}
+  .al-cov:empty{display:none}
+  .sl-tile.flash,.panel.flash,.card.flash{animation:cardFlash 1.6s ease-out}
+  @media (max-width:760px){
+    .al-table{--alc:74px}
+    .al-name{gap:10px;padding:10px 10px 10px 12px}
+    .al-name svg{width:22px;height:22px}
+    .al-name b{font-size:14px}
+    .al-col{padding:8px 2px}
+    .al-col b{font-size:12px;line-height:1.3}
+    .al-col small{font-size:9.5px;line-height:1.3}
+    .al-dot{width:26px;height:26px}
+    .al-tally{font-size:10px;gap:3px}
+    .al-detail{grid-template-columns:1fr;gap:0;padding:0 12px 14px}
+    .al-summary{font-size:13px;padding:10px 12px}
+    .al-sep{display:block;height:4px;overflow:hidden;color:transparent;margin:0}
+  }
   /* ⚙️ สมมติฐานของแบบจำลอง — ต้องเห็นบนหน้าการ์ด ไม่ใช่ซ่อนไว้ใน (i) */
   .model-note{margin:10px 0 0;padding:8px 12px;border-left:2px solid var(--gold-line);background:rgba(212,178,106,.05);border-radius:0 8px 8px 0;font-size:12px;line-height:1.6;color:var(--muted)}
   .model-note:empty{display:none}
@@ -923,6 +1004,31 @@ body{margin:0}
 </header>
 
 <main class="grid">
+<section class="card full alloc" id="allocCard">
+<div class="al-top"><h2>⚖️ <span data-en="Asset Tilt">น้ำหนักสินทรัพย์ตามอินดี้</span> <span class="h-en" data-en="From the indicators across this site">สรุปจากอินดี้ทุกแท็บของเว็บ</span></h2> <div class="tip"><button type="button" class="tip-btn" aria-label="ตารางนี้คิดยังไง" data-en-aria="How is this table worked out?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+  <div class="i18n-th">
+  <p><b>วิธีคิด:</b> อินดี้แต่ละตัวโหวตให้สินทรัพย์ที่มันเกี่ยวข้อง · ▲ = หนุน (ให้น้ำหนักมาก) · ▼ = กดดัน (ให้น้ำหนักน้อย) · • = ยังไม่ชี้ทาง · แต่ละตัวมี 1 เสียงเท่ากัน</p>
+  <p><b>สองคอลัมน์:</b> ตอนนี้ = ดูจากระดับของอินดี้วันนี้ · กำลังเปลี่ยนไปทาง = ดูจากทิศทางราว 1 เดือนล่าสุด</p>
+  <p><b>สีของจุด:</b> เขียวเข้ม = ▲ มากกว่า ▼ ตั้งแต่ 2 เสียง (และอย่างน้อย 30% ของอินดี้ในช่องนั้น) · เขียวอ่อน = ▲ มากกว่า 1 เสียง · วงกลมกลวง = เสียงเท่ากันหรือยังไม่มีใครชี้ทาง · แดงอ่อน / แดงเข้ม = กลับกันกับเขียว · ขีด = ยังไม่มีข้อมูล</p>
+  <p><b>เกณฑ์ระดับ:</b> ใช้ตัวเลขเดียวกับสีบนการ์ดของอินดี้นั้น เช่น VIX ต่ำกว่า 20 = นิ่ง, 30 ขึ้นไป = กลัวหนัก · Real yield 2% ขึ้นไป = ตึง, ต่ำกว่า 1% = ผ่อน · คะแนน BTC 6.5 ขึ้นไป = ถูก</p>
+  <p><b>ดูที่มา:</b> แตะแถวไหนก็ได้ จะเห็นทุกอินดี้ที่ดูช่องนั้น ค่าล่าสุด และเหตุผล · แตะชื่ออินดี้เพื่อไปที่การ์ดของมัน</p>
+  </div>
+  <div class="i18n-en" lang="en">
+  <p><b>How it works:</b> each indicator votes on the assets it relates to · ▲ = supportive (overweight) · ▼ = a headwind (underweight) · • = not pointing either way · every indicator gets one equal vote</p>
+  <p><b>Two columns:</b> Now = today's indicator levels · Shifting toward = the direction over roughly the last month</p>
+  <p><b>Dot colours:</b> solid green = ▲ beats ▼ by 2 or more (and by at least 30% of the indicators in that cell) · light green = ▲ ahead by 1 · hollow ring = a tie, or nothing pointing either way · light / solid red = the reverse of green · dash = no data yet</p>
+  <p><b>Level thresholds:</b> the same numbers that colour each indicator's own card, e.g. VIX under 20 = calm, 30 or more = heavy fear · real yield 2% or more = tight, under 1% = easy · BTC Buy Score 6.5 or more = cheap</p>
+  <p><b>See why:</b> tap any row to see every indicator behind it, its latest value and the reason · tap an indicator's name to jump to its card</p>
+  </div>
+</div></div></div>
+<div class="al-legend"><span><i class="al-dot sm ow2"></i><span data-en="Overweight">ให้น้ำหนักมาก</span></span><span><i class="al-dot sm ow1"></i><span data-en="Lean in">เอียงเพิ่ม</span></span><span><i class="al-dot sm mix"></i><span data-en="Mixed / no signal">ขัดกัน / ไม่ชี้ทาง</span></span><span><i class="al-dot sm uw1"></i><span data-en="Lean out">เอียงลด</span></span><span><i class="al-dot sm uw2"></i><span data-en="Underweight">ให้น้ำหนักน้อย</span></span></div>
+<div class="al-summary" id="allocSummary" data-en="Waiting for the indicators to load…">กำลังรออินดี้โหลด…</div>
+<div class="al-table" id="allocTable"></div>
+<div class="al-hint muted" data-en="Tap a row to see which indicators drive it. ▲ = votes for · ▼ = votes against · / = indicators covering that cell">แตะแถวเพื่อดูว่าอินดี้ตัวไหนดันให้เป็นสีนั้น · ▲ = เสียงหนุน · ▼ = เสียงกดดัน · / = จำนวนอินดี้ที่ดูช่องนั้น</div>
+<div class="model-note" data-en="⚙️ A mechanical summary of the indicators already on this site with fixed rules, so it can lag or disagree with the news. Not investment advice.">⚙️ สรุปแบบกลไกจากอินดี้ที่มีอยู่บนเว็บด้วยเกณฑ์ตายตัว จึงอาจช้ากว่าหรือขัดกับข่าวได้ · ไม่ใช่คำแนะนำการลงทุน</div>
+<div class="al-cov muted" id="allocCoverage"></div>
+</section>
+
 <section class="card full pulse" id="pulseCard">
 <h2>🧭 <span data-en="Market Pulse">ภาวะตลาดวันนี้</span> <span class="h-en" data-en="From live market gauges, not headlines">อ่านจากราคาตลาดจริง ไม่ใช่จากข่าว</span></h2>
 <div class="pulse-top">
@@ -1537,7 +1643,8 @@ window.setHeaderStamp = function(){
 };
 window.setHeaderStamp();
 </script>
-<script src="js/overview.js?v=d598dc468a"></script>
+<script src="js/overview.js?v=be60372e78"></script>
+<script src="js/allocation.js?v=5a32f8496f"></script>
 
 </section>
 
@@ -2813,7 +2920,7 @@ window.setHeaderStamp();
 
 </div>
 
-<script src="js/btc.js?v=cf32295f99"></script>
+<script src="js/btc.js?v=b5e7b3384d"></script>
 
 <style>
   /* ---------- on-chain section (cost basis · holders · power law · Strategy) ---------- */
