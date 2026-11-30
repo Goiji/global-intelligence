@@ -2032,7 +2032,15 @@
     const fx = (v) => { const t = v.toFixed(dec); return /^-0(\.0+)?$/.test(t) ? t.slice(1) : t; };
     box.innerHTML = svg + '<div class="spark-cap"><span>' + ((opts && opts.cap) || tr('12 เดือน', '12 months')) + '</span><span>' + fx(first) + ' → ' + fx(last) + '</span></div>';
   }
-  window.giSetSpark = setSpark;   // แท็บ BTC (สคริปต์แยก) ใช้วาดกราฟเล็กของ DVOL
+  window.giSetSpark = setSpark;
+  // Fed Net Liquidity: สีของการ์ด = เปลี่ยนไปกี่ % เทียบ 13 สัปดาห์ก่อน (ตารางน้ำหนักสินทรัพย์ใช้เกณฑ์เดียวกัน)
+  window.NL_PCT = 3;
+  window.nlZone = function(pct){
+    if(!isValidNum(pct)) return { k: 0, label: tr('⚪ ยังไม่มีข้อมูล 3 เดือน', '⚪ No 3-month data yet') };
+    if(pct >= window.NL_PCT) return { k: 1, label: tr('🟢 เงินไหลเข้าระบบ', '🟢 Money flowing in') };
+    if(pct <= -window.NL_PCT) return { k: -1, label: tr('🔴 เงินไหลออกจากระบบ', '🔴 Money flowing out') };
+    return { k: 0, label: tr('🟡 เงินในระบบทรงตัว', '🟡 Money in the system steady') };
+  };   // แท็บ BTC (สคริปต์แยก) ใช้วาดกราฟเล็กของ DVOL
 
   // ---------- ตลาดสหรัฐฯ + กราฟย้อนหลังในการ์ด Fed ----------
   // var (not let): applyFedData() runs before this point in the script and touches both.
@@ -2369,6 +2377,19 @@
           + (isValidNum(S.sofrSpread.sofr) && isValidNum(S.sofrSpread.iorb) ? ' · SOFR ' + S.sofrSpread.sofr.toFixed(2) + '% · IORB ' + S.sofrSpread.iorb.toFixed(2) + '%' : '')
           + ' · ' + thDay(S.sofrSpread.date);
         setSpark('spSofr', S.sofrSpread, { upIsBad:true, dec:0 });
+      }
+      // Fed Net Liquidity ($bn, รายสัปดาห์): งบดุล Fed − TGA − ON RRP · สีดูจาก 3 เดือน (13 สัปดาห์) ตามเกณฑ์ใน window.nlZone
+      if(S.netLiq && isValidNum(S.netLiq.latest)){
+        const N = S.netLiq, ch = N.change, c13 = N.chg13w, c4 = N.chg4w;
+        const bn = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(Math.round(x)).toLocaleString('en-US') + tr(' พันล้าน', ' bn');
+        el('mkNetLiq').innerHTML = esc('$' + (N.latest / 1000).toFixed(2) + tr(' ล้านล้าน', ' tn'))
+          + (isValidNum(ch) && Math.round(ch) !== 0 ? '<span class="delta ' + (ch > 0 ? 'up' : 'down') + '">' + esc(bn(ch)) + '</span>' : '');
+        const z = window.nlZone(c13 && c13.pct);
+        el('mkNetLiqZone').textContent = z.label
+          + (c13 && isValidNum(c13.pct) ? tr(' · 3 เดือน ', ' · 3 months ') + (c13.pct > 0 ? '+' : '') + c13.pct.toFixed(1) + '%' : '')
+          + (c4 && isValidNum(c4.abs) ? tr(' · 4 สัปดาห์ ', ' · 4 weeks ') + bn(c4.abs) : '')
+          + tr(' · ยอดวันที่ ', ' · as of ') + thDay(N.date);
+        setSpark('spNetLiq', { hist: N.hist.map((p) => [p[0], p[1] / 1000]) }, { dec:2, cap: tr('12 เดือน · ล้านล้าน$', '12 months · $ tn') });
       }
       // Leveraged funds net short UST futures ($bn, weekly CFTC): ขนาด basis trade · อ่านคู่กับ MOVE
       if(S.levShort && isValidNum(S.levShort.latest)){

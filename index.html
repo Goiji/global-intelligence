@@ -1186,6 +1186,21 @@ body{margin:0}
     </div>
   </div></div></div><div class="num" id="mkSofr">–</div><div class="spark" id="spSofr"></div><div class="zone" id="mkSofrZone"></div>
     <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=FRED%3ASOFR-FRED%3AIORB" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
+  <div class="metric mkt" id="nlCard"><div class="name"><span data-en="Fed Net Liquidity (money in the system)">เงินในระบบจาก Fed (Net Liquidity)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Fed Net Liquidity คืออะไร" data-en-aria="What is Fed Net Liquidity?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+    <div class="i18n-th">
+    <p><b>คืออะไร:</b> เงินที่ Fed ปล่อยออกมาแล้วหมุนอยู่ในระบบจริง · = งบดุล Fed ลบ เงินในบัญชีรัฐบาลสหรัฐที่ Fed (TGA) ลบ เงินที่สถาบันการเงินเอามาฝาก Fed ข้ามคืน (Reverse Repo) · สองก้อนที่ลบออกคือเงินที่ถูกพักไว้ ไม่ได้เข้าไปในตลาด</p>
+    <p><b>อ่านสี (เทียบกับ 3 เดือนก่อน):</b> 🟢 เพิ่มขึ้น 3% ขึ้นไป เงินไหลเข้าระบบ · 🟡 เปลี่ยนไม่ถึง 3% ทรงตัว · 🔴 ลดลง 3% ขึ้นไป เงินไหลออกจากระบบ</p>
+    <p><b>ทำไมสำคัญ:</b> เงินในระบบเพิ่ม มักช่วยดันหุ้นและ BTC ขึ้น · เงินในระบบลด มักกดดันราคา · 2020–21 Fed อัดเงินเข้าระบบ หุ้นและ BTC พุ่งแรง · 2022 Fed ดึงเงินกลับ ตลาดลงทั้งปี</p>
+    <p><b>ข้อควรรู้:</b> ตัวเลขออกทุกวันพฤหัส (ยอดของวันพุธ) · บัญชีรัฐบาลขึ้นลงแรงช่วงเก็บภาษี ตัวเลข 4 สัปดาห์จึงกระโดดได้ ให้ดูภาพ 3 เดือนเป็นหลัก · ใช้ดูทิศทางกว้าง ๆ ไม่ใช่จับจังหวะซื้อขาย · ดูกราฟเทียบ BTC และ S&amp;P 500 ย้อนหลังได้ในแท็บ Backtest</p>
+    </div>
+    <div class="i18n-en" lang="en">
+    <p><b>What it is:</b> the Fed money that is actually out working in the system · = the Fed's balance sheet minus the US government's account at the Fed (TGA) minus cash parked at the Fed overnight (reverse repo) · the two parts taken out are money sitting idle, not in the markets</p>
+    <p><b>Colours (against 3 months ago):</b> 🟢 up 3% or more, money flowing in · 🟡 changed less than 3%, steady · 🔴 down 3% or more, money flowing out</p>
+    <p><b>Why it matters:</b> more money in the system tends to lift stocks and BTC · less money tends to weigh on prices · in 2020–21 the Fed pumped money in and stocks and BTC soared · in 2022 the Fed pulled it back and markets fell all year</p>
+    <p><b>Good to know:</b> the number comes out every Thursday (Wednesday's level) · the government's account swings hard around tax dates, so the 4-week figure can jump; lean on the 3-month picture · use it for the broad direction, not for timing trades · see it against BTC and the S&amp;P 500 in the Backtest tab</p>
+    </div>
+  </div></div></div><div class="num" id="mkNetLiq">–</div><div class="spark" id="spNetLiq"></div><div class="zone" id="mkNetLiqZone"></div>
+    <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=%28FRED%3AWALCL-FRED%3AWTREGEN%29%2F1000-FRED%3ARRPONTSYD" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
   <div class="metric mkt"><div class="name"><span data-en="Leveraged funds short UST futures (basis trade)">Short บอนด์ฟิวเจอร์สของ leveraged funds (basis trade)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="ตัวเลขนี้คืออะไร" data-en-aria="What is this number?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
     <div class="i18n-th">
     <p><b>คืออะไร:</b> สถานะ net short ของกองทุนเลเวอเรจ (hedge fund) ในฟิวเจอร์สพันธบัตรสหรัฐฯ 6 สัญญา (2, 5, 10, Ultra 10 ปี, Bond, Ultra Bond) จากรายงาน CFTC Commitments of Traders (Traders in Financial Futures) คิดเป็นมูลค่าหน้าบอนด์ หน่วยพันล้านดอลลาร์</p>
@@ -1643,8 +1658,8 @@ window.setHeaderStamp = function(){
 };
 window.setHeaderStamp();
 </script>
-<script src="js/overview.js?v=be60372e78"></script>
-<script src="js/allocation.js?v=3667d0a23b"></script>
+<script src="js/overview.js?v=5f5be61d6a"></script>
+<script src="js/allocation.js?v=b207c73f16"></script>
 
 </section>
 
@@ -1756,6 +1771,10 @@ window.setHeaderStamp();
   #backtestTab .bt-band.rs b{color:#c8ec95}
   #backtestTab .bt-g.rs{border-left:4px solid #a3d65c;background:linear-gradient(90deg,rgba(163,214,92,.06),transparent 35%),rgba(18,26,45,.94)}
   #backtestTab .bt-g.rs .bt-what li::before{background:#a3d65c;color:#0b1020}
+  #backtestTab .bt-band.nl{margin-top:22px;background:linear-gradient(90deg,rgba(77,208,225,.2),rgba(77,208,225,.03) 70%);border:1px solid rgba(77,208,225,.45)}
+  #backtestTab .bt-band.nl b{color:#9be7f0}
+  #backtestTab .bt-g.nl{border-left:4px solid #4dd0e1;background:linear-gradient(90deg,rgba(77,208,225,.06),transparent 35%),rgba(18,26,45,.94)}
+  #backtestTab .bt-g.nl .bt-what li::before{background:#4dd0e1;color:#0b1020}
   #backtestTab .rs-panel{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
   #backtestTab .rs-head h3{margin:0;font-size:22px;line-height:1.35;font-weight:800;color:var(--text)}
   #backtestTab .rs-head h3 em{font-style:normal;color:#ff8a98}
@@ -1776,6 +1795,7 @@ window.setHeaderStamp();
   <button type="button" data-sec="btGrpYc">10Y−2Y</button>
   <button type="button" data-sec="btGrpSf">SOFR − IORB</button>
   <button type="button" data-sec="btGrpRs" data-en="Bank reserves">เงินสำรองแบงก์</button>
+  <button type="button" data-sec="btGrpNl" data-en="Fed net liquidity">เงินในระบบจาก Fed</button>
 </nav>
 <main class="grid">
 <div class="bt-band spx" id="btGrpSpx"><span class="ico">📈</span><div><b data-en="VIX (stock-market fear)">VIX (ความกลัวตลาดหุ้น)</b><small data-en="Monthly data, 1990 to today · from FRED · BTC since 2010">ข้อมูลรายเดือน 1990 – ปัจจุบัน · จาก FRED · BTC ตั้งแต่ 2010</small></div></div>
@@ -1944,6 +1964,29 @@ window.setHeaderStamp();
 <ul class="bt-points" id="rsPoints"></ul>
 <details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="rsNote"></div></details>
 </section>
+<div class="bt-band nl" id="btGrpNl"><span class="ico">💵</span><div><b data-en="Fed Net Liquidity (money in the system)">เงินในระบบจาก Fed (Net Liquidity)</b><small data-en="Weekly data, Dec 2002 to today · from FRED · BTC since 2013">ข้อมูลรายสัปดาห์ ธ.ค. 2002 – ปัจจุบัน · จาก FRED · BTC ตั้งแต่ 2013</small></div></div>
+<section class="card full bt-g nl" id="nl">
+<h2>💵 <span data-en="Backtest: stocks and BTC while Fed money flows in or out">Backtest: หุ้นและ BTC ตอนเงินจาก Fed ไหลเข้าหรือออก</span></h2>
+<p class="bt-lead" data-en="The Fed's balance sheet minus the government's account at the Fed and minus cash parked at the Fed overnight: the Fed money that is actually out in the system. Many people say stocks and BTC follow it. The question: after weeks when this money was rising, did prices go up more often than after weeks when it was falling?">งบดุล Fed ลบ เงินในบัญชีรัฐบาลที่ Fed และลบ เงินที่เอามาฝาก Fed ข้ามคืน เหลือเป็นเงินจาก Fed ที่หมุนอยู่ในระบบจริง หลายคนบอกว่าหุ้นและ BTC วิ่งตามตัวนี้ คำถามคือ หลังสัปดาห์ที่เงินก้อนนี้เพิ่ม ราคาขึ้นบ่อยกว่าหลังสัปดาห์ที่เงินลดจริงไหม</p>
+<ol class="bt-what">
+<li><b data-en="Colour of each week:">สีของแต่ละสัปดาห์:</b> <span data-en="against 3 months earlier: 🟢 up 3% or more, 🔴 down 3% or more, 🟡 in between. The same rule as the card in the Overview tab.">เทียบกับ 3 เดือนก่อน 🟢 เพิ่ม 3% ขึ้นไป 🔴 ลด 3% ขึ้นไป 🟡 อยู่ระหว่างนั้น ใช้เกณฑ์เดียวกับการ์ดในแท็บภาพรวม</span></li>
+<li><b data-en="Last 4 weeks:">4 สัปดาห์ล่าสุด:</b> <span data-en="up or down by $100 bn or more, the rule the asset-tilt table uses for where things are heading.">เพิ่มหรือลด $100 พันล้านขึ้นไป เกณฑ์ที่ตารางน้ำหนักสินทรัพย์ใช้ดูว่ากำลังไปทางไหน</span></li>
+<li><b data-en="What came next:">หลังจากนั้น:</b> <span data-en="was the price higher 1, 3 or 6 months later?">อีก 1, 3 หรือ 6 เดือน ราคาสูงกว่าเดิมไหม</span></li>
+</ol>
+<div id="nlNow"></div>
+<div class="yc-tg" id="nlToggles" role="group" aria-label="Chart lines"><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button></div>
+<div class="bt-chart bt-scroll" id="nlChart"><p class="muted" id="nlStatus" data-en="Loading Fed net-liquidity data…">กำลังโหลดข้อมูลเงินในระบบจาก Fed…</p></div>
+<div class="bt-legend"><span><i style="background:#4dd0e1"></i><span data-en="Net liquidity, $ tn (right axis)">เงินในระบบ ล้านล้าน$ (แกนขวา)</span></span><span><i style="background:#d4b26a"></i>S&amp;P 500 (log)</span><span><i style="background:#f7931a"></i>BTC (log)</span><span><i style="background:rgba(69,212,131,.35);height:10px"></i><span data-en="Money flowing in">เงินไหลเข้าระบบ</span></span><span><i style="background:rgba(255,101,119,.4);height:10px"></i><span data-en="Money flowing out">เงินไหลออกจากระบบ</span></span></div>
+</section>
+<section class="card full bt-g nl">
+<h2>🔍 <span data-en="What prices did after each kind of week">ราคาเป็นอย่างไรหลังสัปดาห์แต่ละแบบ</span></h2>
+<div class="bt-scroll"><table id="nlChecks"></table></div>
+</section>
+<section class="card full bt-g nl">
+<h2>💡 <span data-en="What stands out for Fed net liquidity">สิ่งที่เห็นจากเงินในระบบจาก Fed</span></h2>
+<ul class="bt-points" id="nlPoints"></ul>
+<details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="nlNote"></div></details>
+</section>
 </main>
 </div>
 <script src="js/backtest-lanes.js?v=839b47f874"></script>
@@ -1952,6 +1995,7 @@ window.setHeaderStamp();
 <script src="js/backtest-hash.js?v=483727dc9b"></script>
 <script src="js/backtest-sofr.js?v=d7554a9144"></script>
 <script src="js/backtest-reserves.js?v=c43133795e"></script>
+<script src="js/backtest-netliq.js?v=d7d816d92b"></script>
 <script src="js/backtest-curve.js?v=9ab7e3ea2d"></script>
 </section>
 
@@ -3071,6 +3115,7 @@ window.setHeaderStamp();
     if(tabId === 'backtestTab' && typeof window.btCurveActivate === 'function') window.btCurveActivate();
     if(tabId === 'backtestTab' && typeof window.btSofrActivate === 'function') window.btSofrActivate();
     if(tabId === 'backtestTab' && typeof window.btReservesActivate === 'function') window.btReservesActivate();
+    if(tabId === 'backtestTab' && typeof window.btNetLiqActivate === 'function') window.btNetLiqActivate();
     if(typeof window.btcLiveSync === 'function') window.btcLiveSync();   // เปิด/ปิดสตรีมราคา BTC ตามแท็บ
   }
 
