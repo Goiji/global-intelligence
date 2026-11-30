@@ -148,3 +148,8 @@ test('net-liquidity tile and backtest section are wired: ids, tooltip, nav, lazy
   const tile = HTML.slice(HTML.indexOf('id="nlCard"'), HTML.indexOf('id="mkNetLiqZone"'));
   assert.doesNotMatch(tile, /ยอดรอบ|สัญญาณยอด|สภาพคล่องสุทธิ/);
 });
+
+test('TradingView link subtracts the three series as they are (TradingView keeps all of them in dollars)', () => {
+  assert.match(HTML, /symbol=FRED%3AWALCL-FRED%3AWTREGEN-FRED%3ARRPONTSYD&amp;interval=W"/);
+  assert.doesNotMatch(HTML, /WTREGEN%29%2F1000/);
+});
