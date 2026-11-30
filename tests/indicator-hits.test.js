@@ -88,3 +88,16 @@ test('Backtest tab: hit-rate section comes first, with subnav, toggles and a too
   assert.match(card, /class="tip-btn"/);
   assert.match(card, / · /);
 });
+
+test('hit rate: Fed net liquidity merges by week and needs 13 weeks of history for its level reading', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const T = sb.window.__ihTest, RULES = sb.window.__allocTest.RULES;
+  const weeks = [], nlv = [];
+  for (let i = 0; i < 40; i++) { weeks.push(wk(i)); nlv.push(5000 + i * 100); }
+  const D = T.ihMergeNl({ weeks, btc: weeks.map((_, i) => 100 + i) }, { weeks, nl: nlv });
+  assert.equal(D.nl[3], 5300);
+  const t = T.ihTests(RULES).find((x) => x.key === 'nl' && x.col === 'now' && x.asset === 'btc');
+  assert.ok(t, 'net liquidity is tested');
+  assert.equal(T.ihVote(D, t, 5), null);
+  assert.equal(T.ihVote(D, t, 20), 1);
+});

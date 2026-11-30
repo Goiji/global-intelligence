@@ -22,10 +22,13 @@
     dollar: (D, i) => ({ v: D.dollar[i], pct: lag(D.dollar, i) ? (D.dollar[i] / lag(D.dollar, i) - 1) * 100 : null }),
     sofr:   (D, i) => ({ v: D.sofr[i] }),
     pi:     (D, i) => ({ v: D.pi[i], sinceCross: D.piCross && isNum(D.piCross[i]) ? D.piCross[i] : null }),
-    dvol:   (D, i) => ({ v: D.dvol[i], ch: lag(D.dvol, i) == null ? null : D.dvol[i] - lag(D.dvol, i) })
+    dvol:   (D, i) => ({ v: D.dvol[i], ch: lag(D.dvol, i) == null ? null : D.dvol[i] - lag(D.dvol, i) }),
+    nl:     (D, i) => ({ v: D.nl[i], p13: i >= 13 && D.nl[i - 13] ? (D.nl[i] / D.nl[i - 13] - 1) * 100 : null, c4: lag(D.nl, i) == null ? null : D.nl[i] - lag(D.nl, i) })
   };
   // the field a "1-month direction" reading needs (a week without it has no reading in that column)
-  const IH_LAGF = { ry: 'ch', vix: 'm', hy: 'ch', dollar: 'pct', dvol: 'ch' };
+  const IH_LAGF = { ry: 'ch', vix: 'm', hy: 'ch', dollar: 'pct', dvol: 'ch', nl: 'c4' };
+  // the field a "today's level" reading needs, where the level itself is a change
+  const IH_NOWF = { nl: 'p13' };
   const IH_HAVE = Object.keys(IH_INPUT);
 
   // one row per (rule, column, asset) the rule votes on
@@ -52,6 +55,7 @@
     if(!a || !isNum(a[i])) return null;
     const x = IH_INPUT[t.key](D, i);
     if(t.col === 'next' && IH_LAGF[t.key] && !isNum(x[IH_LAGF[t.key]])) return null;
+    if(t.col === 'now' && IH_NOWF[t.key] && !isNum(x[IH_NOWF[t.key]])) return null;
     let o; try{ o = t.rule.read(x); }catch(e){ return null; }
     return (o && o[t.col] && o[t.col][t.asset]) || 0;
   }
@@ -104,10 +108,19 @@
     return D;
   }
 
+  // weekly Fed net liquidity (same Friday weeks) → D.nl
+  function ihMergeNl(D, nl){
+    if(!nl || !Array.isArray(nl.weeks) || !Array.isArray(nl.nl)) return D;
+    const m = new Map(); nl.weeks.forEach((w, i) => { if(isNum(nl.nl[i])) m.set(w, nl.nl[i]); });
+    D.nl = D.weeks.map(w => (m.has(w) ? m.get(w) : null));
+    if(!D.nl.some(isNum)) delete D.nl;
+    return D;
+  }
+
   function ihAll(D, RULES, H){
     return ihTests(RULES).map(t => ({ t, s: ihStat(D, t, H), today: ihToday(D, t) })).filter(x => x.s);
   }
-  window.__ihTest = { ihTests, ihMissing, ihVote, ihStat, ihToday, ihMergeDvol, ihAll, IH_INPUT };
+  window.__ihTest = { ihTests, ihMissing, ihVote, ihStat, ihToday, ihMergeDvol, ihMergeNl, ihAll, IH_INPUT };
 
   // ---------- drawing ----------
   const tr = window.tr || ((th) => th);
@@ -195,9 +208,10 @@
     finally{ clearTimeout(t); }
   }
   async function load(){
-    const [d, dv] = await Promise.all([getJson('/.netlify/functions/indicator-history', 30000), getJson('/.netlify/functions/dvol-history', 20000).catch(() => null)]);
+    const [d, dv, nl] = await Promise.all([getJson('/.netlify/functions/indicator-history', 30000), getJson('/.netlify/functions/dvol-history', 20000).catch(() => null),
+      getJson('/.netlify/functions/netliq-history', 25000).catch(() => null)]);
     if(!d || !Array.isArray(d.weeks) || d.weeks.length < 100) throw new Error('bad payload');
-    return ihMergeDvol(d, dv);
+    return ihMergeNl(ihMergeDvol(d, dv), nl);
   }
 
   let started = false;
