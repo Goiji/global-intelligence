@@ -2389,7 +2389,7 @@
           + (c13 && isValidNum(c13.pct) ? tr(' · 3 เดือน ', ' · 3 months ') + (c13.pct > 0 ? '+' : '') + c13.pct.toFixed(1) + '%' : '')
           + (c4 && isValidNum(c4.abs) ? tr(' · 4 สัปดาห์ ', ' · 4 weeks ') + bn(c4.abs) : '')
           + tr(' · ยอดวันที่ ', ' · as of ') + thDay(N.date);
-        setSpark('spNetLiq', { hist: N.hist.map((p) => [p[0], p[1] / 1000]) }, { dec:2, cap: tr('12 เดือน · ล้านล้าน$', '12 months · $ tn') });
+        setSpark('spNetLiq', { hist: N.hist.map((p) => [p[0], p[1] / 1000]) }, { dec:2 });
       }
       // Leveraged funds net short UST futures ($bn, weekly CFTC): ขนาด basis trade · อ่านคู่กับ MOVE
       if(S.levShort && isValidNum(S.levShort.latest)){
