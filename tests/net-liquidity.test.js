@@ -35,9 +35,13 @@ test('netLiqWeekly: WALCL − TGA − RRP in $bn; RRP is 0 before its first day;
   assert.equal(w10.value, 1100 - 100 - 50); assert.equal(w10.rrp, 50);
   const c = changeOver(rows.map((r) => ({ ...r })), 4);
   assert.equal(c.abs, -40 - 0); assert.ok(c.pct < 0);
-  // a week whose last RRP day is more than 6 days old is left out
-  const gap = netLiqWeekly(F.walcl, F.tga, F.rrp.filter(([d]) => d < iso(wed0 + 12 * 7 * DAY) || d > iso(wed0 + 13 * 7 * DAY + DAY)));
-  assert.equal(gap.length, 19);
+  // before Sept 2013 a week with no RRP day counts as 0; from then on it is left out
+  const cut = (rows, w) => rows.filter(([d]) => d < iso(w - 8 * DAY) || d > iso(w + DAY));
+  const g1 = netLiqWeekly(F.walcl, F.tga, cut(F.rrp, wed0 + 12 * 7 * DAY));
+  assert.equal(g1.length, 20); assert.equal(g1[12].rrp, 0);
+  const L = fred(800), wl = Date.parse(L.walcl[790][0] + 'T00:00:00Z');
+  assert.ok(L.walcl[790][0] > '2013-09-23');
+  assert.equal(netLiqWeekly(L.walcl, L.tga, cut(L.rrp, wl)).length, 799);
 });
 
 test('markets: netLiq tile series has weekly hist, 4- and 13-week changes and the three parts', async (t) => {
