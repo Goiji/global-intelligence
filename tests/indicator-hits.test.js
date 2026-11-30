@@ -52,7 +52,7 @@ test('hit rate: votes from the asset tilt RULES, base rate, edge, runs', async (
   assert.equal(s.up.hit, 0.99);
   assert.equal(s.down.n, 96); assert.equal(s.down.hit, 1);
   assert.ok(Math.abs(s.base - 99 / 196) < 1e-9);
-  assert.ok(s.edge > 0.3, 'beats guessing by a lot');
+  assert.ok(s.edge > 0.3, 'far better than normal');
   assert.equal(s.thin, true, 'only 2 stretches → too few to tell');
   assert.equal(T.ihToday(D, t), -1);
 
