@@ -196,7 +196,7 @@
     const on = sits.filter(x => x.active);
     if(!on.length) return '<p class="ih-nowbox none">' + esc(tr('ตอนนี้ยังไม่มีตัวชี้วัดไหนเข้าเกณฑ์สำหรับ ' + NAME[asset], 'No indicator is giving a signal for ' + NAME[asset] + ' right now')) + '</p>';
     return '<div class="ih-nowbox"><b>' + esc(tr('ตอนนี้กำลังเกิด', 'Happening now')) + '</b><ul>' + on.map(x => '<li class="' + x.grade + '"><span class="' + x.kind + '">' + (x.kind === 'up' ? '▲' : '▼') + '</span> '
-      + esc(x.t.rule.name + ': ' + x.when + tr(' → ที่ผ่านมา ' + NAME[asset] + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% ของครั้ง (ปกติ ' + Math.round(x.g.base * 100) + '%)', ' → in the past ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% of the time (normally ' + Math.round(x.g.base * 100) + '%)'))
+      + esc(x.t.rule.name + ': ' + x.when + tr(' → ที่ผ่านมา ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% ของครั้ง (ปกติ ' + Math.round(x.g.base * 100) + '%)', ' → in the past ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% of the time (normally ' + Math.round(x.g.base * 100) + '%)'))
       + ' <em>' + esc(VERDICT[x.grade].split(':')[0]) + '</em></li>').join('') + '</ul></div>';
   }
 
