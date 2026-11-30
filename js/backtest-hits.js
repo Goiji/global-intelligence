@@ -23,12 +23,13 @@
     sofr:   (D, i) => ({ v: D.sofr[i] }),
     pi:     (D, i) => ({ v: D.pi[i], sinceCross: D.piCross && isNum(D.piCross[i]) ? D.piCross[i] : null }),
     dvol:   (D, i) => ({ v: D.dvol[i], ch: lag(D.dvol, i) == null ? null : D.dvol[i] - lag(D.dvol, i) }),
+    cot:    (D, i) => ({ pct: D.cot[i] }),
     nl:     (D, i) => ({ v: D.nl[i], p13: i >= 13 && D.nl[i - 13] ? (D.nl[i] / D.nl[i - 13] - 1) * 100 : null, c4: lag(D.nl, i) == null ? null : D.nl[i] - lag(D.nl, i) })
   };
   // the field a "1-month direction" reading needs (a week without it has no reading in that column)
   const IH_LAGF = { ry: 'ch', vix: 'm', hy: 'ch', dollar: 'pct', dvol: 'ch', nl: 'c4' };
   // the field a "today's level" reading needs, where the level itself is a change
-  const IH_NOWF = { nl: 'p13' };
+  const IH_NOWF = { nl: 'p13', cot: 'pct' };
   const IH_HAVE = Object.keys(IH_INPUT);
 
   // one row per (rule, column, asset) the rule votes on
@@ -130,10 +131,11 @@
   const NAME = { btc: 'BTC', spx: 'S&P 500' };
   const HLBL = { 4: tr('1 เดือน', '1 month'), 13: tr('3 เดือน', '3 months'), 26: tr('6 เดือน', '6 months') };
   const COL = { now: tr('สัญญาณ: ดูค่าวันนั้น', 'signal: the level that week'), next: tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 1 เดือนก่อนหน้า', 'signal: its change over the month before') };
-  const COLX = { 'nl:now': tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 3 เดือนก่อนหน้า', 'signal: its change over the 3 months before') };
+  const COLX = { 'nl:now': tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 3 เดือนก่อนหน้า', 'signal: its change over the 3 months before'),
+    'cot:now': tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 3 เดือนก่อนหน้า', 'signal: its change over the 3 months before') };
   // short tag next to the name, so the two cards of one indicator (level / change) tell apart at a glance
   const TAG = { now: tr('ค่าวันนั้น', 'level'), next: tr('เปลี่ยนใน 1 เดือน', '1-month change') };
-  const TAGX = { 'nl:now': tr('เปลี่ยนใน 3 เดือน', '3-month change') };
+  const TAGX = { 'nl:now': tr('เปลี่ยนใน 3 เดือน', '3-month change'), 'cot:now': tr('เปลี่ยนใน 3 เดือน', '3-month change') };
   const yr = (d) => (d ? d.slice(0, 4) : '');
   const grade = (s) => (s.thin || s.edge == null ? 'thin' : s.edge >= IH_GOOD / 100 ? 'good' : s.edge <= -IH_GOOD / 100 ? 'bad' : 'meh');
   const GRADE = { good: tr('ชี้ถูกบ่อยกว่าปกติ', 'Better than normal'), meh: tr('พอ ๆ กับปกติ', 'About normal'), bad: tr('แย่กว่าปกติ', 'Worse than normal'), thin: tr('ตัวอย่างน้อย ยังสรุปไม่ได้', 'Too few cases to tell') };
@@ -165,7 +167,8 @@
     'dvol:now':    { up: null, down: RT('80 ขึ้นไป (ตื่นตระหนก)', '80 or more (panic)') },
     'dvol:next':   { up: RT('ลดลง 10 จุดขึ้นไปใน 1 เดือน', 'down 10 pts or more in a month'), down: RT('เพิ่มขึ้น 10 จุดขึ้นไปใน 1 เดือน', 'up 10 pts or more in a month') },
     'nl:now':      { up: RT('3 เดือนล่าสุดเพิ่มขึ้น 3% ขึ้นไป', 'up 3% or more over 3 months'), down: RT('3 เดือนล่าสุดลดลง 3% ขึ้นไป', 'down 3% or more over 3 months') },
-    'nl:next':     { up: RT('4 สัปดาห์เพิ่มขึ้น $100 พันล้านขึ้นไป', 'up $100 bn or more in 4 weeks'), down: RT('4 สัปดาห์ลดลง $100 พันล้านขึ้นไป', 'down $100 bn or more in 4 weeks') }
+    'nl:next':     { up: RT('4 สัปดาห์เพิ่มขึ้น $100 พันล้านขึ้นไป', 'up $100 bn or more in 4 weeks'), down: RT('4 สัปดาห์ลดลง $100 พันล้านขึ้นไป', 'down $100 bn or more in 4 weeks') },
+    'cot:now':     { up: RT('กองทุนระยะยาวใน CME เพิ่มการถือซื้อ 3% ของสัญญาทั้งหมดขึ้นไปใน 3 เดือน', 'asset managers on CME added 3%+ of all contracts to their net long in 3 months'), down: RT('กองทุนระยะยาวใน CME ลดการถือซื้อ 3% ของสัญญาทั้งหมดขึ้นไปใน 3 เดือน', 'asset managers on CME cut their net long by 3%+ of all contracts in 3 months') }
   };
   function ruleTxt(t, kind){
     const r = IH_RULE_TXT[t.key + ':' + t.col]; if(!r) return undefined;

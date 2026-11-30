@@ -4,7 +4,7 @@
 //   GET /.netlify/functions/indicator-history
 //   → { weeks: [YYYY-MM-DD Friday, ...], btc: [USD|null], spx: [index|null],
 //       ry: [%|null], curve: [pts|null], vix: [..], hy: [%|null], dollar: [..], sofr: [bp|null],
-//       pi: [ratio|null], piCross: [days|null], from: { key: first week }, source }
+//       pi: [ratio|null], piCross: [days|null], cot: [%|null], from: { key: first week }, source }
 //
 // Each value is the last close of its (Saturday..Friday) week. Weeks start in 2003 (10Y real yield).
 //   ry FRED DFII10 · curve FRED T10Y2Y · vix FRED VIXCLS · hy FRED BAMLH0A0HYM2 · dollar FRED DTWEXBGS
@@ -12,6 +12,8 @@
 //   btc blockchain.com daily · spx Yahoo ^GSPC daily
 //   pi = 111-day average ÷ (2 × 350-day average) of the daily BTC price (as js/btc-onchain.js),
 //   piCross = days since the 111-day line last crossed above, at that week's close.
+//   cot = CME Bitcoin futures, asset managers' 3-month net change as % of open interest (CFTC, ../lib/cot.js),
+//   keyed to the Friday the Tuesday report is published.
 // Every series is optional: one that fails is left out (null all through). Cached for 6 hours.
 
 const TTL_S = 6 * 3600;
@@ -24,6 +26,7 @@ const { fredSeries, getText } = require('../lib/fred.js');
 const { parseYahoo } = require('../lib/spx-daily.js');
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const sofrBuild = require('./sofr-history.js').__test.build;
+const { loadCot } = require('../lib/cot.js');
 const KV_KEY = 'indicator-history:lastGood';
 
 let memCache = { data: null, expiresAt: 0, lastGood: null };
@@ -83,7 +86,7 @@ function build(series) {
     let lastV = null, lastI = -9;
     const arr = weeks.map((w, i) => {
       if (W[k].has(w)) { lastV = W[k].get(w); lastI = i; return lastV; }
-      return i - lastI <= 2 && k !== 'btc' && k !== 'spx' ? lastV : null;   // holiday weeks carry for up to 2 weeks
+      return i - lastI <= 2 && k !== 'btc' && k !== 'spx' && k !== 'cot' ? lastV : null;   // holiday weeks carry for up to 2 weeks (not COT: its gaps are deliberate)
     });
     const f = arr.findIndex((v) => v != null);
     if (f >= 0) { out[k] = arr; out.from[k] = weeks[f]; }
@@ -107,11 +110,12 @@ async function spxText() {
 
 async function load() {
   const keys = Object.keys(FRED_IDS);
-  const [fred, sofr, btcT, spxT] = await Promise.all([
+  const [fred, sofr, btcT, spxT, cot] = await Promise.all([
     Promise.all(keys.map((k) => fredSeries(FRED_IDS[k]).catch(() => null))),
     Promise.all([fredSeries('SOFR'), fredSeries('IOER').catch(() => []), fredSeries('IORB')]).catch(() => null),
     getText(BTC_URL).catch(() => null),
-    spxText().catch(() => null)
+    spxText().catch(() => null),
+    loadCot().catch(() => null)
   ]);
   const S = {};
   keys.forEach((k, i) => { if (fred[i] && fred[i].length) S[k] = fred[i]; });
@@ -127,6 +131,7 @@ async function load() {
       }
     } catch (e) { /* optional */ }
   }
+  if (cot) S.cot = cot.dates.map((d, i) => [d, cot.am13[i]]).filter((r) => r[1] != null);
   if (spxT) { try { S.spx = [...parseYahoo(spxT).entries()]; } catch (e) { /* optional */ } }
   const out = build(S);
   if (out.piCross) out.piCross = out.piCross.map((v) => (v == null || v < 0 ? null : v));
@@ -145,7 +150,7 @@ exports.handler = async function (event) {
     return { statusCode: 200, headers, body: JSON.stringify({ ...memCache.data, cached: true }) };
   }
   try {
-    const data = { ...(await load()), source: 'FRED + blockchain.com + Yahoo' };
+    const data = { ...(await load()), source: 'FRED + blockchain.com + Yahoo + CFTC' };
     memCache = { data, expiresAt: now + TTL_S * 1000, lastGood: data };
     await kvPutGood(event, KV_KEY, data);
     return { statusCode: 200, headers, body: JSON.stringify(data) };
