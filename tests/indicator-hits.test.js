@@ -101,3 +101,14 @@ test('hit rate: Fed net liquidity merges by week and needs 13 weeks of history f
   assert.equal(T.ihVote(D, t, 5), null);
   assert.equal(T.ihVote(D, t, 20), 1);
 });
+
+test('hit rate: each card names its kind next to the title (level / 1-month change)', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const T = sb.window.__ihTest;
+  const n = 120, weeks = [], btc = [], hy = [];
+  for (let i = 0; i < n; i++) { weeks.push(wk(i)); btc.push(100 + i); hy.push(i % 20 < 10 ? 3 : 6); }
+  T.setData({ weeks, btc, hy }, 4); T.render();
+  const html = sb.document.getElementById('ihPanels').innerHTML;
+  assert.match(html, /class="ih-tag now">(ค่าวันนั้น|level)</);
+  assert.match(html, /class="ih-tag next">(เปลี่ยนใน 1 เดือน|1-month change)</);
+});
