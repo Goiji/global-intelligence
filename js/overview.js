@@ -2381,8 +2381,8 @@
       // Fed Net Liquidity ($bn, รายสัปดาห์): งบดุล Fed − TGA − ON RRP · สีดูจาก 3 เดือน (13 สัปดาห์) ตามเกณฑ์ใน window.nlZone
       if(S.netLiq && isValidNum(S.netLiq.latest)){
         const N = S.netLiq, ch = N.change, c13 = N.chg13w, c4 = N.chg4w;
-        const bn = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(Math.round(x)).toLocaleString('en-US') + tr(' พันล้าน', ' bn');
-        el('mkNetLiq').innerHTML = esc('$' + (N.latest / 1000).toFixed(2) + tr(' ล้านล้าน', ' tn'))
+        const bn = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(Math.round(x)).toLocaleString('en-US') + ' bn';
+        el('mkNetLiq').innerHTML = esc('$' + (N.latest / 1000).toFixed(2) + ' tn')
           + (isValidNum(ch) && Math.round(ch) !== 0 ? '<span class="delta ' + (ch > 0 ? 'up' : 'down') + '">' + esc(bn(ch)) + '</span>' : '');
         const z = window.nlZone(c13 && c13.pct);
         el('mkNetLiqZone').textContent = z.label
