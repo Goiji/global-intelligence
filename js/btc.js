@@ -1185,8 +1185,9 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     if(window.giSetSpark) window.giSetSpark('spDvol', d, { upIsBad:true, dec:0 });
   }
 
-  // ---------- Options positioning (Deribit): 25Δ risk reversal tile + dealer gamma (GEX) panel ----------
-  // ทั้งสองมาจาก /.netlify/functions/options-gex (คำนวณจาก option BTC ทุกตัวบน Deribit แคช 5 นาที)
+  // ---------- Options positioning: 25Δ risk reversal tile + dealer gamma (GEX) panel ----------
+  // ทั้งสองมาจาก /.netlify/functions/options-gex แคช 5 นาที · GEX รวม option BTC จาก Deribit, OKX, Bybit, Binance
+  // (กระดานไหนดึงไม่ได้ก็ใช้ที่เหลือ) · RR ใช้ Deribit กระดานเดียว (สำรองด้วยกระดานถัดไป)
   // ไม่มีตัวสำรองฝั่งหน้าเว็บ: ถ้าเซิร์ฟเวอร์ดึงไม่ได้ การ์ดจะบอกว่าดึงไม่สำเร็จ
   const fmtPx = (v) => isNum(v) ? '$' + Math.round(v).toLocaleString('en-US') : '–';
   const fmtSignPct = (v, dec) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(dec == null ? 1 : dec) + '%';
@@ -1271,10 +1272,22 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       const days = Math.max(1, Math.round((hist[hist.length - 1][0] - hist[0][0]) / 86400000));
       window.giSetSpark('spRr', { hist }, { dec: 1, color: 'var(--cool)', cap: tr('RR 30 วัน ย้อนหลัง ' + days + ' วัน', 'RR 30d, last ' + days + ' days') });
     }
-    el('rrZone').title = 'Deribit · ' + (d.at || '') + (d.stale ? ' (stale)' : '');
+    el('rrZone').title = exName((d.rr && d.rr.src) || 'deribit') + ' · ' + (d.at || '') + (d.stale ? ' (stale)' : '');
   }
 
   const gexState = { data: null, band: 0.2, at: 0, loading: false };
+  const EX_NAMES = { deribit: 'Deribit', okx: 'OKX', bybit: 'Bybit', binance: 'Binance' };
+  function exName(ex){ return EX_NAMES[ex] || ex; }
+  // บรรทัดบอกว่ารวมกระดานไหนบ้าง สัดส่วนตาม open interest และกระดานที่รอบนี้ดึงไม่ได้
+  function gexSourcesText(src){
+    if(!Array.isArray(src) || !src.length) return tr('ข้อมูลจาก Deribit', 'Data from Deribit');
+    const ok = src.filter(s => s.ok), bad = src.filter(s => !s.ok);
+    let t = tr('รวม option จาก ' + ok.length + ' กระดาน: ', 'Options from ' + ok.length + ' exchanges: ')
+      + ok.slice().sort((a, b) => b.share - a.share).map(s => exName(s.ex) + ' ' + Math.round(s.share) + '%').join(' · ')
+      + tr(' (สัดส่วนตามจำนวนสัญญาที่ค้างอยู่)', ' (share of open contracts)');
+    if(bad.length) t += tr(' · รอบนี้ดึง ' + bad.map(s => exName(s.ex)).join(', ') + ' ไม่ได้ จึงใช้กระดานที่เหลือ', ' · ' + bad.map(s => exName(s.ex)).join(', ') + ' could not be loaded this time, so the rest are used');
+    return t;
+  }
   function gexMeaning(g, spot){
     const z = g.zeroGamma, pos = g.total >= 0;
     const dist = isNum(z) ? z / spot - 1 : null;
@@ -1290,7 +1303,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     }else flip = tr(' · ไม่มีจุดเปลี่ยนในช่วง ±30% จากราคาตอนนี้', ' · no flip within ±30% of the current price');
     return [pos ? 'pos' : 'neg', head + flip];
   }
-  // แบบจำลองนี้บอกได้แค่ "ขนาดคร่าว ๆ" (Deribit อย่างเดียว + สมมติว่า dealer ถือฝั่งไหน) จึงปัดเหลือ 2 หลักแรก
+  // แบบจำลองนี้บอกได้แค่ "ขนาดคร่าว ๆ" (ไม่รู้ว่า dealer ถืออะไรจริง ต้องสมมติ) จึงปัดเหลือ 2 หลักแรก
   // ไม่ให้ตัวเลขอย่าง 20,389 BTC ดูแม่นกว่าที่โมเดลรู้จริง
   function gexRoughBtc(v){
     const a = Math.abs(v);
@@ -1303,9 +1316,10 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const g = d.gex, spot = d.spot;
     if(g && isNum(g.total)) giPub('gex', { total: g.total, zeroGamma: g.zeroGamma, spot });
     el('gexSpot').textContent = fmtPx(spot);
-    el('gexSpotSub').textContent = tr('ดัชนี Deribit', 'Deribit index') + ' · ' + new Date(d.at).toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' }) + (d.stale ? tr(' (ค่าเก่า)', ' (stale)') : '');
+    el('gexSpotSub').textContent = tr('ดัชนี ', '') + exName(d.spotSrc || 'deribit') + tr('', ' index') + ' · ' + new Date(d.at).toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' }) + (d.stale ? tr(' (ค่าเก่า)', ' (stale)') : '');
     el('gexZero').textContent = fmtPx(g.zeroGamma);
     el('gexZeroSub').textContent = isNum(g.zeroGamma) ? fmtSignPct(g.zeroGamma / spot - 1) + tr(' จากราคาตอนนี้', ' from price') : tr('ไม่มีในช่วง ±30%', 'none within ±30%');
+    const srcEl = el('gexSrc'); if(srcEl) srcEl.textContent = gexSourcesText(d.sources);
     el('gexTotal').textContent = fmtUsdBig(g.total);
     el('gexTotal').style.color = g.total >= 0 ? 'var(--green)' : 'var(--red)';
     el('gexTotalSub').textContent = tr('ต่อราคาขยับ 1% · ', 'per 1% move · ') + (g.total >= 0 ? tr('บวก = หน่วง', 'positive = damping') : tr('ลบ = เร่ง', 'negative = amplifying'));
@@ -1381,8 +1395,8 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('ราคา BTC รายวัน กับ call wall, put wall, zero gamma และ max pain', 'Daily BTC price with call wall, put wall, zero gamma and max pain') + '">' + s.join('') + '</svg>';
     const hEl = el('gexLvHist'); if(hEl) hEl.hidden = !histDays;
     const note = el('gexLvNote');
-    if(note) note.textContent = tr('แท่งเทียน: BTC-PERPETUAL รายวันจาก Deribit · เส้นคือระดับล่าสุดตอนนี้ · Max pain = ราคาที่ถ้า option หมดอายุตรงนั้น คนถือ option ได้เงินคืนน้อยสุด (รวมทุกวันหมดอายุ' + (mp.next && isNum(mp.next.k) ? ', ชุดใกล้สุด ' + mp.next.code + ' อยู่ที่ ' + fmtPx(mp.next.k) : '') + ') · Call/Put wall ในการ์ดนี้ใช้ gamma ไม่ใช่ open interest จึงมักอยู่ใกล้ราคามากกว่าเว็บที่ใช้ OI · เริ่มบันทึกระดับทุกวันตั้งแต่ 29 พ.ย. 2026 (ตอนนี้มี ' + hist.length + ' วัน) พอครบหลายเดือนจะทำ backtest ได้ว่าราคาเคารพระดับพวกนี้แค่ไหน',
-      'Candles: Deribit BTC-PERPETUAL daily · lines are the levels right now · Max pain = the price at which expiring options would pay holders the least (all expiries' + (mp.next && isNum(mp.next.k) ? '; next expiry ' + mp.next.code + ': ' + fmtPx(mp.next.k) : '') + ') · Call/put walls here use gamma, not open interest, so they tend to sit closer to price than on sites that use OI · Levels are saved daily since 29 Nov 2026 (' + hist.length + ' days so far); after a few months they can be backtested.');
+    if(note) note.textContent = tr('แท่งเทียน: BTC-PERPETUAL รายวันจาก Deribit · เส้นคือระดับล่าสุดตอนนี้ · Max pain = ราคาที่ถ้า option หมดอายุตรงนั้น คนถือ option ได้เงินคืนน้อยสุด (รวมทุกวันหมดอายุ' + (mp.next && isNum(mp.next.k) ? ', ชุดใกล้สุด ' + mp.next.code + ' อยู่ที่ ' + fmtPx(mp.next.k) : '') + ') · Call/Put wall ในการ์ดนี้ใช้ gamma ไม่ใช่ open interest จึงมักอยู่ใกล้ราคามากกว่าเว็บที่ใช้ OI · เริ่มบันทึกระดับทุกวันตั้งแต่ 29 พ.ย. 2026 (ตอนนี้มี ' + hist.length + ' วัน) · วันที่ 29 พ.ย. คิดจาก Deribit อย่างเดียว ตั้งแต่ 30 พ.ย. 2026 คิดจากทุกกระดานรวมกัน พอครบหลายเดือนจะทำ backtest ได้ว่าราคาเคารพระดับพวกนี้แค่ไหน',
+      'Candles: Deribit BTC-PERPETUAL daily · lines are the levels right now · Max pain = the price at which expiring options would pay holders the least (all expiries' + (mp.next && isNum(mp.next.k) ? '; next expiry ' + mp.next.code + ': ' + fmtPx(mp.next.k) : '') + ') · Call/put walls here use gamma, not open interest, so they tend to sit closer to price than on sites that use OI · Levels are saved daily since 29 Nov 2026 (' + hist.length + ' days so far; 29 Nov is Deribit only, from 30 Nov 2026 all exchanges together); after a few months they can be backtested.');
   }
   (function(){ const b = el('gexLvDays'); if(!b || !b.querySelectorAll) return; b.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { gexLvDays = +btn.dataset.days; b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === btn)); renderGexLevels(); })); })();
 
@@ -1483,7 +1497,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       if(vpState.data) renderVp();
     }catch(e){
       if(!gexState.data){
-        el('gexMeaning').textContent = tr('ดึงข้อมูล option จาก Deribit ไม่สำเร็จ ลองใหม่ภายหลัง', 'Could not load Deribit option data. Try again later.');
+        el('gexMeaning').textContent = tr('ดึงข้อมูล option ไม่สำเร็จ ลองใหม่ภายหลัง', 'Could not load option data. Try again later.');
         el('rrZone').textContent = tr('ดึงไม่สำเร็จ', 'Unavailable');
       }
     }finally{ gexState.loading = false; }
@@ -1656,7 +1670,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     });
   })();
   setInterval(() => { if(document.body.classList.contains('theme-btc') && !document.hidden){ fetchOptionsGex(false); fetchVpoc(false); } }, 5 * 60 * 1000);
-  if(typeof window !== 'undefined') window.__optTest = { gexRoughBtc, buildVolumeProfile, parseDeribitChart, rrZone, rrTipHtml, rrTermSvg, gexMeaning, niceStep, gexState, vpState };
+  if(typeof window !== 'undefined') window.__optTest = { gexSourcesText, gexRoughBtc, buildVolumeProfile, parseDeribitChart, rrZone, rrTipHtml, rrTermSvg, gexMeaning, niceStep, gexState, vpState };
 
   // ---------- BTC Spot ETF Flow (สหรัฐฯ รายวัน, US$ ล้าน) ----------
   // มาจาก /.netlify/functions/etf-flow เท่านั้น (Farside ไม่มี CORS และกันบอท ต้องดึงฝั่งเซิร์ฟเวอร์)

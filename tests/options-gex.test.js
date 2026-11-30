@@ -199,3 +199,119 @@ test('index.html: GEX panel, RR tile and VPOC panel on the BTC tab, wired to the
   const fs = require('node:fs');
   assert.match(fs.readFileSync(require.resolve('../functions/[[path]].js'), 'utf8'), /'options-gex': optionsGex/);
 });
+
+// ---- the whole market: OKX, Bybit and Binance pooled with Deribit ----
+const EXP = Date.UTC(2026, 11, 25, 8); // 25DEC26
+function okxBook() {
+  const data = [], oi = [];
+  for (let k = 50000; k <= 70000; k += 2000) for (const t of ['C', 'P']) {
+    const id = `BTC-USD-261225-${k}-${t}`;
+    data.push({ instId: id, markVol: '0.5', fwdPx: '60100' });
+    oi.push({ instId: id, oi: '1000', oiCcy: '10' });
+  }
+  return [{ code: '0', data }, { code: '0', data: oi }];
+}
+function bybitBook() {
+  const list = [];
+  for (let k = 50000; k <= 70000; k += 2000) for (const t of ['C', 'P']) list.push({ symbol: `BTC-25DEC26-${k}-${t}${k % 4000 ? '-USDT' : ''}`, markIv: '0.5', openInterest: '20', underlyingPrice: '60050', indexPrice: '59990' });
+  return { retCode: 0, result: { list } };
+}
+function binanceBook() {
+  const mark = [{ symbol: 'ETH-261225-3000-C', markIV: '0.5' }], oi = [];
+  for (let k = 50000; k <= 70000; k += 2000) for (const t of ['C', 'P']) {
+    mark.push({ symbol: `BTC-261225-${k}-${t}`, markIV: '0.5', riskFreeInterest: '0.04' });
+    oi.push({ symbol: `BTC-261225-${k}-${t}`, sumOpenInterest: '5' });
+  }
+  return { mark, index: { indexPrice: '60000' }, oi: { 261225: oi } };
+}
+
+test('exchange parsers: OKX, Bybit and Binance rows share Deribit expiry codes and BTC open interest', () => {
+  assert.equal(T.codeOf(EXP), '25DEC26');
+  assert.equal(T.codeOf(Date.UTC(2026, 11, 4, 8)), '4DEC26');
+  assert.deepEqual(T.parseYmd('BTC-USD-261225-100000-C'), { expiry: EXP, strike: 100000, type: 'C', code: '25DEC26' });
+  assert.deepEqual(T.parseYmd('BTC-261225-85000-P'), { expiry: EXP, strike: 85000, type: 'P', code: '25DEC26' });
+  assert.equal(T.parseYmd('ETH-261225-3000-C'), null);
+  assert.equal(T.parseInstrument('BTC-25DEC26-60000-C-USDT').code, '25DEC26');
+
+  const [s, o] = okxBook();
+  const okx = T.parseOkx(s, o, NOW).options;
+  assert.equal(okx.length, 22); assert.ok(okx.every((r) => r.oi === 10 && r.F === 60100 && r.iv === 0.5 && r.ex === 'okx' && r.code === '25DEC26'));
+  assert.throws(() => T.parseOkx({ code: '50011', msg: 'too many' }, null, NOW), /okx: too many/);
+
+  const by = T.parseBybit(bybitBook(), NOW);
+  assert.equal(by.options.length, 22); assert.equal(by.spot, 59990);
+  assert.ok(by.options.every((r) => r.oi === 20 && r.F === 60050 && r.ex === 'bybit'));
+  assert.throws(() => T.parseBybit({ retCode: 10001, retMsg: 'nope' }, NOW), /bybit: nope/);
+
+  const b = binanceBook();
+  assert.deepEqual(T.binanceExpiries(b.mark), ['261225']);
+  const bn = T.parseBinance(b.mark, b.index, b.oi, NOW);
+  assert.equal(bn.options.length, 22); assert.equal(bn.spot, 60000);
+  assert.ok(bn.options.every((r) => r.oi === 5 && r.F > 60000 && r.F < 60300), 'forward = index × e^(rT)');
+  assert.throws(() => T.parseBinance(b.mark, {}, b.oi, NOW), /no index/);
+});
+
+test('pooled market: OI adds up by strike, shares per exchange, a failed exchange is listed and skipped', () => {
+  const deribit = { ex: 'deribit', ...T.parseBook(book(), NOW) };
+  const [s, o] = okxBook();
+  const okx = { ex: 'okx', ...T.parseOkx(s, o, NOW) };
+  const alone = T.compute([deribit], NOW, {});
+  const both = T.compute([deribit, okx], NOW, { bybit: 'HTTP 403', binance: 'timeout' });
+  const row = (d, k) => d.gex.byStrike.find((r) => r.k === k);
+  assert.ok(Math.abs(row(both, 60000).callOi - row(alone, 60000).callOi - 10) < 0.2, 'OKX adds 10 BTC of calls at 60k');
+  assert.equal(both.spot, 60000); assert.equal(both.spotSrc, 'deribit');
+  assert.equal(both.rr.src, 'deribit');
+  assert.deepEqual(both.sources.map((x) => [x.ex, x.ok]), [['deribit', true], ['okx', true], ['bybit', false], ['binance', false]]);
+  assert.equal(both.sources[2].err, 'HTTP 403');
+  assert.ok(Math.abs(both.sources[0].share + both.sources[1].share - 100) < 0.2);
+  // Deribit down → spot and RR come from the next exchange that has them
+  const noDer = T.compute([okx, { ex: 'bybit', ...T.parseBybit(bybitBook(), NOW) }], NOW, { deribit: 'HTTP 500' });
+  assert.equal(noDer.spotSrc, 'bybit'); assert.equal(noDer.spot, 59990); assert.equal(noDer.rr.src, 'okx');
+  // same contract on two exchanges → one pooled row
+  const pooled = T.poolRows([...okx.options, ...okx.options]);
+  assert.equal(pooled.length, okx.options.length); assert.ok(pooled.every((r) => r.oi === 20 && Math.abs(r.iv - 0.5) < 1e-12));
+  // daily row records which exchanges went in
+  const d = T.addDaily([], { ...both, at: '2026-11-30T01:00:00Z' });
+  assert.deepEqual(d[0].ex, ['deribit', 'okx']);
+  assert.equal(T.BASIS_SINCE, '2026-11-30');
+});
+
+test('handler: pools every exchange that answers; one failing does not stop the card', async (t) => {
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; T._clear(); });
+  T._clear();
+  const [s, o] = okxBook(), b = binanceBook();
+  const reply = (x) => ({ ok: true, status: 200, text: async () => (typeof x === 'string' ? x : JSON.stringify(x)) });
+  const seen = [];
+  global.fetch = async (url) => {
+    seen.push(url);
+    if (/get_book_summary/.test(url)) return reply(book());
+    if (/get_tradingview/.test(url)) return { ok: false, status: 500 };
+    if (/opt-summary/.test(url)) return reply(s);
+    if (/okx.com.*open-interest/.test(url)) return reply(o);
+    if (/bybit/.test(url)) return { ok: false, status: 403 };
+    if (/eapi\/v1\/mark/.test(url)) return reply(b.mark);
+    if (/eapi\/v1\/index/.test(url)) return reply(b.index);
+    if (/eapi\/v1\/openInterest/.test(url)) { assert.match(url, /expiration=261225/); return reply(b.oi[261225]); }
+    throw new Error('unexpected ' + url);
+  };
+  const res = await fn.handler({});
+  const body = JSON.parse(res.body);
+  assert.equal(res.statusCode, 200);
+  assert.equal(body.source, 'deribit+okx+binance');
+  assert.deepEqual(body.sources.filter((x) => !x.ok).map((x) => x.ex), ['bybit']);
+  assert.match(body.sources.find((x) => x.ex === 'bybit').err, /HTTP 403/);
+  assert.deepEqual(body.daily[0].ex, ['deribit', 'okx', 'binance']);
+  assert.equal(body.basisSince, '2026-11-30');
+  assert.ok(seen.some((u) => /bybit/.test(u)));
+});
+
+test('GEX card: says which exchanges went in and which could not be loaded, in plain words', async () => {
+  const api = await page();
+  const txt = api.gexSourcesText([{ ex: 'deribit', ok: true, share: 70.2 }, { ex: 'okx', ok: true, share: 20 }, { ex: 'binance', ok: true, share: 9.8 }, { ex: 'bybit', ok: false, err: 'HTTP 403' }]);
+  assert.match(txt, /3 กระดาน: Deribit 70% · OKX 20% · Binance 10%/);
+  assert.match(txt, /ดึง Bybit ไม่ได้ จึงใช้กระดานที่เหลือ/);
+  assert.match(api.gexSourcesText(null), /Deribit/);
+  assert.match(HTML, /id="gexSrc"/);
+  assert.match(HTML, /Deribit, OKX, Bybit และ Binance/);
+});

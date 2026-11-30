@@ -389,6 +389,7 @@ body{margin:0}
   #btcTab .gx b{display:block; font-size:21px; font-weight:700; margin-top:4px; font-variant-numeric:tabular-nums; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   #btcTab .gx small{display:block; font-size:11px; color:var(--sub); margin-top:2px; line-height:1.45;}
   @media (max-width:800px){ #btcTab .gx b{font-size:18px;} }
+  #btcTab .gex-src{font-size:11.5px; line-height:1.55; margin:8px 0 0;}
   #btcTab .gex-meaning{font-size:12.5px; line-height:1.65; color:var(--text); margin:12px 0 10px; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,.03); border-left:3px solid var(--line);}
   #btcTab .gex-meaning.pos{border-left-color:var(--green);}
   #btcTab .gex-meaning.neg{border-left-color:var(--red);}
@@ -2736,7 +2737,7 @@ window.setHeaderStamp();
       </div>
     </div>
 
-    <!-- DEALER GAMMA (GEX) from Deribit options; see /.netlify/functions/options-gex -->
+    <!-- DEALER GAMMA (GEX) from Deribit + OKX + Bybit + Binance options; see /.netlify/functions/options-gex -->
     <div class="panel chart-panel gex-panel" id="btcSecOpt">
       <div class="liq-head">
         <h2 style="margin-bottom:0;"><span data-en="BTC Dealer Gamma (GEX) and zero gamma">BTC Dealer Gamma (GEX) และจุด Zero Gamma</span> <div class="tip"><button type="button" class="tip-btn" aria-label="GEX คืออะไร" data-en-aria="What is GEX?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
@@ -2744,7 +2745,7 @@ window.setHeaderStamp();
           <p><b>GEX คืออะไร</b><br>
           • คนขาย option (dealer) ต้องคอยซื้อขาย BTC เพื่อกันความเสี่ยงตลอดเวลา<br>
           • GEX = ถ้าราคาขยับ 1% dealer ทั้งตลาดต้องซื้อหรือขาย BTC เท่าไร<br>
-          • คิดจาก option BTC ทุกตัวบน Deribit (ตลาด option คริปโตใหญ่สุด)</p>
+          • คิดจาก option BTC ทุกตัวบน Deribit, OKX, Bybit และ Binance รวมกัน (ทั้งตลาด ไม่ใช่กระดานเดียว)</p>
           <p><b>🟡 Zero gamma = เส้นแบ่งโหมด</b><br>
           • ราคาอยู่ <b>เหนือ</b> เส้นนี้ → dealer ขายตอนขึ้น ซื้อตอนลง → ราคามักแกว่งในกรอบ<br>
           • ราคาอยู่ <b>ใต้</b> เส้นนี้ → dealer ขายตามตอนลง ซื้อตามตอนขึ้น → ราคามักวิ่งแรง</p>
@@ -2763,14 +2764,15 @@ window.setHeaderStamp();
           • กล่องด้านล่าง = ถ้าราคาขยับ ±5% / ±10% dealer ต้องซื้อหรือขาย BTC ประมาณเท่าไร</p>
           <p><b>⚠️ เป็นแบบจำลอง ไม่ใช่กฎ</b><br>
           • ไม่มีใครรู้ว่า dealer ถืออะไรจริง ใช้สมมติฐานมาตรฐาน (SqueezeMetrics / SpotGamma): ลูกค้าขาย call ซื้อ put<br>
-          • greeks จาก Black-76 กับ mark IV ของ Deribit · รวมทุกวันหมดอายุ (ยกเว้นที่จะหมดใน 1 ชม.)<br>
-          • ไม่รวม CME / OKX / Bybit · อัปเดตทุก 5 นาที</p>
+          • greeks จาก Black-76 กับ mark IV ของแต่ละกระดาน · รวมทุกวันหมดอายุ (ยกเว้นที่จะหมดใน 1 ชม.)<br>
+          • ถ้ากระดานไหนดึงไม่ได้ จะใช้กระดานที่เหลือ และบอกไว้ใต้ตัวเลข<br>
+          • ไม่รวม CME, IBIT และ Derive (เล็กมาก) · อัปเดตทุก 5 นาที</p>
           </div>
           <div class="i18n-en" lang="en">
           <p><b>What GEX is</b><br>
           • Option sellers (dealers) trade BTC all the time to stay hedged<br>
           • GEX = how much BTC dealers as a whole must buy or sell for each 1% move<br>
-          • Built from every BTC option on Deribit (the largest crypto options exchange)</p>
+          • Built from every BTC option on Deribit, OKX, Bybit and Binance together (the whole market, not one exchange)</p>
           <p><b>🟡 Zero gamma = the line between two modes</b><br>
           • Price <b>above</b> it → dealers sell rallies and buy dips → price tends to stay in a range<br>
           • Price <b>below</b> it → dealers sell into falls and buy into rallies → price tends to move hard</p>
@@ -2789,8 +2791,9 @@ window.setHeaderStamp();
           • Boxes below = roughly how much BTC dealers must buy or sell on a ±5% / ±10% move</p>
           <p><b>⚠️ A model, not a rule</b><br>
           • Nobody knows dealers' real books. Standard assumption (SqueezeMetrics / SpotGamma): customers sell calls and buy puts<br>
-          • Greeks from Black-76 with Deribit mark IV · all expiries (except those within the hour)<br>
-          • CME / OKX / Bybit not included · refreshed every 5 minutes</p>
+          • Greeks from Black-76 with each exchange's mark IV · all expiries (except those within the hour)<br>
+          • If an exchange can't be loaded, the rest are used and the card says so under the figures<br>
+          • CME, IBIT and Derive (very small) not included · refreshed every 5 minutes</p>
           </div>
         </div></div></h2>
         <div class="liq-ranges" id="gexRanges" role="group" aria-label="ช่วงราคา" data-en-aria="Price range">
@@ -2804,8 +2807,9 @@ window.setHeaderStamp();
         <div class="gx"><span class="k" data-en="Call wall / Put wall">Call wall / Put wall</span><b id="gexWalls">–</b><small id="gexWallsSub"></small></div>
         <div class="gx mp"><span class="k">Max pain</span><b id="gexMaxPain">–</b><small id="gexMaxPainSub"></small></div>
       </div>
+      <p class="muted gex-src" id="gexSrc"></p>
       <div class="gex-meaning" id="gexMeaning" data-en="Loading…">กำลังโหลด…</div>
-      <div class="model-note" data-en="⚙️ Model, not a ledger: Deribit options only (most of the BTC options market, but not IBIT or CME), and it assumes dealers are long calls and short puts. Read the figures as rough size and direction.">⚙️ เป็นแบบจำลอง ไม่ใช่สถานะจริง: นับเฉพาะ option บน Deribit (ส่วนใหญ่ของตลาด option BTC แต่ไม่รวม IBIT และ CME) และสมมติว่า dealer ถือ call ยาว/put สั้น ตัวเลขจึงบอกได้แค่ขนาดและทิศทางคร่าว ๆ</div>
+      <div class="model-note" data-en="⚙️ Model, not a ledger: options from Deribit, OKX, Bybit and Binance (not IBIT or CME), and it assumes dealers are long calls and short puts. Read the figures as rough size and direction.">⚙️ เป็นแบบจำลอง ไม่ใช่สถานะจริง: นับ option จาก Deribit, OKX, Bybit และ Binance (ไม่รวม IBIT และ CME) และสมมติว่า dealer ถือ call ยาว/put สั้น ตัวเลขจึงบอกได้แค่ขนาดและทิศทางคร่าว ๆ</div>
       <h3 class="gex-sub" data-en="BTC price against the option levels">ราคา BTC เทียบกับระดับจาก option</h3>
       <div class="liq-ranges gex-lv-days" id="gexLvDays" role="group" aria-label="ช่วงเวลา" data-en-aria="Period"><button type="button" data-days="60" data-en="60 days">60 วัน</button><button type="button" data-days="120" class="on" data-en="120 days">120 วัน</button><button type="button" data-days="180" data-en="180 days">180 วัน</button></div>
       <div class="gex-levels" id="gexLevels"><p class="muted" data-en="Loading…">กำลังโหลด…</p></div>
@@ -2818,7 +2822,7 @@ window.setHeaderStamp();
       <div class="rekt-grid gex-flows" id="gexFlows"></div>
       <div class="rekt-ex" id="gexExp"></div>
       <div class="liq-foot">
-        <details class="src-note" style="margin-top:0;"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="gexNote" data-en="Deribit public API (every listed BTC option: open interest, mark IV, forward price), greeks computed here with Black-76, refreshed every 5 minutes">Deribit public API (option BTC ทุกตัว: open interest, mark IV, ราคา forward) คำนวณ greeks เองด้วย Black-76 อัปเดตทุก 5 นาที</div></details>
+        <details class="src-note" style="margin-top:0;"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="gexNote" data-en="Free public APIs of Deribit, OKX, Bybit and Binance (every listed BTC option: open interest, mark IV, forward price), pooled by strike; greeks computed here with Black-76, refreshed every 5 minutes. Candles: Deribit BTC-PERPETUAL.">API สาธารณะฟรีของ Deribit, OKX, Bybit และ Binance (option BTC ทุกตัว: open interest, mark IV, ราคา forward) รวมกันตาม strike คำนวณ greeks เองด้วย Black-76 อัปเดตทุก 5 นาที · แท่งเทียน: Deribit BTC-PERPETUAL</div></details>
         <a class="tv-btn" style="margin-top:0;" href="https://www.deribit.com/statistics/BTC/metrics/options" target="_blank" rel="noopener noreferrer"><span data-en="Open interest on Deribit ↗">ดู open interest บน Deribit ↗</span></a>
       </div>
     </div>
@@ -3114,7 +3118,7 @@ window.setHeaderStamp();
 
 </div>
 
-<script src="js/btc.js?v=b5e7b3384d"></script>
+<script src="js/btc.js?v=77675df586"></script>
 
 <style>
   /* ---------- on-chain section (cost basis · holders · power law · Strategy) ---------- */
