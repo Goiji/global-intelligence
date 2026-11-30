@@ -39,7 +39,8 @@ test('a risk-off mix turns stocks/BTC red and bonds/gold green, and every vote s
       dollar: ser(end, 100, 102), spxew: { rel1m: -2.1 }, usjp10y: Object.assign(ser(end, 3.0, 2.6), { chg1m: -0.4 })
     },
     extra: { ry10: { value: 2.1, change1m: -0.3 }, be10: { value: 2.6 }, ism: { value: 48.5 } },
-    btcScore: { v: 3.2 }, dvol: ser(end, 50, 82), etf: { sum5: -900 }, gex: { total: -5e6 }, stable: { key: 'out', p30: -2 }
+    btcScore: { v: 3.2 }, dvol: ser(end, 50, 82), etf: { sum5: -900 }, gex: { total: -5e6 }, stable: { key: 'out', p30: -2 },
+    pi: { v: 0.95, ch: 0.08, sinceCross: null }
   };
   const res = A.compute(G);
   assert.equal(res.used, res.total);
@@ -79,4 +80,14 @@ test('every element the card writes to exists, and the script is loaded after ov
   assert.ok(raw.indexOf('id="allocCard"') > raw.indexOf('id="aiBrief"'), 'tilt card is the last card of the Overview tab');
   assert.ok(raw.indexOf('id="allocCard"') < raw.indexOf('id="marketsTab"'));
   assert.ok(raw.indexOf('src="js/overview.js') < raw.indexOf('src="js/allocation.js'));
+});
+
+test('Pi Cycle Top only ever votes against BTC: near/just crossed = −1, far = no vote', () => {
+  const pi = (x) => row(A.compute({ pi: x }), 'btc').now.list.find((v) => v.key === 'pi');
+  assert.equal(pi({ v: 0.95 }).d, -1);
+  assert.equal(pi({ v: 0.6, sinceCross: 40 }).d, -1, 'a cross in the last 3 months still counts');
+  assert.ok(!pi({ v: 0.8 }).d, '0.75–0.9 is a warning, not a vote');
+  assert.ok(!pi({ v: 0.38, ch: -0.01, sinceCross: 2000 }).d);
+  assert.match(pi({ v: 0.38 }).why, /0\.75/);
+  assert.equal(pi({ v: 0.38 }).go, 'ocPiPanel');
 });

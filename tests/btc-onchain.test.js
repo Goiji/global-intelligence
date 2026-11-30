@@ -157,6 +157,37 @@ test('holder verdict: LTH down + STH up over 30 days reads as distribution', asy
   assert.ok(v.dL < 0 && v.dS > 0);
 });
 
+test('Pi Cycle Top: 111-day vs 2× 350-day averages, crosses and ratio', async () => {
+  const sb = await page();
+  const { sma, piCycle, piZone } = sb.__oc;
+  assert.deepEqual(Array.from(sma([1, 2, 3, 4], 2)), [null, 1.5, 2.5, 3.5]);
+  // flat price, then a 10× rally: the 111-day average overtakes 2× the 350-day one once
+  const price = Array.from({ length: 1200 }, (_, i) => (i < 900 ? 100 : 100 * Math.min(10, 1 + (i - 900) / 20)));
+  const P = piCycle(price);
+  assert.equal(P.crosses.length, 1);
+  const c = P.crosses[0];
+  assert.ok(P.a[c] >= P.b[c] && P.a[c - 1] < P.b[c - 1]);
+  assert.ok(Math.abs(P.r[899] - 0.5) < 1e-9, 'flat price: ratio is 1/2');
+  assert.equal(P.j, 1199);
+  assert.equal(P.sinceCross, 1199 - c);
+  assert.equal(piZone(0.5), 'far'); assert.equal(piZone(0.8), 'mid'); assert.equal(piZone(0.9), 'near');
+  assert.equal(piCycle([1, 2, 3]), null, 'too short for a 350-day average');
+});
+
+test('btc-holders ?only=price trims the payload to the daily price', async (t) => {
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; holders.__test._clearCache(); });
+  const raw = rawFiles();
+  const byFile = Object.fromEntries(Object.entries(holders.__test.FILES).map(([k, f]) => [f, raw[k]]));
+  global.fetch = async (url) => ({ ok: true, status: 200, text: async () => JSON.stringify(byFile[url.split('/').pop().replace('.json', '')]) });
+  holders.__test._clearCache();
+  const d = JSON.parse((await holders.handler({ queryStringParameters: { only: 'price' } })).body);
+  assert.deepEqual(Object.keys(d).sort(), ['days', 'price', 'source', 'start']);
+  assert.equal(d.price.length, N);
+  const full = JSON.parse((await holders.handler({})).body);
+  assert.ok(Array.isArray(full.rp) && full.cached, 'the full answer comes from the same cache');
+});
+
 test('Strategy average cost: a sale keeps the average, holdings follow the filings', async () => {
   const sb = await page();
   const tx = [{ date: '2026-01-01', type: 'buy', btc: 10, usd: 1000 }, { date: '2026-01-03', type: 'buy', btc: 10, usd: 3000 }, { date: '2026-01-05', type: 'sell', btc: 5, usd: 1500 }];
@@ -178,18 +209,22 @@ test('the section renders tiles, verdicts and tables from the two functions (Tha
   assert.match(html(sb, 'ocMstrTx'), /8-K/);
   assert.match(html(sb, 'ocCostChart'), /<svg/);
   assert.match(html(sb, 'ocPlChart'), /<path/);
+  assert.match(html(sb, 'ocPiTiles'), /111/);
+  assert.match(html(sb, 'ocPiVerdict'), /🟢|🟡|🔴/);
+  assert.match(html(sb, 'ocPiChart'), /<path/);
+  assert.ok(sb.GI_SIG && sb.GI_SIG.pi && typeof sb.GI_SIG.pi.v === 'number', 'Pi Cycle is published for the asset tilt table');
 });
 
 test('English mode: the on-chain section has no Thai left', async () => {
   const sb = await page('en');
-  for (const id of ['ocCostAsOf', 'ocCostTiles', 'ocCostPoints', 'ocHoldVerdict', 'ocHoldTiles', 'ocPlTiles', 'ocPlPoints', 'ocPlProj', 'ocMstrTiles', 'ocMstrPoints', 'ocMstrTx', 'ocMstrTop', 'ocNote', 'ocStatus', 'ocCostChart', 'ocPlChart', 'ocMstrChart']) {
+  for (const id of ['ocCostAsOf', 'ocCostTiles', 'ocCostPoints', 'ocHoldVerdict', 'ocHoldTiles', 'ocPlTiles', 'ocPlPoints', 'ocPlProj', 'ocPiAsOf', 'ocPiTiles', 'ocPiVerdict', 'ocPiPoints', 'ocPiLegend', 'ocPiChart', 'ocMstrTiles', 'ocMstrPoints', 'ocMstrTx', 'ocMstrTop', 'ocNote', 'ocStatus', 'ocCostChart', 'ocPlChart', 'ocMstrChart']) {
     assert.ok(!THAI.test(html(sb, id)), `#${id} has Thai in English mode: ${html(sb, id).slice(0, 160)}`);
   }
 });
 
 test('section is wired: inside the BTC tab, lazy load on tab open, Cloudflare routes', () => {
   const btc = HTML.slice(HTML.indexOf('<section id="btcTab"'));
-  for (const id of ['ocCostChart', 'ocLthChart', 'ocSthChart', 'ocRcChart', 'ocPlChart', 'ocMstrChart', 'ocMstrTx']) assert.match(btc, new RegExp('id="' + id + '"'));
+  for (const id of ['ocCostChart', 'ocLthChart', 'ocSthChart', 'ocRcChart', 'ocPlChart', 'ocPiChart', 'ocMstrChart', 'ocMstrTx']) assert.match(btc, new RegExp('id="' + id + '"'));
   assert.match(HTML, /tabId === 'btcTab' && typeof window\.ocActivate === 'function'/);
   const cf = require('fs').readFileSync(require('path').join(__dirname, '..', 'functions', '[[path]].js'), 'utf8');
   assert.match(cf, /'btc-holders': btcHolders/);

@@ -598,7 +598,7 @@ body{margin:0}
     .tip-btn::after{content:'';position:absolute;inset:-12px;border-radius:50%}
     .tv-arrow::after,.metric-link::after{content:'';position:absolute;inset:-12px -8px}
     .tv-btn{min-height:38px;display:inline-flex;align-items:center}
-    .liq-ranges button,.ug-seg button,.oc-seg button,#ocCostMode button,#ocCostRange button,#ocHoldRange button,#ocPlAxis button,#ocPlRange button{min-height:34px}
+    .liq-ranges button,.ug-seg button,.oc-seg button,#ocCostMode button,#ocCostRange button,#ocHoldRange button,#ocPlAxis button,#ocPlRange button,#ocPiRange button{min-height:34px}
   }
   @media (max-width:760px){
     [style*="font-size:10px"],[style*="font-size: 10px"],[style*="font-size:9px"],[style*="font-size:10.5px"]{font-size:11px!important}
@@ -1644,7 +1644,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=be60372e78"></script>
-<script src="js/allocation.js?v=5a32f8496f"></script>
+<script src="js/allocation.js?v=d415ca9cb3"></script>
 
 </section>
 
@@ -2789,7 +2789,7 @@ window.setHeaderStamp();
       </div>
     </div>
 
-    <!-- ON-CHAIN: market cost basis, long/short-term holders, power law, Strategy (MSTR) -->
+    <!-- ON-CHAIN: market cost basis, long/short-term holders, power law, Pi Cycle Top, Strategy (MSTR) -->
     <div class="oc-divider chart-panel" id="ocTop">
       <div class="oc-divider-t" data-en="On-chain: who holds, at what cost, and who is selling">On-chain: ใครถือ ต้นทุนเท่าไหร่ และใครกำลังขาย</div>
       <div class="oc-divider-s" id="ocStatus" data-en="Loading on-chain data…">กำลังโหลดข้อมูล on-chain…</div>
@@ -2882,6 +2882,33 @@ window.setHeaderStamp();
       <div class="oc-scroll"><table class="oc-table" id="ocPlProj"></table></div>
     </div>
 
+    <div class="panel chart-panel oc-panel" id="ocPiPanel">
+      <h2 style="margin-bottom:6px;"><span data-en="Pi Cycle Top: cycle-top signal">Pi Cycle Top: สัญญาณยอดรอบ</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Pi Cycle Top คืออะไร" data-en-aria="What is the Pi Cycle Top?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+        <div class="i18n-th">
+        <p><b>Pi Cycle Top คืออะไร:</b> เทียบเส้นเฉลี่ยราคา 111 วัน กับ 2 เท่าของเส้นเฉลี่ย 350 วัน · เส้น 111 วันตัดขึ้นเหนือเส้นยาว = ตลาดร้อนแรงจนเคยเป็นยอดรอบ · 350 ÷ 111 ≈ 3.15 ใกล้ค่า π จึงได้ชื่อนี้</p>
+        <p><b>ในอดีต:</b> ตัดขึ้น 4 ครั้ง (เม.ย. 2013, ธ.ค. 2013, ธ.ค. 2017, เม.ย. 2021) · ทุกครั้งห่างจากยอดจริงไม่กี่วัน · แต่พลาดยอด พ.ย. 2021 และรอบ 2024–2025</p>
+        <p><b>อ่านสี:</b> 🟢 อัตราส่วนต่ำกว่า 0.75 = ยังห่าง · 🟡 0.75–0.9 = เริ่มเข้าใกล้ · 🔴 0.9 ขึ้นไป = ใกล้ตัดหรือตัดแล้ว</p>
+        <p><b>ข้อควรรู้:</b> บอกได้แค่ยอด ไม่ได้บอกจุดซื้อ · เกิดไม่บ่อย ใช้ประกอบกับตัวอื่น</p>
+        </div>
+        <div class="i18n-en" lang="en">
+        <p><b>What it is:</b> the 111-day average price against twice the 350-day average · the 111-day line crossing above = a market hot enough to have marked past cycle tops · 350 ÷ 111 ≈ 3.15, close to π, hence the name</p>
+        <p><b>History:</b> crossed 4 times (Apr 2013, Dec 2013, Dec 2017, Apr 2021) · each within days of the real top · but it missed the Nov 2021 top and the 2024–2025 run</p>
+        <p><b>Colours:</b> 🟢 ratio below 0.75 = far · 🟡 0.75–0.9 = getting closer · 🔴 0.9 and up = about to cross or crossed</p>
+        <p><b>Keep in mind:</b> it only flags tops, not buying points · it fires rarely, use it with other signals</p>
+        </div>
+      </div></div></h2>
+      <div class="oc-asof" id="ocPiAsOf"></div>
+      <div class="oc-verdict" id="ocPiVerdict"></div>
+      <div class="oc-tiles" id="ocPiTiles"></div>
+      <ul class="oc-points" id="ocPiPoints"></ul>
+      <div class="oc-ctrl">
+        <div></div>
+        <div class="oc-seg" id="ocPiRange"><button type="button" data-v="1461">4Y</button><button type="button" data-v="0" class="on" data-en="All">ทั้งหมด</button></div>
+      </div>
+      <div class="oc-chart" id="ocPiChart"></div>
+      <div class="oc-legend" id="ocPiLegend"></div>
+    </div>
+
     <div class="panel chart-panel oc-panel" id="ocMstrPanel">
       <h2 style="margin-bottom:6px;"><span data-en="Strategy (MSTR): bitcoin holdings and profit/loss">Strategy (MSTR): ถือ BTC เท่าไหร่ กำไรหรือขาดทุน</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Strategy คือใคร" data-en-aria="Who is Strategy?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
         <div class="i18n-th">
@@ -2946,6 +2973,7 @@ window.setHeaderStamp();
   #btcTab .oc-verdict b{display:block;font-size:15px;margin-bottom:2px;color:#f6f1e6}
   #btcTab .oc-verdict.sell{border-color:rgba(224,80,95,.45);background:rgba(224,80,95,.08)}
   #btcTab .oc-verdict.buy{border-color:rgba(47,174,122,.45);background:rgba(47,174,122,.08)}
+  #btcTab .oc-verdict.warn{border-color:rgba(217,162,27,.45);background:rgba(217,162,27,.08)}
   #btcTab .oc-ctrl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
   #btcTab .oc-seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:2px;gap:2px;flex-wrap:wrap}
   #btcTab .oc-seg button{border:0!important;border-radius:999px!important;background:transparent!important;color:var(--muted)!important;font-size:12px!important;padding:5px 11px!important;margin:0!important;cursor:pointer;min-height:30px}
@@ -2975,7 +3003,7 @@ window.setHeaderStamp();
   #btcTab .oc-table small{color:var(--muted);font-size:11px}
 </style>
 
-<script src="js/btc-onchain.js?v=2acd99d1ff"></script>
+<script src="js/btc-onchain.js?v=79a82d45f1"></script>
 
 </section>
 

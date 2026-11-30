@@ -2,6 +2,7 @@
 // สคริปต์อื่นส่งค่าเข้ามาทาง window.GI_SIG แล้วเรียก window.giAllocUpdate(key):
 //   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM)
 //   btc.js      → btcScore, dvol, etf, stable, gex
+//   btc-onchain.js → pi (Pi Cycle Top: ดึงเฉพาะราคารายวันหลังหน้าโหลด แม้ยังไม่เปิดแท็บ BTC)
 // แต่ละอินดี้ "โหวต" +1 (ให้น้ำหนักมาก) / −1 (ให้น้ำหนักน้อย) / 0 (ไม่ชี้ทาง) ให้สินทรัพย์ที่มันเกี่ยวข้อง
 //   คอลัมน์ "ตอนนี้"            = ดูจากระดับของอินดี้วันนี้
 //   คอลัมน์ "กำลังเปลี่ยนไปทาง" = ดูจากทิศทาง ~1 เดือนล่าสุดของอินดี้
@@ -87,6 +88,7 @@
     if(G.etf && isNum(G.etf.sum5)) s.etf = { v: G.etf.sum5 };
     if(G.stable && G.stable.key && G.stable.key !== 'none') s.stable = G.stable;
     if(G.gex && isNum(G.gex.total)) s.gex = G.gex;
+    if(G.pi && isNum(G.pi.v)) s.pi = G.pi;
     return s;
   }
 
@@ -256,6 +258,16 @@
         const o = { txt: x.total >= 0 ? tr('บวก', 'positive') : tr('ลบ', 'negative') };
         if(x.total < 0){ o.now = { btc: -1 }; o.nowWhy = tr('ลบ: dealer เร่งการแกว่ง ราคาวิ่งแรงได้ง่าย', 'negative: dealers amplify moves, price can swing hard'); }
         else o.nowWhy = tr('บวก: dealer ช่วยหน่วงการแกว่ง', 'positive: dealers damp moves');
+        return o;
+      } },
+    // เกณฑ์เดียวกับสีบนการ์ด Pi Cycle Top (js/btc-onchain.js PI_ZONES) · บอกได้แค่ยอด จึงโหวตได้แค่ −1
+    { key: 'pi', go: 'ocPiPanel', name: 'Pi Cycle Top',
+      watch: { now: ['btc'], next: [] },
+      read(x){
+        const o = { txt: tr('อัตราส่วน ', 'ratio ') + x.v.toFixed(2) + (isNum(x.ch) ? tr(' · 1 เดือน ', ' · 1 month ') + sgn(x.ch) : '') };
+        if(isNum(x.sinceCross) && x.sinceCross <= 90){ o.now = { btc: -1 }; o.nowWhy = tr('เส้น 111 วันตัดเหนือ 2×350 วันใน 3 เดือนล่าสุด: เคยเป็นยอดรอบทุกครั้ง', 'the 111-day line crossed 2× the 350-day within 3 months: every past cross marked a cycle top'); }
+        else if(x.v >= 0.9){ o.now = { btc: -1 }; o.nowWhy = tr('0.9 ขึ้นไป: ใกล้ตัด ตลาดร้อนแรงแบบช่วงยอดรอบ', '0.9 or more: close to crossing, as hot as past cycle tops'); }
+        else o.nowWhy = x.v >= 0.75 ? tr('0.75–0.9: เริ่มเข้าใกล้ ยังไม่ใช่สัญญาณ', '0.75–0.9: getting closer, not a signal yet') : tr('ต่ำกว่า 0.75: ยังห่างจากสัญญาณยอด', 'below 0.75: far from a top signal');
         return o;
       } },
     { key: 'stable', go: 'stableNum', name: tr('มูลค่า stablecoin', 'Stablecoin supply'),
