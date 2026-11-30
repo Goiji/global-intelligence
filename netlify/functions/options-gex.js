@@ -1,14 +1,25 @@
-// Netlify Function: BTC options positioning from Deribit, for the ₿ tab.
+// Netlify Function: BTC options positioning from the whole listed market (Deribit, OKX, Bybit,
+// Binance), for the ₿ tab.
 //
 //   GET /.netlify/functions/options-gex
 //   → { at, spot, gex: { total, byStrike, zeroGamma, callWall, putWall, maxPain, curve, flows, expiries },
 //       candles: [[day ms, open, high, low, close], ...] (BTC-PERPETUAL daily, ~180 days, optional),
 //       daily: [{ d, spot, zg, cw, pw, mp, tot }, ...] (one snapshot per UTC day, last 180 days),
-//       rr: { cm: { '7': {...}, '30': {...}, '90': {...} }, expiries: [...], hist: [[ts, rr30], ...] }, source }
+//       rr: { cm: { '7': {...}, '30': {...}, '90': {...} }, expiries: [...], hist: [[ts, rr30], ...], src },
+//       sources: [{ ex, ok, n, oi, share, err? }], spotSrc, source }
 //
-// One public Deribit call (get_book_summary_by_currency, kind=option, no key) gives every listed BTC
-// option with its open interest, mark IV and forward price. Greeks come from Black-76 on that
-// forward with the mark IV (Deribit quotes options on the forward, so r = 0).
+// Every exchange is read from its free public API (no key) and turned into the same option rows
+// (expiry, strike, type, open interest in BTC, mark IV, forward). The rows are pooled, so GEX by
+// strike, zero gamma, walls, hedge flow and max pain cover all of them together. An exchange that
+// fails is left out for that run and listed in `sources` with ok: false; only all failing is an error.
+//   Deribit  get_book_summary_by_currency: OI, mark IV, forward (underlying_price), index
+//   OKX      opt-summary (markVol, fwdPx) + open-interest (oiCcy = BTC)
+//   Bybit    tickers category=option (markIv, openInterest, underlyingPrice); USDT-settled too
+//   Binance  eapi mark (markIV, riskFreeInterest) + openInterest per expiry + index; F = S·e^(rT)
+// Derive is left out: its book is tiny next to these and needs one call per expiry.
+// Greeks come from Black-76 on each row's forward with its mark IV (r = 0 on the forward).
+// The 25Δ risk reversal stays on one exchange's smile (Deribit, the biggest; the next one up if
+// Deribit is down) so different exchanges' IV quirks are not mixed into one curve.
 //
 // GEX uses the standard convention (SqueezeMetrics / SpotGamma): customers mostly sell calls
 // (covered calls, yield) and buy puts (protection), so dealers are LONG calls and SHORT puts.
@@ -27,7 +38,8 @@
 // (Σ call OI × max(0, K − k) + put OI × max(0, k − K)); given for the next sizeable expiry and for
 // all expiries pooled. A daily snapshot of the levels (spot, zero gamma, walls, max pain, total GEX)
 // is kept in its own store key so the levels can be backtested once enough days have built up;
-// Deribit offers no free history of these. ?daily=all returns every stored day.
+// nobody offers a free history of these. ?daily=all returns every stored day. Rows up to 2026-11-29
+// are Deribit only; from BASIS_SINCE they are the pooled market and carry `ex` (exchanges used).
 
 const TIMEOUT_MS = 8000;
 const TTL_S = 300;
@@ -44,6 +56,15 @@ const URL_CANDLES = 'https://www.deribit.com/api/v2/public/get_tradingview_chart
 const CANDLE_DAYS = 180;
 const DAILY_KEEP = 1500, DAILY_SHOW = 180;
 const MP_NEXT_MIN_OI = 1000;       // next expiry for max pain: the first with at least this many BTC of OI
+const BASIS_SINCE = '2026-11-30'; // daily rows from this UTC day on are the pooled market
+const EXCHANGES = ['deribit', 'okx', 'bybit', 'binance'];
+const URL_OKX_SUM = 'https://www.okx.com/api/v5/public/opt-summary?uly=BTC-USD';
+const URL_OKX_OI = 'https://www.okx.com/api/v5/public/open-interest?instType=OPTION&uly=BTC-USD';
+const URL_BYBIT = 'https://api.bybit.com/v5/market/tickers?category=option&baseCoin=BTC';
+const URL_BN_MARK = 'https://eapi.binance.com/eapi/v1/mark';
+const URL_BN_INDEX = 'https://eapi.binance.com/eapi/v1/index?underlying=BTCUSDT';
+const URL_BN_OI = 'https://eapi.binance.com/eapi/v1/openInterest?underlyingAsset=BTC&expiration=';
+const MIN_ROWS = 10;               // a non-Deribit exchange with fewer usable rows than this is treated as failed
 const MON = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
 
 let memCache = { data: null, expiresAt: 0, lastGood: null };
@@ -69,9 +90,86 @@ function greeks(F, K, sigma, T) {
 
 // "BTC-26MAR27-85000-P" → { expiry: ms at 08:00 UTC, strike, type: 'C'|'P', code: '26MAR27' }
 function parseInstrument(name) {
-  const m = /^BTC-(\d{1,2})([A-Z]{3})(\d{2})-(\d+(?:\.\d+)?)-([CP])$/.exec(String(name || ''));
+  const m = /^BTC-(\d{1,2})([A-Z]{3})(\d{2})-(\d+(?:\.\d+)?)-([CP])(?:-USDT|-USDC)?$/.exec(String(name || ''));
   if (!m || !(m[2] in MON)) return null;
   return { expiry: Date.UTC(2000 + Number(m[3]), MON[m[2]], Number(m[1]), 8), strike: Number(m[4]), type: m[5], code: m[1] + m[2] + m[3] };
+}
+
+const MON_NAMES = Object.keys(MON);
+// one expiry code for every exchange, Deribit style: ms → '4DEC26'
+function codeOf(ms) { const d = new Date(ms); return d.getUTCDate() + MON_NAMES[d.getUTCMonth()] + String(d.getUTCFullYear()).slice(2); }
+
+// "BTC-USD-261225-100000-C" (OKX) / "BTC-261225-85000-C" (Binance) → same shape as parseInstrument
+function parseYmd(name) {
+  const m = /^BTC-(?:USD-)?(\d{2})(\d{2})(\d{2})-(\d+(?:\.\d+)?)-([CP])$/.exec(String(name || ''));
+  if (!m) return null;
+  const expiry = Date.UTC(2000 + Number(m[1]), Number(m[2]) - 1, Number(m[3]), 8);
+  if (!isFinite(expiry)) return null;
+  return { expiry, strike: Number(m[4]), type: m[5], code: codeOf(expiry) };
+}
+
+// common row filter: not about to expire, sane forward and IV
+function optRow(p, F, iv, oi, now, ex) {
+  if (!p) return null;
+  const T = (p.expiry - now) / YEAR_MS;
+  if (!(T * YEAR_MS > MIN_T_MS) || !(F > 0) || !(iv > 0.05 && iv < 5)) return null;
+  return { ...p, T, F, iv, oi: oi > 0 ? oi : 0, ex };
+}
+const asJson = (t) => (typeof t === 'string' ? JSON.parse(t) : t);
+
+// OKX: summary (markVol, fwdPx) joined to open interest (oiCcy is in BTC)
+function parseOkx(sumText, oiText, now) {
+  const sum = asJson(sumText), oi = asJson(oiText);
+  if (!sum || String(sum.code) !== '0' || !Array.isArray(sum.data)) throw new Error('okx: ' + ((sum && sum.msg) || 'bad summary'));
+  const oiBy = new Map(((oi && oi.data) || []).map((r) => [r.instId, Number(r.oiCcy)]));
+  const out = [];
+  for (const r of sum.data) {
+    const o = optRow(parseYmd(r.instId), Number(r.fwdPx), Number(r.markVol), oiBy.get(r.instId), now, 'okx');
+    if (o) out.push(o);
+  }
+  if (out.length < MIN_ROWS) throw new Error('okx: too few options (' + out.length + ')');
+  return { options: out };
+}
+
+// Bybit: one call; markIv is a fraction, openInterest in BTC, underlyingPrice is the expiry's forward
+function parseBybit(text, now) {
+  const j = asJson(text);
+  if (!j || Number(j.retCode) !== 0) throw new Error('bybit: ' + ((j && j.retMsg) || 'bad reply'));
+  const out = [];
+  let spot = 0;
+  for (const r of (j.result && j.result.list) || []) {
+    const F = Number(r.underlyingPrice) || Number(r.indexPrice);
+    if (Number(r.indexPrice) > 0) spot = Number(r.indexPrice);
+    const o = optRow(parseInstrument(r.symbol), F, Number(r.markIv), Number(r.openInterest), now, 'bybit');
+    if (o) out.push(o);
+  }
+  if (out.length < MIN_ROWS) throw new Error('bybit: too few options (' + out.length + ')');
+  return { options: out, spot };
+}
+
+// Binance: mark (markIV, riskFreeInterest) + index; OI comes per expiry ({ '261225': [...] })
+function binanceExpiries(markText) {
+  const rows = asJson(markText);
+  if (!Array.isArray(rows)) throw new Error('binance: bad mark reply');
+  return [...new Set(rows.map((r) => /^BTC-(\d{6})-/.exec(r && r.symbol)).filter(Boolean).map((m) => m[1]))];
+}
+function parseBinance(markText, indexText, oiByExp, now) {
+  const rows = asJson(markText), idx = Number((asJson(indexText) || {}).indexPrice);
+  if (!Array.isArray(rows)) throw new Error('binance: bad mark reply');
+  if (!(idx > 0)) throw new Error('binance: no index');
+  const oiBy = new Map();
+  for (const list of Object.values(oiByExp || {})) for (const r of (Array.isArray(list) ? list : [])) oiBy.set(r.symbol, Number(r.sumOpenInterest));
+  const out = [];
+  for (const r of rows) {
+    const p = parseYmd(r && r.symbol);
+    if (!p) continue;
+    const rf = Number(r.riskFreeInterest), T = (p.expiry - now) / YEAR_MS;
+    const F = idx * Math.exp((isFinite(rf) ? rf : 0) * Math.max(0, T));
+    const o = optRow(p, F, Number(r.markIV), oiBy.get(r.symbol), now, 'binance');
+    if (o) out.push(o);
+  }
+  if (out.length < MIN_ROWS) throw new Error('binance: too few options (' + out.length + ')');
+  return { options: out, spot: idx };
 }
 
 // Deribit rows → usable options (OI > 0, sane IV, not about to expire)
@@ -89,7 +187,7 @@ function parseBook(text, now) {
     const idx = Number(r.estimated_delivery_price);
     if (idx > 0) spot = idx;
     if (!(T * YEAR_MS > MIN_T_MS) || !(F > 0) || !(iv > 0.05 && iv < 5)) continue;
-    out.push({ ...p, T, F, iv, oi: oi > 0 ? oi : 0 });
+    out.push({ ...p, T, F, iv, oi: oi > 0 ? oi : 0, ex: 'deribit' });
   }
   if (out.length < 20) throw new Error('too few options (' + out.length + ')');
   if (!(spot > 0)) spot = out.reduce((a, o) => (o.T < a.T ? o : a)).F;
@@ -241,9 +339,40 @@ function computeRr(options, now) {
 }
 function r2(x) { return Math.round(x * 100) / 100; }
 
-function compute(text, now) {
-  const { options, spot } = parseBook(text, now);
-  return { at: new Date(now).toISOString(), spot: Math.round(spot), count: options.length, gex: computeGex(options, spot), rr: computeRr(options, now) };
+// the same contract listed on several exchanges → one row: OI added, IV and forward OI-weighted.
+// Keeps the zero-gamma sweep at roughly one exchange's cost (Cloudflare caps CPU time per request).
+function poolRows(options) {
+  const by = new Map();
+  for (const o of options) {
+    if (!o.oi) continue;
+    const key = o.code + '|' + o.strike + '|' + o.type;
+    const r = by.get(key);
+    if (!r) { by.set(key, { ...o, ex: undefined, _w: o.oi, _iv: o.iv * o.oi, _F: o.F * o.oi }); continue; }
+    r.oi += o.oi; r._w += o.oi; r._iv += o.iv * o.oi; r._F += o.F * o.oi;
+  }
+  return [...by.values()].map(({ _w, _iv, _F, ex, ...r }) => ({ ...r, iv: _iv / _w, F: _F / _w }));
+}
+
+// sets: [{ ex, options, spot? }] from the exchanges that answered (a Deribit book string also works).
+// errors: { ex: message } for the ones that did not. Spot: Deribit's index, else the next one that has it.
+function compute(sets, now, errors = {}) {
+  if (typeof sets === 'string') sets = [{ ex: 'deribit', ...parseBook(sets, now) }];
+  sets = sets.filter((s) => s && s.options && s.options.length);
+  if (!sets.length) throw new Error('no exchange answered');
+  const options = [].concat(...sets.map((s) => s.options));
+  const bySpot = EXCHANGES.map((ex) => sets.find((s) => s.ex === ex && s.spot > 0)).find(Boolean);
+  const spot = bySpot ? bySpot.spot : options.reduce((a, o) => (o.T < a.T ? o : a)).F;
+  const oiAll = options.reduce((a, o) => a + o.oi, 0) || 1;
+  const sources = EXCHANGES.map((ex) => {
+    const s = sets.find((x) => x.ex === ex);
+    if (!s) return { ex, ok: false, err: String(errors[ex] || 'no data').slice(0, 120) };
+    const oi = s.options.reduce((a, o) => a + o.oi, 0);
+    return { ex, ok: true, n: s.options.length, oi: Math.round(oi), share: Math.round(oi / oiAll * 1000) / 10 };
+  });
+  const rrSet = EXCHANGES.map((ex) => sets.find((s) => s.ex === ex)).find(Boolean);
+  const rr = computeRr(rrSet.options, now);
+  rr.src = rrSet.ex;
+  return { at: new Date(now).toISOString(), spot: Math.round(spot), spotSrc: bySpot ? bySpot.ex : null, count: options.length, gex: computeGex(poolRows(options), spot), rr, sources };
 }
 
 // keep one rr30 point per HIST_EVERY_MS for HIST_KEEP_MS
@@ -258,6 +387,7 @@ function addHist(hist, now, rr30) {
 function addDaily(daily, data) {
   const g = data.gex, d = data.at.slice(0, 10);
   const row = { d, spot: data.spot, zg: g.zeroGamma, cw: g.callWall, pw: g.putWall, mp: g.maxPain && g.maxPain.all, mpN: g.maxPain && g.maxPain.next && g.maxPain.next.k, tot: g.total };
+  if (Array.isArray(data.sources)) row.ex = data.sources.filter((x) => x.ok).map((x) => x.ex);
   const out = (Array.isArray(daily) ? daily : []).filter((r) => r && r.d && r.d !== d);
   out.push(row);
   out.sort((a, b) => (a.d < b.d ? -1 : 1));
@@ -282,6 +412,21 @@ async function fetchText(url) {
   } finally { clearTimeout(timer); }
 }
 
+const getJson = async (url) => JSON.parse(await fetchText(url));
+const FETCHERS = {
+  deribit: async (now) => parseBook(await fetchText(URL_BOOK), now),
+  okx: async (now) => { const [a, b] = await Promise.all([getJson(URL_OKX_SUM), getJson(URL_OKX_OI)]); return parseOkx(a, b, now); },
+  bybit: async (now) => parseBybit(await getJson(URL_BYBIT), now),
+  binance: async (now) => {
+    const [mark, index] = await Promise.all([getJson(URL_BN_MARK), getJson(URL_BN_INDEX)]);
+    const exps = binanceExpiries(mark);
+    const lists = await Promise.all(exps.map((e) => getJson(URL_BN_OI + e).catch(() => [])));
+    const oiByExp = Object.fromEntries(exps.map((e, i) => [e, lists[i]]));
+    if (!lists.some((l) => Array.isArray(l) && l.length)) throw new Error('binance: no open interest');
+    return parseBinance(mark, index, oiByExp, now);
+  }
+};
+
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'options-gex:lastGood';
 const KV_DAILY = 'options-gex:daily';
@@ -305,8 +450,14 @@ exports.handler = async function (event) {
   if (dailyMem == null) dailyMem = (await kvGetGood(event, KV_DAILY, 0)) || [];
   try {
     const candleUrl = URL_CANDLES + '&start_timestamp=' + (now - CANDLE_DAYS * 86400000) + '&end_timestamp=' + now;
-    const [book, candleText] = await Promise.all([fetchText(URL_BOOK), fetchText(candleUrl).catch(() => null)]);
-    const data = { ...compute(book, now), source: 'deribit' };
+    const [results, candleText] = await Promise.all([
+      Promise.allSettled(EXCHANGES.map((ex) => FETCHERS[ex](now))),
+      fetchText(candleUrl).catch(() => null)
+    ]);
+    const sets = [], errors = {};
+    results.forEach((r, i) => { if (r.status === 'fulfilled') sets.push({ ex: EXCHANGES[i], ...r.value }); else errors[EXCHANGES[i]] = (r.reason && r.reason.message) || String(r.reason); });
+    if (!sets.length) throw new Error(EXCHANGES.map((ex) => ex + ': ' + errors[ex]).join('; '));
+    const data = { ...compute(sets, now, errors), basisSince: BASIS_SINCE, source: sets.map((x) => x.ex).join('+') };
     if (candleText) { try { const c = parseCandles(candleText); if (c.length > 10) data.candles = c; } catch (e) { /* candles optional */ } }
     dailyMem = addDaily(dailyMem, data);
     data.daily = dailyMem.slice(-DAILY_SHOW);
@@ -325,4 +476,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, maxPainOf, computeMaxPain, addDaily, parseCandles, ivAtDelta, computeRr, compute, addHist, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; dailyMem = null; } };
+module.exports.__test = { BASIS_SINCE, poolRows, codeOf, parseYmd, parseOkx, parseBybit, parseBinance, binanceExpiries, ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, maxPainOf, computeMaxPain, addDaily, parseCandles, ivAtDelta, computeRr, compute, addHist, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; dailyMem = null; } };
