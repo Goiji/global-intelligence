@@ -438,6 +438,13 @@ exports.handler = async function (event) {
     'Cache-Control': `public, max-age=${TTL_S}, s-maxage=${TTL_S}, stale-while-revalidate=900`
   };
   const now = Date.now();
+  if (event && event.queryStringParameters && event.queryStringParameters.probe === 'bn') {
+    const urls = ['https://eapi.binance.com/eapi/v1/time', 'https://eapi.binance.com/eapi/v1/index?underlying=BTCUSDT', 'https://www.binance.com/bapi/eoptions/v1/public/eoptions/exchange/time', 'https://eapi1.binance.com/eapi/v1/time', 'https://api.binance.com/api/v3/time', 'https://data-api.binance.vision/api/v3/time', 'https://fapi.binance.com/fapi/v1/time'];
+    const hs = [{ Accept: 'application/json' }, { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; dashboard/1.0)' }];
+    const out = [];
+    for (const u of urls) for (const h of hs) { try { const r = await fetch(u, { headers: h }); out.push([u, !!h['User-Agent'], r.status, (await r.text()).slice(0, 120)]); } catch (e) { out.push([u, !!h['User-Agent'], 'ERR', e.message]); } }
+    return { statusCode: 200, headers, body: JSON.stringify(out) };
+  }
   if (event && event.queryStringParameters && event.queryStringParameters.daily === 'all') {
     if (dailyMem == null) dailyMem = (await kvGetGood(event, KV_DAILY, 0)) || [];
     return { statusCode: 200, headers, body: JSON.stringify({ daily: dailyMem }) };
