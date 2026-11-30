@@ -76,6 +76,7 @@ test('every element the card writes to exists, and the script is loaded after ov
   ['allocCard', 'allocTable', 'allocSummary', 'allocCoverage'].forEach((id) => assert.match(HTML, new RegExp(`id="${id}"`)));
   A.RULES.forEach((r) => assert.match(HTML, new RegExp(`id="${r.go}"`), `${r.key} → #${r.go} exists`));
   const fs = require('node:fs'), raw = fs.readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
-  assert.ok(raw.indexOf('id="allocCard"') < raw.indexOf('id="pulseCard"'), 'tilt card sits above Market Pulse');
+  assert.ok(raw.indexOf('id="allocCard"') > raw.indexOf('id="aiBrief"'), 'tilt card is the last card of the Overview tab');
+  assert.ok(raw.indexOf('id="allocCard"') < raw.indexOf('id="marketsTab"'));
   assert.ok(raw.indexOf('src="js/overview.js') < raw.indexOf('src="js/allocation.js'));
 });
