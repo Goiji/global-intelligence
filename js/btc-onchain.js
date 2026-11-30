@@ -651,10 +651,11 @@
     else el('cotPxChart').innerHTML = '';
     ocChart(el('cotChart'), { from, to, t: G.t, zero: true, yFmt: btcShort, H: 280,
       series: COT_G.map(g => ({ name: tr(g.th, g.en), color: g.color, values: G[g.k], width: g.k === 'am' || g.k === 'lev' ? 2 : 1.5, fmt: v => btcSigned(v) + ' BTC' })),
-      hlines: [{ v: 0, label: tr('เหนือ 0 = ถือซื้อ · ใต้ 0 = ถือขาย', 'above 0 = long · below 0 = short') }], vlines: vl,
+      hlines: [{ v: 0 }], vlines: vl,
       extra: i => D && D.price[i] ? '<div class="d">' + tr('ราคา ', 'Price ') + usd(D.price[i]) + '</div>' : '',
       label: tr('ถือสุทธิของผู้เล่นแต่ละกลุ่มในฟิวเจอร์ส BTC ของ CME', 'Net positions of each group in CME bitcoin futures') });
     legend(el('cotLegend'), COT_G.map(g => ({ name: tr(g.th + ' (' + g.thS + ')', g.en + ' (' + g.enS + ')'), color: g.color }))
+      .concat([{ name: tr('เหนือ 0 = ถือซื้อมากกว่า · ใต้ 0 = ถือขายมากกว่า', 'above 0 = more long · below 0 = more short'), color: C.axis, op: 0.7 }])
       .concat(vl.length ? [{ name: tr('เส้นประ = CFTC ย้ายผู้เล่นข้ามกลุ่ม (ต.ค. 2024)', 'dashed = CFTC regrouped traders (Oct 2024)'), color: C.axis, op: 0.7 }] : []));
   }
 
