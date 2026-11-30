@@ -133,6 +133,9 @@
   const COL = { now: tr('สัญญาณ: ดูค่าวันนั้น', 'signal: the level that week'), next: tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 1 เดือนก่อนหน้า', 'signal: its change over the month before') };
   const COLX = { 'nl:now': tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 3 เดือนก่อนหน้า', 'signal: its change over the 3 months before'),
     'cot:now': tr('สัญญาณ: ดูว่าเปลี่ยนไปแค่ไหนใน 3 เดือนก่อนหน้า', 'signal: its change over the 3 months before') };
+  // short tag next to the name, so the two cards of one indicator (level / change) tell apart at a glance
+  const TAG = { now: tr('ค่าวันนั้น', 'level'), next: tr('เปลี่ยนใน 1 เดือน', '1-month change') };
+  const TAGX = { 'nl:now': tr('เปลี่ยนใน 3 เดือน', '3-month change'), 'cot:now': tr('เปลี่ยนใน 3 เดือน', '3-month change') };
   const yr = (d) => (d ? d.slice(0, 4) : '');
   const grade = (s) => (s.thin || s.edge == null ? 'thin' : s.edge >= IH_GOOD / 100 ? 'good' : s.edge <= -IH_GOOD / 100 ? 'bad' : 'meh');
   const GRADE = { good: tr('ชี้ถูกบ่อยกว่าปกติ', 'Better than normal'), meh: tr('พอ ๆ กับปกติ', 'About normal'), bad: tr('แย่กว่าปกติ', 'Worse than normal'), thin: tr('ตัวอย่างน้อย ยังสรุปไม่ได้', 'Too few cases to tell') };
@@ -189,7 +192,7 @@
     const today = x.today == null ? '' : x.today > 0 ? '<span class="ih-now g">' + esc(tr('ตอนนี้ชี้ขึ้น', 'Now: up')) + '</span>'
       : x.today < 0 ? '<span class="ih-now r">' + esc(tr('ตอนนี้ชี้ลง', 'Now: down')) + '</span>' : '<span class="ih-now">' + esc(tr('ตอนนี้ไม่ชี้ทาง', 'Now: no signal')) + '</span>';
     return '<div class="ih-tile ' + g + '">'
-      + '<div class="ih-top"><div><b>' + esc(t.rule.name) + '</b><small>' + esc(COL[t.col]) + ' · ' + esc(tr('ข้อมูล ', 'data ') + yr(s.first) + '–' + yr(s.last)) + '</small></div>'
+      + '<div class="ih-top"><div><b>' + esc(t.rule.name) + ' <span class="ih-tag ' + t.col + '">' + esc(TAGX[t.key + ':' + t.col] || TAG[t.col]) + '</span></b><small>' + esc(COLX[t.key + ':' + t.col] || COL[t.col]) + ' · ' + esc(tr('ข้อมูล ', 'data ') + yr(s.first) + '–' + yr(s.last)) + '</small></div>'
       + '<div class="ih-score"><b>' + (s.edge == null ? '–' : pts(s.edge)) + '</b><small>' + esc(tr('จุด', 'pts')) + '</small></div></div>'
       + '<div class="ih-grade">' + esc(GRADE[g]) + today + '</div>'
       + '<div class="ih-sides">' + side(s.up, 'up', t) + side(s.down, 'down', t) + '</div></div>';
