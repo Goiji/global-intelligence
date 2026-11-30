@@ -60,8 +60,8 @@
   const loc = (window.GI_LOCALE || 'th-TH') + '-u-ca-gregory';
   const dm = s => { const [y, m, d] = s.split('-'); return new Date(+y, +m - 1, +d).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }); };
   const my = s => { const [y, m] = s.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString(loc, { month: 'short', year: 'numeric' }); };
-  const tn = x => '$' + (x / 1000).toFixed(2) + tr(' ล้านล้าน', ' tn');
-  const bn = x => x == null ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(Math.round(x)).toLocaleString('en-US') + tr(' พันล้าน', ' bn');
+  const tn = x => '$' + (x / 1000).toFixed(2) + ' tn';
+  const bn = x => x == null ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(Math.round(x)).toLocaleString('en-US') + ' bn';
   const usd = x => x >= 100 ? '$' + Math.round(x).toLocaleString('en-US') : '$' + x.toFixed(2);
   const hlab = h => h === 4 ? tr('1 เดือน', '1 month') : h === 13 ? tr('3 เดือน', '3 months') : tr('6 เดือน', '6 months');
   const C = { nl: '#4dd0e1', spx: '#d4b26a', btc: '#f7931a', up: '#45d483', down: '#ff6577' };
@@ -84,7 +84,7 @@
       + ' (' + tr('3 เดือน ', '3 months ') + pct(N.c13, 1) + ')</b><span>' + tn(N.v) + tr(' · 4 สัปดาห์ ', ' · 4 weeks ') + bn(N.c4)
       + tr(' · เป็นแบบนี้มา ', ' · like this for ') + (S.n - S.now.since) + tr(' สัปดาห์', ' weeks') + tr(' · ยอดวันที่ ', ' · as of ') + dm(D.latest && D.latest.date || S.last) + '</span></div>';
 
-    el('nlNote').innerHTML = tr('เงินในระบบจาก Fed = งบดุล Fed (FRED WALCL) ลบ บัญชีรัฐบาลสหรัฐที่ Fed (WTREGEN) ลบ Reverse Repo ข้ามคืน (RRPONTSYD) ยอดของวันพุธ ประกาศบ่ายวันพฤหัส จึงเริ่มนับราคาจากราคาปิดวันศุกร์ของสัปดาห์นั้น · ก่อน ก.พ. 2003 ยังไม่มีข้อมูล Reverse Repo นับเป็น 0 · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล · BTC: blockchain.com ตั้งแต่ 2013 · สีใช้เกณฑ์เดียวกับการ์ดในแท็บภาพรวม (3 เดือนเพิ่มหรือลด ' + P + '% ขึ้นไป) · 4 สัปดาห์ใช้เกณฑ์เดียวกับตารางน้ำหนักสินทรัพย์ ($' + NL_4W + ' พันล้าน) · นับทุกสัปดาห์ สัปดาห์ติดกันซ้อนทับกันมาก ตัวอย่างที่เป็นอิสระจริงจึงน้อยกว่าจำนวนที่เห็น · อดีตไม่ได้บอกอนาคต',
+    el('nlNote').innerHTML = tr('เงินในระบบจาก Fed = งบดุล Fed (FRED WALCL) ลบ บัญชีรัฐบาลสหรัฐที่ Fed (WTREGEN) ลบ Reverse Repo ข้ามคืน (RRPONTSYD) ยอดของวันพุธ ประกาศบ่ายวันพฤหัส จึงเริ่มนับราคาจากราคาปิดวันศุกร์ของสัปดาห์นั้น · ก่อน ก.พ. 2003 ยังไม่มีข้อมูล Reverse Repo นับเป็น 0 · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล · BTC: blockchain.com ตั้งแต่ 2013 · สีใช้เกณฑ์เดียวกับการ์ดในแท็บภาพรวม (3 เดือนเพิ่มหรือลด ' + P + '% ขึ้นไป) · 4 สัปดาห์ใช้เกณฑ์เดียวกับตารางน้ำหนักสินทรัพย์ ($' + NL_4W + ' bn) · นับทุกสัปดาห์ สัปดาห์ติดกันซ้อนทับกันมาก ตัวอย่างที่เป็นอิสระจริงจึงน้อยกว่าจำนวนที่เห็น · อดีตไม่ได้บอกอนาคต',
       'Fed net liquidity = the Fed balance sheet (FRED WALCL) minus the US government\'s account at the Fed (WTREGEN) minus overnight reverse repo (RRPONTSYD). The Wednesday level comes out Thursday afternoon, so returns start from that week\'s Friday close · Before Feb 2003 there is no reverse-repo data; it counts as 0 · S&P 500: Yahoo ^GSPC, price only · BTC: blockchain.com since 2013 · Colours use the same rule as the Overview card (up or down ' + P + '% or more over 3 months) · The 4-week rows use the asset-tilt table\'s rule ($' + NL_4W + ' bn) · Every week is counted and neighbouring weeks overlap a lot, so there are fewer truly independent cases than the counts suggest · The past does not predict the future');
     nlDraw();
   }
@@ -138,8 +138,8 @@
           + row(tr('🟢 3 เดือนเพิ่ม ' + P + '% ขึ้นไป', '🟢 Up ' + P + '%+ over 3 months'), A.z.up)
           + row(tr('🟡 3 เดือนเปลี่ยนไม่ถึง ' + P + '%', '🟡 Changed less than ' + P + '% over 3 months'), A.z.flat)
           + row(tr('🔴 3 เดือนลด ' + P + '% ขึ้นไป', '🔴 Down ' + P + '%+ over 3 months'), A.z.down)
-          + row(tr('4 สัปดาห์เพิ่ม $' + NL_4W + ' พันล้านขึ้นไป', '4 weeks: up $' + NL_4W + ' bn or more'), A.m.up)
-          + row(tr('4 สัปดาห์ลด $' + NL_4W + ' พันล้านขึ้นไป', '4 weeks: down $' + NL_4W + ' bn or more'), A.m.down)
+          + row(tr('4 สัปดาห์เพิ่ม $' + NL_4W + ' bn ขึ้นไป', '4 weeks: up $' + NL_4W + ' bn or more'), A.m.up)
+          + row(tr('4 สัปดาห์ลด $' + NL_4W + ' bn ขึ้นไป', '4 weeks: down $' + NL_4W + ' bn or more'), A.m.down)
           + row(tr('ทุกสัปดาห์', 'Every week'), A.all, true) + '</tbody>'; }).join('');
   }
 
@@ -154,7 +154,7 @@
         nm + ' 3 months later: in 🟢 money-in weeks it was higher ' + pc(u.share) + ' of the time (median ' + pct(u.med, 1) + '), in 🔴 money-out weeks ' + pc(d.share) + ' (median ' + pct(d.med, 1) + '), against ' + pc(a.share) + ' for every week'
           + (gap == null ? '.' : Math.abs(gap) < 5 ? ', barely different.' : gap > 0 ? ', ' + gap + ' points better when money was coming in.' : ', the reverse: ' + (-gap) + ' points better when money was leaving.')));
       const mu = A.m.up[4], md = A.m.down[4];
-      pts.push(tr(nm + ' อีก 1 เดือน หลัง 4 สัปดาห์ที่เงินเพิ่ม $' + NL_4W + ' พันล้านขึ้นไป สูงกว่าเดิม ' + pc(mu.share) + ' หลังเงินลดเท่ากัน ' + pc(md.share) + ' (ทุกสัปดาห์ ' + pc(A.all[4].share) + ')',
+      pts.push(tr(nm + ' อีก 1 เดือน หลัง 4 สัปดาห์ที่เงินเพิ่ม $' + NL_4W + ' bn ขึ้นไป สูงกว่าเดิม ' + pc(mu.share) + ' หลังเงินลดเท่ากัน ' + pc(md.share) + ' (ทุกสัปดาห์ ' + pc(A.all[4].share) + ')',
         nm + ' 1 month later: after 4 weeks with $' + NL_4W + ' bn+ coming in it was higher ' + pc(mu.share) + ' of the time, after the same amount leaving ' + pc(md.share) + ' (every week ' + pc(A.all[4].share) + ').'));
     });
     // 2008: the Fed poured money in while stocks were still crashing, which blurs the full-history split

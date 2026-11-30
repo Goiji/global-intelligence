@@ -117,6 +117,7 @@ test('nlRender: now box, chart, table rows, points; turning both assets off leav
   const el = (id) => sb.document.getElementById(id).innerHTML, t = sb.__nlTest;
   t.nlRender(payload());
   assert.match(el('nlNow'), /🔴 เงินไหลออกจากระบบ|money flowing out/);
+  assert.match(el('nlNow'), /\$\d+\.\d\d tn/); assert.doesNotMatch(el('nlNow') + el('nlChecks') + el('nlPoints'), /ล้านล้าน|พันล้าน/);
   assert.match(el('nlChart'), /<svg/); assert.match(el('nlChart'), /stroke="#4dd0e1"/);
   assert.match(el('nlChecks'), /BTC/); assert.match(el('nlChecks'), /S&P 500/);
   assert.ok((el('nlPoints').match(/<li>/g) || []).length >= 5);
