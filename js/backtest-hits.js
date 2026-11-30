@@ -188,7 +188,7 @@
   }
   window.__ihTest.ihKeep = ihKeep;
   window.__ihTest.ihSituations = ihSituations;
-  const moveWord = (kind) => (kind === 'up' ? tr('ขึ้น', 'rose') : tr('ลง', 'fell'));
+  const moveWord = (kind) => (kind === 'up' ? tr('สูงกว่าเดิม', 'higher') : tr('ต่ำกว่าเดิม', 'lower'));
   function card(x){
     const g = x.g, a = NAME[x.t.asset];
     if(!g.n) return '<div class="ih-card thin' + (x.active ? ' active' : '') + '">'
@@ -197,12 +197,12 @@
       + '<p class="ih-c-head">' + esc(tr('ยังไม่มีครั้งไหนผ่านมาครบ ' + HLBL[H], 'No case is ' + HLBL[H] + ' old yet')) + '</p>'
       + '<p class="ih-verdict">' + esc(VERDICT.thin) + '</p></div>';
     const hit = Math.round(g.hit * 100), base = Math.round(g.base * 100);
-    const col = (v, lbl, cls) => '<div class="ih-col ' + cls + '"><b>' + v + '%</b><span class="ih-bar"><i style="height:' + Math.max(3, v) + '%"></i></span><small>' + esc(lbl) + '</small></div>';
+    const col = (v, lbl, cls) => '<div class="ih-col ' + cls + '"><b>' + v + '</b><span class="ih-bar"><i style="height:' + Math.max(3, v) + '%"></i></span><small>' + esc(lbl) + '</small></div>';
     return '<div class="ih-card ' + x.grade + (x.active ? ' active' : '') + '">'
       + '<div class="ih-c-top"><b>' + esc(x.t.rule.name) + '</b>' + (x.active ? '<span class="ih-live">' + esc(tr('● ตอนนี้เข้าเกณฑ์นี้', '● Happening now')) + '</span>' : '') + '</div>'
       + '<p class="ih-c-when">' + esc(tr('เมื่อ ', 'When ') + x.when) + '</p>'
       + '<div class="ih-c-body"><p class="ih-c-head">' + esc(tr(HLBL[H] + 'ต่อมา ' + a + ' ', HLBL[H] + ' later ' + a + ' ')) + '<b class="' + x.kind + '">' + esc(moveWord(x.kind)) + '</b>'
-      + esc(tr(' ' + hit + '% ของครั้ง', ' ' + hit + '% of the time')) + '<span>' + esc(tr('ปกติ' + moveWord(x.kind) + 'เอง ' + base + '%', 'normally ' + base + '%')) + '</span></p>'
+      + esc(tr(' ' + hit + ' จาก 100 ครั้ง', ' ' + hit + ' times out of 100')) + '<span>' + esc(tr('ช่วงปกติ ' + base + ' จาก 100 ครั้ง', 'normally ' + base + ' out of 100')) + '</span></p>'
       + '<div class="ih-cmp">' + col(hit, tr('หลังเกิด', 'after it'), x.kind) + col(base, tr('ปกติ', 'normal'), 'base') + '</div></div>'
       + '<p class="ih-verdict">' + esc(VERDICT[x.grade]) + '</p>'
       + '<small class="ih-c-foot">' + esc(tr('เคยเกิด ' + g.n + ' สัปดาห์ · ข้อมูล ' + yr(x.s.first) + '–' + yr(x.s.last), 'happened in ' + g.n + ' weeks · data ' + yr(x.s.first) + '–' + yr(x.s.last))) + '</small></div>';
@@ -211,7 +211,7 @@
     const on = sits.filter(x => x.active && x.g.n);
     if(!on.length) return '<p class="ih-nowbox none">' + esc(tr('ตอนนี้ยังไม่มีตัวชี้วัดไหนเข้าเกณฑ์สำหรับ ' + NAME[asset], 'No indicator is giving a signal for ' + NAME[asset] + ' right now')) + '</p>';
     return '<div class="ih-nowbox"><b>' + esc(tr('ตอนนี้กำลังเกิด', 'Happening now')) + '</b><ul>' + on.map(x => '<li class="' + x.grade + '"><span class="' + x.kind + '">' + (x.kind === 'up' ? '▲' : '▼') + '</span> '
-      + esc(x.t.rule.name + ': ' + x.when + tr(' → ที่ผ่านมา ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% ของครั้ง (ปกติ ' + Math.round(x.g.base * 100) + '%)', ' → in the past ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% of the time (normally ' + Math.round(x.g.base * 100) + '%)'))
+      + esc(x.t.rule.name + ': ' + x.when + tr(' → ที่ผ่านมา ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + ' จาก 100 ครั้ง (ช่วงปกติ ' + Math.round(x.g.base * 100) + ')', ' → in the past ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% of the time (normally ' + Math.round(x.g.base * 100) + '%)'))
       + ' <em>' + esc(VERDICT[x.grade].split(':')[0]) + '</em></li>').join('') + '</ul></div>';
   }
 
