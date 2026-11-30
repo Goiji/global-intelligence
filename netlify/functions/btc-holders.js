@@ -4,6 +4,8 @@
 //   GET /.netlify/functions/btc-holders
 //   → { start: 'YYYY-MM-DD', days, price: [...], rp: [...], lrp: [...], srp: [...], ls: [...], ss: [...], source }
 //     one entry per UTC day from `start`; null where a series has no value that day
+//   GET /.netlify/functions/btc-holders?only=price
+//   → { start, days, price, source }  (just the daily price, for the Pi Cycle vote on the Overview tab)
 //
 // Source: the public JSON files behind charts.bgeometrics.com (no key, no per-IP quota, CORS open,
 // refreshed daily). The free files hold the full history for price / realized price / supply and
@@ -79,6 +81,11 @@ async function load() {
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'btc-holders:lastGood';
 
+// ?only=price trims the answer to the daily price (about a sixth of the full payload)
+const shape = (event, d) => (event && event.queryStringParameters && event.queryStringParameters.only === 'price')
+  ? { start: d.start, days: d.days, price: d.price, source: d.source, ...(d.cached ? { cached: true } : {}), ...(d.stale ? { stale: true } : {}) }
+  : d;
+
 exports.handler = async function (event) {
   const headers = {
     'Content-Type': 'application/json',
@@ -87,16 +94,16 @@ exports.handler = async function (event) {
   };
   const now = Date.now();
   if (memCache.data && now < memCache.expiresAt) {
-    return { statusCode: 200, headers, body: JSON.stringify({ ...memCache.data, cached: true }) };
+    return { statusCode: 200, headers, body: JSON.stringify(shape(event, { ...memCache.data, cached: true })) };
   }
   try {
     const data = { ...(await load()), source: 'bgeometrics' };
     memCache = { data, expiresAt: now + TTL_S * 1000, lastGood: data };
     await kvPutGood(event, KV_KEY, data);
-    return { statusCode: 200, headers, body: JSON.stringify(data) };
+    return { statusCode: 200, headers, body: JSON.stringify(shape(event, data)) };
   } catch (e) {
     const good = memCache.lastGood || (await kvGetGood(event, KV_KEY, 14 * 86400000));
-    if (good) return { statusCode: 200, headers: { ...headers, 'Cache-Control': 'public, max-age=300, s-maxage=300' }, body: JSON.stringify({ ...good, stale: true }) };
+    if (good) return { statusCode: 200, headers: { ...headers, 'Cache-Control': 'public, max-age=300, s-maxage=300' }, body: JSON.stringify(shape(event, { ...good, stale: true })) };
     return { statusCode: 502, headers: { ...headers, 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: e.message }) };
   }
 };

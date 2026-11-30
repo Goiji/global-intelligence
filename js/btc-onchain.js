@@ -26,6 +26,7 @@
   const dLong = t => new Date(t).toLocaleDateString(loc(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const dShort = t => new Date(t).toLocaleDateString(loc(), { month: 'short', year: '2-digit', timeZone: 'UTC' });
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const isNum = v => typeof v === 'number' && isFinite(v);
 
   // ---------- data ----------
   // BGeometrics files [[tsMs, value], ...] → aligned daily arrays from START (same rules as
@@ -280,7 +281,7 @@
   const tile = (k, v, s, color) => '<div class="oc-tile"><div class="k">' + (color ? '<i style="background:' + color + '"></i>' : '') + k + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>';
 
   // ---------- state ----------
-  const S = { D: null, T: null, pl: null, costMode: 'price', costRange: 365, holdRange: 365, plAxis: 'time', plRange: 0 };
+  const S = { D: null, T: null, pl: null, pi: null, costMode: 'price', costRange: 365, holdRange: 365, plAxis: 'time', plRange: 0, piRange: 0 };
   function livePrice(){
     const v = parseFloat((el('priceInput') || {}).value);
     return isFinite(v) && v > 1000 ? v : (S.D ? S.D.price[S.D.lastP] : null);
@@ -461,6 +462,82 @@
       { name: tr('กรอบ 68% ของวัน', '68% of days'), color: C.rp, kind: 'box', op: 0.45 }, { name: tr('กรอบ 95% ของวัน (พื้น–เพดาน)', '95% of days (floor–ceiling)'), color: C.rp, kind: 'box', op: 0.2 }]);
   }
 
+  // ---------- 3b) Pi Cycle Top ----------
+  // เส้นเฉลี่ย 111 วัน เทียบ 2 × เส้นเฉลี่ย 350 วัน ของราคารายวัน · เส้นสั้นตัดขึ้นเหนือเส้นยาว = สัญญาณยอดรอบ
+  // (ตัดขึ้นเมื่อ เม.ย. 2013, ธ.ค. 2013, ธ.ค. 2017, เม.ย. 2021 ห่างจากยอดจริงไม่กี่วัน)
+  // ratio = MA111 ÷ (2 × MA350): ต่ำกว่า 0.75 = ยังห่าง · 0.75–0.9 = เริ่มเข้าใกล้ · 0.9 ขึ้นไป = ใกล้ตัด/ตัดแล้ว
+  const PI_ZONES = { near: 0.9, mid: 0.75 };
+  function sma(a, w){
+    const out = new Array(a.length).fill(null); let s = 0, k = 0;
+    for(let i = 0; i < a.length; i++){
+      if(a[i] != null){ s += a[i]; k++; }
+      if(i >= w && a[i - w] != null){ s -= a[i - w]; k--; }
+      if(i >= w - 1 && k >= w * 0.9) out[i] = s / k;   // allow a few missing days inside the window
+    }
+    return out;
+  }
+  function piZone(r){ return r == null ? null : r >= PI_ZONES.near ? 'near' : r >= PI_ZONES.mid ? 'mid' : 'far'; }
+  function piCycle(price){
+    const a = sma(price, 111), b = sma(price, 350).map(v => v == null ? null : 2 * v);
+    const r = a.map((v, i) => v != null && b[i] != null ? v / b[i] : null);
+    const crosses = [];
+    for(let i = 1; i < r.length; i++) if(r[i] != null && r[i - 1] != null && r[i - 1] < 1 && r[i] >= 1) crosses.push(i);
+    const j = lastIdx(r);
+    if(j < 0) return null;
+    const v = r[j], m = j >= 30 && r[j - 30] != null ? r[j - 30] : null;
+    const lastCross = crosses.length ? crosses[crosses.length - 1] : null;
+    return { a, b, r, crosses, j, v, ch: m == null ? null : v - m, zone: piZone(v),
+      ma111: a[j], ma350x2: b[j], need: b[j] / a[j] - 1, sinceCross: lastCross == null ? null : j - lastCross, lastCross };
+  }
+  // ส่งค่าให้ตารางน้ำหนักสินทรัพย์ (หน้า Overview)
+  function piPublish(P, t){
+    if(!P) return;
+    try{
+      (window.GI_SIG = window.GI_SIG || {}).pi = { v: P.v, ch: P.ch, sinceCross: P.sinceCross, date: new Date(t(P.j)).toISOString().slice(0, 10) };
+      if(window.giAllocUpdate) window.giAllocUpdate('pi');
+    }catch(e){}
+  }
+  function piSummary(){
+    const D = S.D, P = S.pi; if(!P) return;
+    const yr = i => new Date(D.t(i)).getUTCFullYear();
+    el('ocPiAsOf').textContent = tr('คำนวณจากราคาปิดรายวันถึง ' + dLong(D.t(P.j)) + ' · ตัดขึ้นมาแล้ว ' + P.crosses.length + ' ครั้ง (' + P.crosses.map(yr).join(', ') + ')',
+      'From daily closes to ' + dLong(D.t(P.j)) + ' · crossed ' + P.crosses.length + ' times (' + P.crosses.map(yr).join(', ') + ')');
+    const zc = { near: C.dn, mid: '#d9a21b', far: C.up }[P.zone];
+    el('ocPiTiles').innerHTML = tile(tr('เส้น 111 วัน', '111-day average'), usd(P.ma111), tr('ราคาเฉลี่ย 111 วันล่าสุด', 'average of the last 111 days'), C.sth)
+      + tile(tr('เส้น 350 วัน × 2', '350-day average × 2'), usd(P.ma350x2), tr('ราคาเฉลี่ย 350 วัน คูณ 2', 'the 350-day average, doubled'), C.lth)
+      + tile(tr('ระยะห่าง', 'Gap'), '<span style="color:' + zc + '">' + (P.v >= 1 ? tr('ตัดแล้ว', 'crossed') : pct(P.need, 0)) + '</span>',
+        P.v >= 1 ? tr('เส้น 111 วันอยู่เหนือเส้นยาว', 'the 111-day line is above') : tr('เส้น 111 วันต้องขึ้นอีกเท่านี้ถึงจะตัด', 'how far the 111-day line must rise to cross'))
+      + tile(tr('อัตราส่วน (111 ÷ 350×2)', 'Ratio (111 ÷ 350×2)'), '<span style="color:' + zc + '">' + P.v.toFixed(2) + '</span>',
+        isNum(P.ch) ? tr('1 เดือน ', '1 month ') + '<b>' + (P.ch > 0 ? '+' : P.ch < 0 ? '−' : '±') + Math.abs(P.ch).toFixed(2) + '</b> · ' + tr('ตัด = 1.00', 'cross = 1.00') : tr('ตัด = 1.00', 'cross = 1.00'));
+    const V = P.v >= 1 || (P.sinceCross != null && P.sinceCross <= 90)
+      ? ['sell', tr('🔴 ตัดกันแล้ว: สัญญาณยอดรอบ', '🔴 Crossed: a cycle-top signal'), tr('ทุกครั้งที่ผ่านมา ราคาทำยอดภายในไม่กี่วันหลังตัด แล้วลงหนักหลายเดือน', 'Every past cross came within days of the cycle top, followed by a long, deep fall.')]
+      : P.zone === 'near' ? ['sell', tr('🔴 ใกล้ตัดแล้ว', '🔴 Close to crossing'), tr('อัตราส่วนเกิน 0.9 ในอดีตเกิดเฉพาะช่วงใกล้ยอดรอบ ระวังความร้อนแรง', 'A ratio above 0.9 has only shown up close to past cycle tops; the market is running hot.')]
+      : P.zone === 'mid' ? ['warn', tr('🟡 เริ่มเข้าใกล้', '🟡 Getting closer'), tr('เส้นสั้นไล่ขึ้นมาใกล้เส้นยาว ยังไม่ใช่สัญญาณ แต่ควรเฝ้าดู', 'The short line is climbing toward the long one; not a signal yet, but worth watching.')]
+      : ['buy', tr('🟢 ยังห่างจากสัญญาณยอด', '🟢 Far from a top signal'), tr('เส้น 111 วันยังอยู่ต่ำกว่าเส้นยาวมาก ตลาดยังไม่ร้อนแรงแบบช่วงยอดรอบ', 'The 111-day line is well below the long one; nothing like the heat of past cycle tops.')];
+    const box = el('ocPiVerdict'); box.className = 'oc-verdict ' + V[0]; box.innerHTML = '<b>' + V[1] + '</b>' + V[2];
+    const lc = P.lastCross;
+    el('ocPiPoints').innerHTML = [
+      lc != null ? tr('ตัดครั้งล่าสุด ' + dLong(D.t(lc)) + ' (ราว ' + Math.round(P.sinceCross / 30.4) + ' เดือนก่อน) ที่ราคา ' + usd(D.price[lc]),
+        'Last cross ' + dLong(D.t(lc)) + ' (about ' + Math.round(P.sinceCross / 30.4) + ' months ago) at ' + usd(D.price[lc]) + '.') : '',
+      tr('ยอดรอบ พ.ย. 2021 และรอบ 2024–2025 ไม่ได้ตัด (สูงสุดราว 0.74) สัญญาณนี้จึงอาจพลาดยอดได้ ใช้ประกอบกับตัวอื่น', 'It missed the Nov 2021 top and the 2024–2025 run (peaking near 0.74), so it can miss a top; use it with other signals.')
+    ].filter(Boolean).map(x => '<li>' + x + '</li>').join('');
+  }
+  function piChart(){
+    const D = S.D, P = S.pi; if(!P) return;
+    const from = S.piRange ? Math.max(firstIdx(P.b), P.j - S.piRange) : firstIdx(D.price), to = P.j;
+    const yr = i => String(new Date(D.t(i)).getUTCFullYear());
+    ocChart(el('ocPiChart'), { from, to, t: D.t, log: true, yFmt: usdShort, H: 300,
+      series: [{ name: tr('ราคา BTC', 'BTC price'), color: C.price, values: D.price, width: 1.3, fmt: usd },
+               { name: tr('เส้น 111 วัน', '111-day average'), color: C.sth, values: P.a, width: 1.8, fmt: usd },
+               { name: tr('เส้น 350 วัน × 2', '350-day average × 2'), color: C.lth, values: P.b, width: 1.8, fmt: usd }],
+      // two crosses in the same year (2013) share one label so they don't overlap on a phone
+      vlines: P.crosses.filter(i => i >= from).map((i, k, a) => ({ i, label: a[k + 1] != null && yr(a[k + 1]) === yr(i) ? '' : yr(i) + (k > 0 && yr(a[k - 1]) === yr(i) ? ' ×2' : '') })),
+      extra: i => P.r[i] != null ? '<div class="d">' + tr('อัตราส่วน ', 'Ratio ') + P.r[i].toFixed(2) + '</div>' : '',
+      label: tr('ราคา BTC กับเส้น Pi Cycle Top', 'BTC price with the Pi Cycle Top lines') });
+    legend(el('ocPiLegend'), [{ name: tr('ราคา BTC', 'BTC price'), color: C.price }, { name: tr('เส้น 111 วัน', '111-day average'), color: C.sth },
+      { name: tr('เส้น 350 วัน × 2', '350-day average × 2'), color: C.lth }, { name: tr('เส้นประ = วันที่ตัดกัน', 'dashed = cross day'), color: C.axis, op: 0.7 }]);
+  }
+
   // ---------- 4) Strategy ----------
   function mstrSummary(){
     const T = S.T; if(!T) return;
@@ -514,6 +591,7 @@
     try{ costSummary(); costChart(); }catch(e){}
     try{ holdSummary(); holdCharts(); }catch(e){}
     try{ plSummary(); plChart(); }catch(e){}
+    try{ piSummary(); piChart(); }catch(e){}
     try{ mstrSummary(); mstrCharts(); }catch(e){}
   }
   function status(){
@@ -534,9 +612,10 @@
     seg(el('ocHoldRange'), v => { S.holdRange = +v; holdCharts(); });
     seg(el('ocPlAxis'), v => { S.plAxis = v; plChart(); });
     seg(el('ocPlRange'), v => { S.plRange = +v; plChart(); });
-    const hp = loadHolders().then(d => { S.D = prep(d); S.pl = fitPowerLaw(S.D); }).catch(() => { S.holdErr = true; });
+    seg(el('ocPiRange'), v => { S.piRange = +v; piChart(); });
+    const hp = loadHolders().then(d => { S.D = prep(d); S.pl = fitPowerLaw(S.D); S.pi = piCycle(S.D.price); piPublish(S.pi, S.D.t); }).catch(() => { S.holdErr = true; });
     const tp = loadTreasury().then(t => { S.T = t; }).catch(() => { S.mstrErr = true; });
-    hp.then(() => { try{ costSummary(); costChart(); holdSummary(); holdCharts(); plSummary(); plChart(); }catch(e){} status(); });
+    hp.then(() => { try{ costSummary(); costChart(); holdSummary(); holdCharts(); plSummary(); plChart(); }catch(e){} try{ piSummary(); piChart(); }catch(e){} status(); });
     tp.then(() => { try{ mstrSummary(); }catch(e){} status(); });
     Promise.all([hp, tp]).then(() => { try{ mstrSummary(); mstrCharts(); }catch(e){} status(); });
     // the live price moves the "now" numbers; charts stay as they are
@@ -551,5 +630,32 @@
     window.addEventListener('resize', () => { if(window.innerWidth === lastW) return; lastW = window.innerWidth; clearTimeout(rz); rz = setTimeout(() => { if(document.body.classList.contains('theme-btc')) renderAll(); else S.dirty = true; }, 250); });
     window.ocRedraw = () => { if(S.dirty){ S.dirty = false; renderAll(); } };
   };
-  window.__oc = { ocBuild, ocShapeTreasury, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, shareBelow, ocChart, S, renderAll };   // tests
+  // หน้า Overview: ตารางน้ำหนักสินทรัพย์ต้องการค่า Pi Cycle ก่อนที่จะมีใครเปิดแท็บ BTC
+  // จึงดึงเฉพาะราคารายวัน (?only=price) หลังหน้าโหลดเสร็จสักพัก ถ้าแท็บ BTC เปิดแล้วจะใช้ข้อมูลชุดเต็มแทน
+  async function piLite(){
+    if(started || (window.GI_SIG && window.GI_SIG.pi)) return;
+    try{
+      let d;
+      try{ d = await getJ('/.netlify/functions/btc-holders?only=price', 15000); if(!(d && Array.isArray(d.price) && d.price.length > 3000)) throw new Error('bad payload'); }
+      catch(e){ d = ocBuildPrice(await getJ(SRC + FILES.price + '.json', 25000)); }
+      if(started && S.pi) return;
+      const t0 = Date.parse(d.start + 'T00:00:00Z');
+      piPublish(piCycle(d.price), i => t0 + i * DAY);
+    }catch(e){}
+  }
+  // ไฟล์ราคาของ BGeometrics → ราคารายวันเรียงจาก START (กฎเดียวกับ ocBuild)
+  function ocBuildPrice(rows){
+    const m = new Map(); let last = -1;
+    (rows || []).forEach(row => { const t = Number(row && row[0]), v = Number(row && row[1]); if(!isFinite(t) || row[1] == null || !isFinite(v) || v <= 0) return;
+      const d = Math.floor((t - START) / DAY); if(d < 0) return; m.set(d, v < 100 ? Math.round(v * 100) / 100 : Math.round(v)); if(d > last) last = d; });
+    if(last < 3000) throw new Error('too little history');
+    const price = new Array(last + 1).fill(null); m.forEach((v, d) => { price[d] = v; });
+    return { start: new Date(START).toISOString().slice(0, 10), days: last + 1, price };
+  }
+  if(typeof document !== 'undefined' && document.addEventListener && typeof window.fetch === 'function'){
+    const go = () => setTimeout(piLite, 3500);
+    if(document.readyState === 'complete') go(); else window.addEventListener('load', go);
+  }
+
+  window.__oc = { piCycle, piZone, sma, ocBuildPrice, ocShapeTreasury, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, shareBelow, ocChart, S, renderAll };   // tests
 })();
