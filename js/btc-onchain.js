@@ -465,7 +465,7 @@
   // ---------- 3b) Pi Cycle Top ----------
   // เส้นเฉลี่ย 111 วัน เทียบ 2 × เส้นเฉลี่ย 350 วัน ของราคารายวัน · เส้นสั้นตัดขึ้นเหนือเส้นยาว = สัญญาณยอดรอบ
   // (ตัดขึ้นเมื่อ เม.ย. 2013, ธ.ค. 2013, ธ.ค. 2017, เม.ย. 2021 ห่างจากยอดจริงไม่กี่วัน)
-  // ratio = MA111 ÷ (2 × MA350): ต่ำกว่า 0.75 = ยังห่าง · 0.75–0.9 = เริ่มเข้าใกล้ · 0.9 ขึ้นไป = ใกล้ตัด/ตัดแล้ว
+  // ratio = MA111 ÷ (2 × MA350), shown as %: ต่ำกว่า 75% = ยังห่าง · 75–90% = เริ่มเข้าใกล้ · 90% ขึ้นไป = ใกล้แตะ/แตะแล้ว
   const PI_ZONES = { near: 0.9, mid: 0.75 };
   function sma(a, w){
     const out = new Array(a.length).fill(null); let s = 0, k = 0;
@@ -499,27 +499,28 @@
   }
   function piSummary(){
     const D = S.D, P = S.pi; if(!P) return;
-    const yr = i => new Date(D.t(i)).getUTCFullYear();
-    el('ocPiAsOf').textContent = tr('คำนวณจากราคาปิดรายวันถึง ' + dLong(D.t(P.j)) + ' · ตัดขึ้นมาแล้ว ' + P.crosses.length + ' ครั้ง (' + P.crosses.map(yr).join(', ') + ')',
-      'From daily closes to ' + dLong(D.t(P.j)) + ' · crossed ' + P.crosses.length + ' times (' + P.crosses.map(yr).join(', ') + ')');
+    const yr = i => new Date(D.t(i)).getUTCFullYear(), pc = r => Math.round(r * 100) + '%';
+    el('ocPiAsOf').textContent = tr('คำนวณจากราคาปิดรายวันถึง ' + dLong(D.t(P.j)) + ' · ในอดีตเส้นแดงแตะเส้นฟ้า ' + P.crosses.length + ' ครั้ง (' + P.crosses.map(yr).join(', ') + ')',
+      'From daily closes to ' + dLong(D.t(P.j)) + ' · red has reached blue ' + P.crosses.length + ' times (' + P.crosses.map(yr).join(', ') + ')');
     const zc = { near: C.dn, mid: '#d9a21b', far: C.up }[P.zone];
-    el('ocPiTiles').innerHTML = tile(tr('เส้น 111 วัน', '111-day average'), usd(P.ma111), tr('ราคาเฉลี่ย 111 วันล่าสุด', 'average of the last 111 days'), C.sth)
-      + tile(tr('เส้น 350 วัน × 2', '350-day average × 2'), usd(P.ma350x2), tr('ราคาเฉลี่ย 350 วัน คูณ 2', 'the 350-day average, doubled'), C.lth)
-      + tile(tr('ระยะห่าง', 'Gap'), '<span style="color:' + zc + '">' + (P.v >= 1 ? tr('ตัดแล้ว', 'crossed') : pct(P.need, 0)) + '</span>',
-        P.v >= 1 ? tr('เส้น 111 วันอยู่เหนือเส้นยาว', 'the 111-day line is above') : tr('เส้น 111 วันต้องขึ้นอีกเท่านี้ถึงจะตัด', 'how far the 111-day line must rise to cross'))
-      + tile(tr('อัตราส่วน (111 ÷ 350×2)', 'Ratio (111 ÷ 350×2)'), '<span style="color:' + zc + '">' + P.v.toFixed(2) + '</span>',
-        isNum(P.ch) ? tr('1 เดือน ', '1 month ') + '<b>' + (P.ch > 0 ? '+' : P.ch < 0 ? '−' : '±') + Math.abs(P.ch).toFixed(2) + '</b> · ' + tr('ตัด = 1.00', 'cross = 1.00') : tr('ตัด = 1.00', 'cross = 1.00'));
+    el('ocPiTiles').innerHTML = tile(tr('เส้นแดง: เฉลี่ย 111 วัน', 'Red: 111-day average'), usd(P.ma111), tr('ราคาเฉลี่ยช่วงสั้น', 'short-term average price'), C.sth)
+      + tile(tr('เส้นฟ้า: เฉลี่ย 350 วัน × 2', 'Blue: 350-day average × 2'), usd(P.ma350x2), tr('ราคาเฉลี่ยช่วงยาว คูณ 2', 'long-term average price, doubled'), C.lth)
+      + tile(tr('เส้นแดงสูงเป็น', 'Red is at'), '<span style="color:' + zc + '">' + pc(P.v) + '</span>',
+        tr('ของเส้นฟ้า (แตะกัน = 100%)', 'of blue (touching = 100%)'))
+      + tile(tr('เส้นแดงต้องขึ้นอีก', 'Red still has to rise'), '<span style="color:' + zc + '">' + (P.v >= 1 ? tr('แตะแล้ว', 'touched') : pct(P.need, 0)) + '</span>',
+        P.v >= 1 ? tr('เส้นแดงอยู่เหนือเส้นฟ้าแล้ว', 'red is already above blue') : tr('ถึงจะแตะเส้นฟ้า', 'to reach blue'));
     const V = P.v >= 1 || (P.sinceCross != null && P.sinceCross <= 90)
-      ? ['sell', tr('🔴 ตัดกันแล้ว: สัญญาณยอดรอบ', '🔴 Crossed: a cycle-top signal'), tr('ทุกครั้งที่ผ่านมา ราคาทำยอดภายในไม่กี่วันหลังตัด แล้วลงหนักหลายเดือน', 'Every past cross came within days of the cycle top, followed by a long, deep fall.')]
-      : P.zone === 'near' ? ['sell', tr('🔴 ใกล้ตัดแล้ว', '🔴 Close to crossing'), tr('อัตราส่วนเกิน 0.9 ในอดีตเกิดเฉพาะช่วงใกล้ยอดรอบ ระวังความร้อนแรง', 'A ratio above 0.9 has only shown up close to past cycle tops; the market is running hot.')]
-      : P.zone === 'mid' ? ['warn', tr('🟡 เริ่มเข้าใกล้', '🟡 Getting closer'), tr('เส้นสั้นไล่ขึ้นมาใกล้เส้นยาว ยังไม่ใช่สัญญาณ แต่ควรเฝ้าดู', 'The short line is climbing toward the long one; not a signal yet, but worth watching.')]
-      : ['buy', tr('🟢 ยังห่างจากสัญญาณยอด', '🟢 Far from a top signal'), tr('เส้น 111 วันยังอยู่ต่ำกว่าเส้นยาวมาก ตลาดยังไม่ร้อนแรงแบบช่วงยอดรอบ', 'The 111-day line is well below the long one; nothing like the heat of past cycle tops.')];
+      ? ['sell', tr('🔴 เส้นแดงแตะเส้นฟ้าแล้ว ราคาอาจใกล้จุดสูงสุด', '🔴 Red has reached blue: the price may be near its peak'), tr('ทุกครั้งที่ผ่านมา ราคาขึ้นไปสูงสุดภายในไม่กี่วันหลังจากนี้ แล้วร่วงหนักนานหลายเดือน', 'Every past time, the price peaked within days and then fell hard for months.')]
+      : P.zone === 'near' ? ['sell', tr('🔴 ราคาร้อนแรงมาก ใกล้จุดเตือนแล้ว', '🔴 Very hot: close to the warning point'), tr('ในอดีต เส้นแดงขึ้นมาใกล้ขนาดนี้เฉพาะช่วงที่ราคาใกล้จุดสูงสุด ก่อนร่วงหนัก', 'In the past, red only got this close when the price was near its peak, right before a big fall.')]
+      : P.zone === 'mid' ? ['warn', tr('🟡 ราคาเริ่มร้อนแรง ควรจับตา', '🟡 Heating up: keep an eye on it'), tr('ราคาขึ้นเร็วจนเส้นแดงไล่ใกล้เส้นฟ้า ยังไม่ถึงขั้นเตือน', 'Prices are rising fast enough to pull red toward blue; not a warning yet.')]
+      : ['buy', tr('🟢 ราคายังไม่ร้อนแรง ไม่มีสัญญาณเตือน', '🟢 Not overheated: no warning'), tr('เส้นแดงยังอยู่ต่ำกว่าเส้นฟ้ามาก ราคายังไม่ร้อนแรงแบบช่วงก่อนร่วงหนักในอดีต', 'Red is well below blue; prices are nowhere near as hot as before past big falls.')];
     const box = el('ocPiVerdict'); box.className = 'oc-verdict ' + V[0]; box.innerHTML = '<b>' + V[1] + '</b>' + V[2];
     const lc = P.lastCross;
     el('ocPiPoints').innerHTML = [
-      lc != null ? tr('ตัดครั้งล่าสุด ' + dLong(D.t(lc)) + ' (ราว ' + Math.round(P.sinceCross / 30.4) + ' เดือนก่อน) ที่ราคา ' + usd(D.price[lc]),
-        'Last cross ' + dLong(D.t(lc)) + ' (about ' + Math.round(P.sinceCross / 30.4) + ' months ago) at ' + usd(D.price[lc]) + '.') : '',
-      tr('ยอดรอบ พ.ย. 2021 และรอบ 2024–2025 ไม่ได้ตัด (สูงสุดราว 0.74) สัญญาณนี้จึงอาจพลาดยอดได้ ใช้ประกอบกับตัวอื่น', 'It missed the Nov 2021 top and the 2024–2025 run (peaking near 0.74), so it can miss a top; use it with other signals.')
+      lc != null ? tr('แตะกันครั้งล่าสุด ' + dLong(D.t(lc)) + ' (ราว ' + Math.round(P.sinceCross / 30.4) + ' เดือนก่อน) ราคาตอนนั้น ' + usd(D.price[lc]),
+        'Last time red reached blue: ' + dLong(D.t(lc)) + ' (about ' + Math.round(P.sinceCross / 30.4) + ' months ago), at ' + usd(D.price[lc]) + '.') : '',
+      tr('ตอนราคาสูงสุด พ.ย. 2021 เส้นไม่ได้แตะกัน และช่วง 2024–2025 เส้นแดงขึ้นไปได้แค่ราว 74% ของเส้นฟ้า จึงไม่มีสัญญาณเตือนทั้งที่ราคาลงตามมา ควรดูคู่กับตัวอื่น',
+        'At the Nov 2021 peak the lines never met, and in 2024–2025 red only got to about 74% of blue, so no warning came before those falls; use it with other signals.')
     ].filter(Boolean).map(x => '<li>' + x + '</li>').join('');
   }
   function piChart(){
@@ -528,14 +529,14 @@
     const yr = i => String(new Date(D.t(i)).getUTCFullYear());
     ocChart(el('ocPiChart'), { from, to, t: D.t, log: true, yFmt: usdShort, H: 300,
       series: [{ name: tr('ราคา BTC', 'BTC price'), color: C.price, values: D.price, width: 1.3, fmt: usd },
-               { name: tr('เส้น 111 วัน', '111-day average'), color: C.sth, values: P.a, width: 1.8, fmt: usd },
-               { name: tr('เส้น 350 วัน × 2', '350-day average × 2'), color: C.lth, values: P.b, width: 1.8, fmt: usd }],
+               { name: tr('เส้นแดง (เฉลี่ย 111 วัน)', 'Red (111-day average)'), color: C.sth, values: P.a, width: 1.8, fmt: usd },
+               { name: tr('เส้นฟ้า (เฉลี่ย 350 วัน × 2)', 'Blue (350-day average × 2)'), color: C.lth, values: P.b, width: 1.8, fmt: usd }],
       // two crosses in the same year (2013) share one label so they don't overlap on a phone
       vlines: P.crosses.filter(i => i >= from).map((i, k, a) => ({ i, label: a[k + 1] != null && yr(a[k + 1]) === yr(i) ? '' : yr(i) + (k > 0 && yr(a[k - 1]) === yr(i) ? ' ×2' : '') })),
-      extra: i => P.r[i] != null ? '<div class="d">' + tr('อัตราส่วน ', 'Ratio ') + P.r[i].toFixed(2) + '</div>' : '',
-      label: tr('ราคา BTC กับเส้น Pi Cycle Top', 'BTC price with the Pi Cycle Top lines') });
-    legend(el('ocPiLegend'), [{ name: tr('ราคา BTC', 'BTC price'), color: C.price }, { name: tr('เส้น 111 วัน', '111-day average'), color: C.sth },
-      { name: tr('เส้น 350 วัน × 2', '350-day average × 2'), color: C.lth }, { name: tr('เส้นประ = วันที่ตัดกัน', 'dashed = cross day'), color: C.axis, op: 0.7 }]);
+      extra: i => P.r[i] != null ? '<div class="d">' + tr('เส้นแดง = ', 'Red = ') + Math.round(P.r[i] * 100) + tr('% ของเส้นฟ้า', '% of blue') + '</div>' : '',
+      label: tr('ราคา BTC กับเส้นแดงและเส้นฟ้าของ Pi Cycle Top', 'BTC price with the Pi Cycle Top red and blue lines') });
+    legend(el('ocPiLegend'), [{ name: tr('ราคา BTC', 'BTC price'), color: C.price }, { name: tr('เส้นแดง: เฉลี่ย 111 วัน', 'Red: 111-day average'), color: C.sth },
+      { name: tr('เส้นฟ้า: เฉลี่ย 350 วัน × 2', 'Blue: 350-day average × 2'), color: C.lth }, { name: tr('เส้นประ = วันที่เส้นแดงแตะเส้นฟ้า', 'dashed = day red reached blue'), color: C.axis, op: 0.7 }]);
   }
 
   // ---------- 4) Strategy ----------
