@@ -167,21 +167,36 @@
     bad: tr('❌ ใช้ไม่ได้: เกิดน้อยกว่าปกติ', '❌ Not useful: happens less often than normal'),
     thin: tr('⚠️ เคยเกิดไม่กี่ครั้ง ยังสรุปไม่ได้', '⚠️ Only happened a few times, too early to tell')
   };
-  const ORDER = { good: 0, meh: 1, bad: 2, thin: 3 };
-  // rows (one per rule/column) → situations (one per side that has happened)
-  function ihSituations(rows){
+  // rows (one per rule/column) → situations (one per side that has happened), in the fixed RULES order
+  // so a card stays in the same spot when the horizon changes. keep = 'name|kind' keys that happened at
+  // any horizon: a side with no finished weeks at this horizon still gets its card (shown as thin).
+  function ihSituations(rows, keep){
     const out = [];
     rows.forEach(x => ['up', 'down'].forEach(kind => {
       const g = x.s[kind], when = ruleTxt(x.t, kind) === undefined ? tr('เข้าเกณฑ์ชี้' + (kind === 'up' ? 'ขึ้น' : 'ลง'), 'it points ' + kind) : ruleTxt(x.t, kind);
-      if(!g || !g.n || when === null) return;
-      out.push({ t: x.t, kind, g, when, s: x.s, grade: sitGrade(g), active: x.today === (kind === 'up' ? 1 : -1) });
+      const key = x.t.rule.key + ':' + x.t.col + '|' + kind;
+      if(!g || when === null || !(g.n || (keep && keep.has(key)))) return;
+      out.push({ t: x.t, kind, g, when, s: x.s, key, grade: g.n ? sitGrade(g) : 'thin', active: x.today === (kind === 'up' ? 1 : -1) });
     }));
-    return out.sort((p, q) => (ORDER[p.grade] - ORDER[q.grade]) || (q.g.edge - p.g.edge));
+    return out;
   }
+  // keys of the situations that happened at any horizon
+  function ihKeep(data, RULES, asset){
+    const k = new Set();
+    IH_H.forEach(h => ihSituations(ihAll(data, RULES, h).filter(x => x.t.asset === asset)).forEach(x => k.add(x.key)));
+    return k;
+  }
+  window.__ihTest.ihKeep = ihKeep;
   window.__ihTest.ihSituations = ihSituations;
   const moveWord = (kind) => (kind === 'up' ? tr('ขึ้น', 'rose') : tr('ลง', 'fell'));
   function card(x){
-    const g = x.g, a = NAME[x.t.asset], hit = Math.round(g.hit * 100), base = Math.round(g.base * 100);
+    const g = x.g, a = NAME[x.t.asset];
+    if(!g.n) return '<div class="ih-card thin' + (x.active ? ' active' : '') + '">'
+      + '<div class="ih-c-top"><b>' + esc(x.t.rule.name) + '</b>' + (x.active ? '<span class="ih-live">' + esc(tr('● ตอนนี้เข้าเกณฑ์นี้', '● Happening now')) + '</span>' : '') + '</div>'
+      + '<p class="ih-c-when">' + esc(tr('เมื่อ ', 'When ') + x.when) + '</p>'
+      + '<p class="ih-c-head">' + esc(tr('ยังไม่มีครั้งไหนผ่านมาครบ ' + HLBL[H], 'No case is ' + HLBL[H] + ' old yet')) + '</p>'
+      + '<p class="ih-verdict">' + esc(VERDICT.thin) + '</p></div>';
+    const hit = Math.round(g.hit * 100), base = Math.round(g.base * 100);
     const col = (v, lbl, cls) => '<div class="ih-col ' + cls + '"><b>' + v + '%</b><span class="ih-bar"><i style="height:' + Math.max(3, v) + '%"></i></span><small>' + esc(lbl) + '</small></div>';
     return '<div class="ih-card ' + x.grade + (x.active ? ' active' : '') + '">'
       + '<div class="ih-c-top"><b>' + esc(x.t.rule.name) + '</b>' + (x.active ? '<span class="ih-live">' + esc(tr('● ตอนนี้เข้าเกณฑ์นี้', '● Happening now')) + '</span>' : '') + '</div>'
@@ -193,7 +208,7 @@
       + '<small class="ih-c-foot">' + esc(tr('เคยเกิด ' + g.n + ' สัปดาห์ · ข้อมูล ' + yr(x.s.first) + '–' + yr(x.s.last), 'happened in ' + g.n + ' weeks · data ' + yr(x.s.first) + '–' + yr(x.s.last))) + '</small></div>';
   }
   function nowList(sits, asset){
-    const on = sits.filter(x => x.active);
+    const on = sits.filter(x => x.active && x.g.n);
     if(!on.length) return '<p class="ih-nowbox none">' + esc(tr('ตอนนี้ยังไม่มีตัวชี้วัดไหนเข้าเกณฑ์สำหรับ ' + NAME[asset], 'No indicator is giving a signal for ' + NAME[asset] + ' right now')) + '</p>';
     return '<div class="ih-nowbox"><b>' + esc(tr('ตอนนี้กำลังเกิด', 'Happening now')) + '</b><ul>' + on.map(x => '<li class="' + x.grade + '"><span class="' + x.kind + '">' + (x.kind === 'up' ? '▲' : '▼') + '</span> '
       + esc(x.t.rule.name + ': ' + x.when + tr(' → ที่ผ่านมา ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% ของครั้ง (ปกติ ' + Math.round(x.g.base * 100) + '%)', ' → in the past ' + NAME[asset] + ' ' + moveWord(x.kind) + ' ' + Math.round(x.g.hit * 100) + '% of the time (normally ' + Math.round(x.g.base * 100) + '%)'))
@@ -216,7 +231,7 @@
     const RULES = (window.__allocTest && window.__allocTest.RULES) || [];
     const miss = ihMissing(RULES);
     const parts = IH_ASSETS.filter(a => view[a] && DATA[a]).map(a => {
-      const sits = ihSituations(ihAll(DATA, RULES, H).filter(x => x.t.asset === a));
+      const sits = ihSituations(ihAll(DATA, RULES, H).filter(x => x.t.asset === a), ihKeep(DATA, RULES, a));
       const m = (miss[a] || []).map(r => r.name);
       return '<div class="ih-asset ' + a + '"><h3>' + esc(NAME[a]) + '<small>' + esc(summary(sits, a)) + '</small></h3>'
         + nowList(sits, a)
