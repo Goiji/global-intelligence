@@ -109,6 +109,6 @@ test('hit rate: each card names its kind next to the title (level / 1-month chan
   for (let i = 0; i < n; i++) { weeks.push(wk(i)); btc.push(100 + i); hy.push(i % 20 < 10 ? 3 : 6); }
   T.setData({ weeks, btc, hy }, 4); T.render();
   const html = sb.document.getElementById('ihPanels').innerHTML;
-  assert.match(html, /class="ih-tag now">(ค่าวันนั้น|level)</);
-  assert.match(html, /class="ih-tag next">(เปลี่ยนใน 1 เดือน|1-month change)</);
+  assert.match(html, /class="ih-tag now">(ดูว่าสูงหรือต่ำ|high or low\?)</);
+  assert.match(html, /class="ih-tag next">(ดูว่าขยับเร็วแค่ไหน|moving fast\?)</);
 });
