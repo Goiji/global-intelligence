@@ -260,14 +260,15 @@
         else o.nowWhy = tr('บวก: dealer ช่วยหน่วงการแกว่ง', 'positive: dealers damp moves');
         return o;
       } },
-    // เกณฑ์เดียวกับสีบนการ์ด Pi Cycle Top (js/btc-onchain.js PI_ZONES) · บอกได้แค่ยอด จึงโหวตได้แค่ −1
+    // เกณฑ์เดียวกับสีบนการ์ด Pi Cycle Top (js/btc-onchain.js PI_ZONES) · เตือนได้แค่ตอนราคาร้อนแรง จึงโหวตได้แค่ −1
     { key: 'pi', go: 'ocPiPanel', name: 'Pi Cycle Top',
       watch: { now: ['btc'], next: [] },
       read(x){
-        const o = { txt: tr('อัตราส่วน ', 'ratio ') + x.v.toFixed(2) + (isNum(x.ch) ? tr(' · 1 เดือน ', ' · 1 month ') + sgn(x.ch) : '') };
-        if(isNum(x.sinceCross) && x.sinceCross <= 90){ o.now = { btc: -1 }; o.nowWhy = tr('เส้น 111 วันตัดเหนือ 2×350 วันใน 3 เดือนล่าสุด: เคยเป็นยอดรอบทุกครั้ง', 'the 111-day line crossed 2× the 350-day within 3 months: every past cross marked a cycle top'); }
-        else if(x.v >= 0.9){ o.now = { btc: -1 }; o.nowWhy = tr('0.9 ขึ้นไป: ใกล้ตัด ตลาดร้อนแรงแบบช่วงยอดรอบ', '0.9 or more: close to crossing, as hot as past cycle tops'); }
-        else o.nowWhy = x.v >= 0.75 ? tr('0.75–0.9: เริ่มเข้าใกล้ ยังไม่ใช่สัญญาณ', '0.75–0.9: getting closer, not a signal yet') : tr('ต่ำกว่า 0.75: ยังห่างจากสัญญาณยอด', 'below 0.75: far from a top signal');
+        const p = Math.round(x.v * 100), ch = isNum(x.ch) ? Math.round(x.ch * 100) : null;
+        const o = { txt: tr('เส้น 111 วัน = ', '111-day line = ') + p + tr('% ของเส้นยาว', '% of the long line') + (ch == null ? '' : tr(' · 1 เดือน ', ' · 1 month ') + (ch > 0 ? '+' : ch < 0 ? '−' : '±') + Math.abs(ch) + tr(' จุด', ' pts')) };
+        if(isNum(x.sinceCross) && x.sinceCross <= 90){ o.now = { btc: -1 }; o.nowWhy = tr('เส้น 111 วันแตะเส้นยาวใน 3 เดือนล่าสุด: ในอดีตราคาขึ้นสูงสุดแล้วร่วงหนักทุกครั้ง', 'the 111-day line reached the long line within 3 months: every past time, the price peaked and then fell hard'); }
+        else if(x.v >= 0.9){ o.now = { btc: -1 }; o.nowWhy = tr('90% ขึ้นไป: ใกล้แตะ ราคาร้อนแรงเหมือนช่วงก่อนร่วงหนักในอดีต', '90% or more: close to touching, as hot as before past big falls'); }
+        else o.nowWhy = x.v >= 0.75 ? tr('75–90%: ราคาเริ่มร้อนแรง ยังไม่เตือน', '75–90%: heating up, no warning yet') : tr('ต่ำกว่า 75%: ราคายังไม่ร้อนแรง ไม่มีสัญญาณเตือน', 'below 75%: not overheated, no warning');
         return o;
       } },
     { key: 'stable', go: 'stableNum', name: tr('มูลค่า stablecoin', 'Stablecoin supply'),

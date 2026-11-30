@@ -88,6 +88,6 @@ test('Pi Cycle Top only ever votes against BTC: near/just crossed = −1, far = 
   assert.equal(pi({ v: 0.6, sinceCross: 40 }).d, -1, 'a cross in the last 3 months still counts');
   assert.ok(!pi({ v: 0.8 }).d, '0.75–0.9 is a warning, not a vote');
   assert.ok(!pi({ v: 0.38, ch: -0.01, sinceCross: 2000 }).d);
-  assert.match(pi({ v: 0.38 }).why, /0\.75/);
+  assert.match(pi({ v: 0.38 }).why, /75%/);
   assert.equal(pi({ v: 0.38 }).go, 'ocPiPanel');
 });

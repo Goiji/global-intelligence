@@ -1644,7 +1644,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=be60372e78"></script>
-<script src="js/allocation.js?v=d415ca9cb3"></script>
+<script src="js/allocation.js?v=3667d0a23b"></script>
 
 </section>
 
@@ -2883,18 +2883,18 @@ window.setHeaderStamp();
     </div>
 
     <div class="panel chart-panel oc-panel" id="ocPiPanel">
-      <h2 style="margin-bottom:6px;"><span data-en="Pi Cycle Top: cycle-top signal">Pi Cycle Top: สัญญาณยอดรอบ</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Pi Cycle Top คืออะไร" data-en-aria="What is the Pi Cycle Top?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+      <h2 style="margin-bottom:6px;"><span data-en="Pi Cycle Top: is the price near its peak?">Pi Cycle Top: ราคาใกล้จุดสูงสุดหรือยัง</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Pi Cycle Top คืออะไร" data-en-aria="What is the Pi Cycle Top?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
         <div class="i18n-th">
-        <p><b>Pi Cycle Top คืออะไร:</b> เทียบเส้นเฉลี่ยราคา 111 วัน กับ 2 เท่าของเส้นเฉลี่ย 350 วัน · เส้น 111 วันตัดขึ้นเหนือเส้นยาว = ตลาดร้อนแรงจนเคยเป็นยอดรอบ · 350 ÷ 111 ≈ 3.15 ใกล้ค่า π จึงได้ชื่อนี้</p>
-        <p><b>ในอดีต:</b> ตัดขึ้น 4 ครั้ง (เม.ย. 2013, ธ.ค. 2013, ธ.ค. 2017, เม.ย. 2021) · ทุกครั้งห่างจากยอดจริงไม่กี่วัน · แต่พลาดยอด พ.ย. 2021 และรอบ 2024–2025</p>
-        <p><b>อ่านสี:</b> 🟢 อัตราส่วนต่ำกว่า 0.75 = ยังห่าง · 🟡 0.75–0.9 = เริ่มเข้าใกล้ · 🔴 0.9 ขึ้นไป = ใกล้ตัดหรือตัดแล้ว</p>
-        <p><b>ข้อควรรู้:</b> บอกได้แค่ยอด ไม่ได้บอกจุดซื้อ · เกิดไม่บ่อย ใช้ประกอบกับตัวอื่น</p>
+        <p><b>ดูอะไร:</b> เส้นแดง = ราคาเฉลี่ย 111 วัน (ราคาช่วงสั้น) · เส้นฟ้า = ราคาเฉลี่ย 350 วัน คูณ 2 (ราคาช่วงยาว เผื่อไว้สองเท่า) · ปกติเส้นแดงอยู่ใต้เส้นฟ้า · ถ้าราคาพุ่งเร็วมากจนเส้นแดงขึ้นไปแตะเส้นฟ้า = ราคาร้อนแรงเกินไป</p>
+        <p><b>ในอดีต:</b> เส้นแดงแตะเส้นฟ้า 4 ครั้ง (เม.ย. 2013, ธ.ค. 2013, ธ.ค. 2017, เม.ย. 2021) · ทุกครั้งราคาขึ้นไปสูงสุดภายในไม่กี่วัน แล้วร่วงหนักนานหลายเดือน · แต่ตอนราคาสูงสุด พ.ย. 2021 และช่วง 2024–2025 เส้นไม่ได้แตะกัน จึงพลาดได้</p>
+        <p><b>อ่านสี:</b> 🟢 เส้นแดงสูงไม่ถึง 75% ของเส้นฟ้า = ราคายังไม่ร้อนแรง · 🟡 75–90% = ราคาเริ่มร้อนแรง ควรจับตา · 🔴 90% ขึ้นไป = ร้อนแรงมาก ใกล้แตะหรือแตะแล้ว ระวัง</p>
+        <p><b>ข้อควรรู้:</b> ใช้เตือนตอนราคาขึ้นแรงเท่านั้น ไม่ได้บอกจุดซื้อ · นาน ๆ เกิดที ดูคู่กับตัวอื่น · ชื่อมาจาก 350 ÷ 111 ≈ 3.15 ใกล้ค่าพาย (π)</p>
         </div>
         <div class="i18n-en" lang="en">
-        <p><b>What it is:</b> the 111-day average price against twice the 350-day average · the 111-day line crossing above = a market hot enough to have marked past cycle tops · 350 ÷ 111 ≈ 3.15, close to π, hence the name</p>
-        <p><b>History:</b> crossed 4 times (Apr 2013, Dec 2013, Dec 2017, Apr 2021) · each within days of the real top · but it missed the Nov 2021 top and the 2024–2025 run</p>
-        <p><b>Colours:</b> 🟢 ratio below 0.75 = far · 🟡 0.75–0.9 = getting closer · 🔴 0.9 and up = about to cross or crossed</p>
-        <p><b>Keep in mind:</b> it only flags tops, not buying points · it fires rarely, use it with other signals</p>
+        <p><b>What it shows:</b> red line = 111-day average price (short term) · blue line = 350-day average × 2 (long term, with room to spare) · the red line normally sits below the blue one · if the price rises so fast that red reaches blue = the price is overheating</p>
+        <p><b>History:</b> red reached blue 4 times (Apr 2013, Dec 2013, Dec 2017, Apr 2021) · each time the price peaked within days, then fell hard for months · but at the Nov 2021 peak and in 2024–2025 the lines never met, so it can miss</p>
+        <p><b>Colours:</b> 🟢 red below 75% of blue = not overheated · 🟡 75–90% = heating up, keep an eye on it · 🔴 90% and up = very hot, about to touch or touched, be careful</p>
+        <p><b>Keep in mind:</b> it only warns when prices run hot, it does not say when to buy · it fires rarely, use it with other signals · the name comes from 350 ÷ 111 ≈ 3.15, close to pi (π)</p>
         </div>
       </div></div></h2>
       <div class="oc-asof" id="ocPiAsOf"></div>
@@ -3003,7 +3003,7 @@ window.setHeaderStamp();
   #btcTab .oc-table small{color:var(--muted);font-size:11px}
 </style>
 
-<script src="js/btc-onchain.js?v=79a82d45f1"></script>
+<script src="js/btc-onchain.js?v=26e6624e09"></script>
 
 </section>
 
