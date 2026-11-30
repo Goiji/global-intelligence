@@ -7,7 +7,7 @@
   // For each indicator, column (now = today's level, next = 1-month direction) and asset:
   //   up signal (vote +1) is right when the price is higher H weeks later; down signal (−1) when it is not.
   //   "Guessing" = how often the price rose (or fell) over H weeks anyway, on the same weeks the indicator had data.
-  //   Edge = hit rate − that guess, in percentage points ("จุด").
+  //   Edge = hit rate − that normal rate, in percentage points ("จุด").
   const IH_H = [4, 13, 26], IH_LAG = 4, IH_MIN_N = 26, IH_MIN_RUNS = 4, IH_GOOD = 5;
   const IH_ASSETS = ['btc', 'spx'];
   const isNum = (v) => typeof v === 'number' && isFinite(v);
@@ -132,9 +132,9 @@
   const COL = { now: tr('ดูจากระดับวันนี้', "today's level"), next: tr('ดูจากทิศทาง 1 เดือน', '1-month direction') };
   const yr = (d) => (d ? d.slice(0, 4) : '');
   const grade = (s) => (s.thin || s.edge == null ? 'thin' : s.edge >= IH_GOOD / 100 ? 'good' : s.edge <= -IH_GOOD / 100 ? 'bad' : 'meh');
-  const GRADE = { good: tr('ชี้ถูกบ่อยกว่าเดา', 'Beats guessing'), meh: tr('พอ ๆ กับเดา', 'About the same as guessing'), bad: tr('แย่กว่าเดา', 'Worse than guessing'), thin: tr('ตัวอย่างน้อย ยังสรุปไม่ได้', 'Too few cases to tell') };
+  const GRADE = { good: tr('ชี้ถูกบ่อยกว่าปกติ', 'Better than normal'), meh: tr('พอ ๆ กับปกติ', 'About normal'), bad: tr('แย่กว่าปกติ', 'Worse than normal'), thin: tr('ตัวอย่างน้อย ยังสรุปไม่ได้', 'Too few cases to tell') };
 
-  // ring: the arc = how often it was right, the white notch = how often guessing was right
+  // ring: the arc = how often it was right, the white notch = the normal rate
   function ring(g, kind){
     const R = 19, C = 2 * Math.PI * R, cx = 24, cy = 24;
     if(g.hit == null) return '<svg class="ih-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="' + R + '" class="tr"/><text x="24" y="28" text-anchor="middle" class="na">–</text></svg>';
@@ -151,7 +151,7 @@
     const what = kind === 'up' ? tr('ขึ้นจริง', 'rose') : tr('ลงจริง', 'fell'), norm = kind === 'up' ? tr('ขึ้นเอง', 'rises') : tr('ลงเอง', 'falls');
     return '<div class="ih-side ' + kind + '">' + ring(g, kind) + '<div><b>' + lbl + '</b>'
       + '<span>' + esc(tr('ราคา' + what + ' ' + pc(g.hit) + ' ของครั้ง', 'price ' + what + ' ' + pc(g.hit) + ' of the time')) + '</span>'
-      + '<span class="muted">' + esc(tr('ปกติราคา' + norm + ' ' + pc(g.base) + ' ของเวลา (= เดาเอา)', 'normally ' + norm + ' ' + pc(g.base) + ' of the time (= guessing)')) + '</span>'
+      + '<span class="muted">' + esc(tr('ปกติราคา' + norm + ' ' + pc(g.base) + ' ของเวลา', 'normally ' + norm + ' ' + pc(g.base) + ' of the time')) + '</span>'
       + '<small>' + esc(tr(g.n + ' สัปดาห์ · ' + g.runs + ' ช่วง', g.n + ' weeks · ' + g.runs + (g.runs === 1 ? ' stretch' : ' stretches'))) + '</small></div></div>';
   }
   function tile(x){
@@ -174,8 +174,8 @@
     if(!ok.length) return tr('ยังมีข้อมูลไม่พอ', 'Not enough data yet');
     const best = ok[0], worst = ok[ok.length - 1], nGood = ok.filter(x => x.s.edge >= IH_GOOD / 100).length;
     const nm = (x) => x.t.rule.name + ' ' + pts(x.s.edge);
-    return tr(NAME[asset] + ' ดูไป ' + HLBL[H] + ': ชี้ถูกบ่อยกว่าเดา ' + nGood + ' จาก ' + ok.length + ' ตัว · ดีสุด ' + nm(best) + (worst.s.edge < 0 ? ' · แย่สุด ' + nm(worst) : ''),
-      NAME[asset] + ', ' + HLBL[H] + ' ahead: ' + nGood + ' of ' + ok.length + ' beat guessing · best ' + nm(best) + (worst.s.edge < 0 ? ' · worst ' + nm(worst) : ''));
+    return tr(NAME[asset] + ' ดูไป ' + HLBL[H] + ': ชี้ถูกบ่อยกว่าปกติ ' + nGood + ' จาก ' + ok.length + ' ตัว · ดีสุด ' + nm(best) + (worst.s.edge < 0 ? ' · แย่สุด ' + nm(worst) : ''),
+      NAME[asset] + ', ' + HLBL[H] + ' ahead: ' + nGood + ' of ' + ok.length + ' better than normal · best ' + nm(best) + (worst.s.edge < 0 ? ' · worst ' + nm(worst) : ''));
   }
 
   function render(){
