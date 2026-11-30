@@ -63,8 +63,10 @@ function cotAm13(c) {
   });
 }
 
+// the CFTC API sometimes stalls or answers 503 for a moment: one retry
 async function loadCot() {
-  return cotShape(JSON.parse(await getText(cotUrl())));
+  try { return cotShape(JSON.parse(await getText(cotUrl()))); }
+  catch (e) { return cotShape(JSON.parse(await getText(cotUrl()))); }
 }
 
-module.exports = { loadCot, cotShape, cotAm13, cotUrl, cotCrossesReclass, COT_RECLASS, BTC_PER_CONTRACT };
+module.exports = { FIELDS, COT_URL, COT_CODE, loadCot, cotShape, cotAm13, cotUrl, cotCrossesReclass, COT_RECLASS, BTC_PER_CONTRACT };

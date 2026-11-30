@@ -553,11 +553,22 @@
   // change of series k over COT_W reports ending at report i (null across the 2024 regrouping)
   const cotChg = (c, k, i) => i >= COT_W && c[k][i] != null && c[k][i - COT_W] != null && !cotCross(c, i - COT_W, i) ? c[k][i] - c[k][i - COT_W] : null;
   let cotP = null;
+  // the page asks the CFTC directly (it allows browsers) when the function is down; same rules as netlify/lib/cot.js
+  const COT_SRC = 'https://publicreporting.cftc.gov/resource/gpe5-46if.json?cftc_contract_market_code=133741&$order=report_date_as_yyyy_mm_dd&$limit=5000';
+  function cotShapeRaw(rows){
+    const n = v => { const x = Number(v); return isFinite(x) ? x * 5 : null; }, net = (l, s) => l == null || s == null ? null : l - s;
+    const list = (rows || []).map(r => ({ d: String((r && r.report_date_as_yyyy_mm_dd) || '').slice(0, 10), r })).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.d)).sort((a, b) => a.d < b.d ? -1 : 1);
+    const c = { dates: [], oi: [], dealer: [], am: [], lev: [], other: [], reclass: ['2024-09-10', '2024-10-15'] };
+    list.forEach(({ d, r }) => { if(c.dates[c.dates.length - 1] === d) return; c.dates.push(d); c.oi.push(n(r.open_interest_all));
+      c.dealer.push(net(n(r.dealer_positions_long_all), n(r.dealer_positions_short_all))); c.am.push(net(n(r.asset_mgr_positions_long), n(r.asset_mgr_positions_short)));
+      c.lev.push(net(n(r.lev_money_positions_long), n(r.lev_money_positions_short))); c.other.push(net(n(r.other_rept_positions_long), n(r.other_rept_positions_short))); });
+    c.am13 = c.dates.map((d, i) => { const ch = cotChg(c, 'am', i); return ch == null || !c.oi[i] ? null : Math.round(ch / c.oi[i] * 1000) / 10; });
+    return c;
+  }
+  const cotOk = c => c && Array.isArray(c.dates) && c.dates.length > 50 && Array.isArray(c.am);
   function loadCot(){
-    if(!cotP) cotP = getJ('/.netlify/functions/cot-btc', 20000).then(c => {
-      if(!(c && Array.isArray(c.dates) && c.dates.length > 50 && Array.isArray(c.am))) throw new Error('bad payload');
-      return c;
-    });
+    if(!cotP) cotP = getJ('/.netlify/functions/cot-btc', 25000).then(c => { if(!cotOk(c)) throw new Error('bad payload'); return c; })
+      .catch(() => getJ(COT_SRC, 25000).then(rows => { const c = cotShapeRaw(rows); if(!cotOk(c)) throw new Error('bad payload'); return c; }));
     return cotP;
   }
   function cotPublish(c){
@@ -780,5 +791,5 @@
     if(document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
 
-  window.__oc = { cotPrep, cotHits, cotChg, cotPublish, COT_PCT, piCycle, piZone, sma, ocBuildPrice, ocShapeTreasury, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, shareBelow, ocChart, S, renderAll };   // tests
+  window.__oc = { cotShapeRaw, cotPrep, cotHits, cotChg, cotPublish, COT_PCT, piCycle, piZone, sma, ocBuildPrice, ocShapeTreasury, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, shareBelow, ocChart, S, renderAll };   // tests
 })();

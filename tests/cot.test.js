@@ -160,3 +160,9 @@ test('COT is wired: in the BTC tab with a subnav button, Cloudflare route, step 
   assert.equal(G.am[6], c.am[0], 'held until the next report');
   assert.equal(G.am[7], c.am[1]);
 });
+
+test('the page shapes raw CFTC rows the same way as the function (fallback when it is down)', async () => {
+  const sb = await page();
+  const r = rows(450), a = cot.cotShape(r), b = sb.__oc.cotShapeRaw(r);
+  for (const k of ['dates', 'oi', 'dealer', 'am', 'lev', 'other', 'am13']) assert.deepEqual(Array.from(b[k]), a[k], k);
+});
