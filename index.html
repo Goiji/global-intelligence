@@ -768,6 +768,13 @@ body{margin:0}
   .cs-chip .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums lining-nums}
   .cs-chip .d{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
   .cs-chip .d.up{color:var(--bad)} .cs-chip .d.dn{color:var(--good)}
+  #lsrChips{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #btcTab #lsrChips .cs-chip{border:1px solid var(--line)!important;border-top:3px solid var(--c)!important;border-radius:10px!important;background:var(--panel2)!important;color:var(--text)!important;padding:8px 10px!important;margin:0!important;font-weight:400}
+  #btcTab #lsrChips .cs-chip[aria-pressed="false"]{border-top-color:var(--line)!important}
+  #btcTab #lsrPeriod button{border:0!important;border-radius:99px!important;background:none!important;color:var(--muted)!important;font-size:12px!important;font-weight:700;padding:5px 12px!important;margin:0!important}
+  #btcTab #lsrPeriod button[aria-pressed="true"]{background:rgba(212,178,106,.14)!important;color:var(--accent-hi)!important}
+  .lsr-chart{height:340px}
+  @media(max-width:600px){ #lsrChips{grid-template-columns:minmax(0,1fr)} .lsr-chart{height:280px} }
   .cs-tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px}
   .cs-chart{position:relative;height:420px;border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;background:#080b12;touch-action:pan-y}
   .cs-hover{position:absolute;z-index:3;top:8px;left:10px;pointer-events:none;font-size:12px;line-height:1.55;padding:6px 9px;border-radius:8px;background:rgba(9,13,21,.86);border:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -2383,6 +2390,7 @@ window.setHeaderStamp();
     <button type="button" data-sec="btcSecChart" data-en="Chart">กราฟ</button>
     <button type="button" data-sec="btcSecDeriv" data-en="Sentiment &amp; leverage">อารมณ์ตลาด &amp; เลเวอเรจ</button>
     <button type="button" data-sec="btcSecLiq" data-en="Liquidations">ล้างพอร์ต</button>
+    <button type="button" data-sec="lsrPanel" data-en="Long/Short">Long/Short</button>
     <button type="button" data-sec="btcSecOpt" data-en="Options">Options</button>
     <button type="button" data-sec="cotPanel" data-en="COT">COT</button>
     <button type="button" data-sec="btcSecMine" data-en="Miners">นักขุด</button>
@@ -2794,6 +2802,41 @@ window.setHeaderStamp();
       </div>
     </div>
 
+    <!-- LONG/SHORT RATIO: Binance BTCUSDT perp, top traders (by size / by accounts) and all accounts; js/btc-lsr.js, fetched from the browser -->
+    <div class="panel chart-panel lsr-panel" id="lsrPanel">
+      <div class="liq-head">
+        <h2 style="margin-bottom:0;"><span data-en="BTC Long/Short Ratio (Binance)">Long/Short Ratio ของ BTC (Binance)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Long/Short Ratio คืออะไร" data-en-aria="What is the long/short ratio?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+          <div class="i18n-th">
+          <p><b>คืออะไร:</b> คนที่ยังถือสัญญา BTC futures อยู่บน Binance เอียงไปฝั่ง Long (หวังราคาขึ้น) หรือ Short (หวังราคาลง) · ตัวเลข = ฝั่ง Long ÷ ฝั่ง Short · เกิน 1 = Long มากกว่า · ต่ำกว่า 1 = Short มากกว่า · เช่น 2.00 = Long 67% ต่อ Short 33%</p>
+          <p><b>สามเส้น:</b> รายใหญ่ ตามขนาดเงิน = 20% ของบัญชีที่มีเงินในพอร์ตมากที่สุด นับตามมูลค่าสัญญาที่ถือ · รายใหญ่ ตามจำนวนบัญชี = กลุ่มเดียวกัน แต่นับหัวว่ากี่บัญชีถือ Long กี่บัญชีถือ Short · ทุกบัญชี = นับหัวทุกคนในตลาด ส่วนใหญ่คือรายย่อย</p>
+          <p><b>อ่านยังไง:</b> ค่าสูงกว่าปกติของเดือนนี้มาก = คน Long กันแน่น ถ้าราคาลงอาจโดนบังคับขายต่อเนื่อง · ค่าต่ำกว่าปกติมาก = คน Short กันแน่น ถ้าราคาขึ้นอาจต้องซื้อคืนพร้อมกัน · ถ้าทุกบัญชีเอียง Long มากกว่ารายใหญ่ = รายย่อยมองขึ้นมากกว่ารายใหญ่</p>
+          <p><b>ข้อควรรู้:</b> เป็นข้อมูลของ Binance ตลาดเดียว · ตัวเลขมักอยู่เหนือ 1 เกือบตลอด จึงควรดูเทียบกับช่วงที่ผ่านมามากกว่าดูว่าเกิน 1 หรือไม่ · Binance ให้ย้อนหลังแค่ 30 วัน · ไม่ใช่สัญญาณซื้อขายโดยตรง ใช้ดูคู่กับยอดล้างพอร์ตด้านบน</p>
+          </div>
+          <div class="i18n-en" lang="en">
+          <p><b>What it is:</b> whether traders still holding BTC futures on Binance lean long (betting on a rise) or short (betting on a fall) · the number = long side ÷ short side · above 1 = more long · below 1 = more short · e.g. 2.00 = 67% long vs 33% short</p>
+          <p><b>The three lines:</b> Top traders, by size = the 20% of accounts with the most money in them, counted by the value of what they hold · Top traders, by accounts = the same group, counted by how many accounts are long vs short · All accounts = a head count of everyone, mostly small traders</p>
+          <p><b>How to read it:</b> far above this month's usual = longs are crowded, a drop could force them to sell one after another · far below = shorts are crowded, a rise could force them to buy back together · all accounts leaning long more than top traders = small traders are more bullish than the big ones</p>
+          <p><b>Good to know:</b> Binance only · the number sits above 1 most of the time, so compare it with recent weeks rather than with 1 · Binance keeps only 30 days · not a buy or sell signal on its own, read it with the liquidations above</p>
+          </div>
+        </div></div></h2>
+        <div class="sl-sub rekt-live off" id="lsrAt"></div>
+      </div>
+      <div class="cs-verdict" id="lsrVerdict" data-en="Loading…">กำลังโหลด…</div>
+      <div class="cs-chips lsr-chips" id="lsrChips" role="group" aria-label="แสดงหรือซ่อนเส้น" data-en-aria="Show or hide lines"></div>
+      <div class="cs-tools">
+        <div class="ug-seg" id="lsrPeriod" role="group" aria-label="แท่งละ" data-en-aria="Step">
+          <button type="button" data-p="1h" aria-pressed="false" data-en="1 hour">1 ชม.</button>
+          <button type="button" data-p="4h" aria-pressed="true" data-en="4 hours">4 ชม.</button>
+          <button type="button" data-p="1d" aria-pressed="false" data-en="1 day">1 วัน</button>
+        </div>
+      </div>
+      <div class="cs-chart lsr-chart" id="lsrChart"><div class="cs-hover" id="lsrHover" hidden></div></div>
+      <div class="liq-foot">
+        <details class="src-note" style="margin-top:0;"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" data-en="Binance Futures public data (BTCUSDT perpetual): top trader long/short ratio by positions and by accounts, and the all-account ratio · loaded straight from Binance by your browser, refreshed every 5 minutes while this tab is open · Binance keeps only the last 30 days">ข้อมูลสาธารณะของ Binance Futures (BTCUSDT perpetual): สัดส่วน Long/Short ของรายใหญ่ ตามขนาดเงินและตามจำนวนบัญชี และของทุกบัญชี · เบราว์เซอร์ดึงจาก Binance โดยตรง อัปเดตทุก 5 นาทีขณะเปิดแท็บนี้ · Binance เก็บย้อนหลังแค่ 30 วัน</div></details>
+        <a class="tv-btn" style="margin-top:0;" href="https://www.binance.com/en/futures/funding-history/perpetual/trading-data?contract=BTCUSDT" target="_blank" rel="noopener noreferrer"><span data-en="Open on Binance ↗">ดูบน Binance ↗</span></a>
+      </div>
+    </div>
+
     <!-- DEALER GAMMA (GEX) from Deribit + OKX + Bybit + Binance options; see /.netlify/functions/options-gex -->
     <div class="panel chart-panel gex-panel" id="btcSecOpt">
       <div class="liq-head">
@@ -3176,6 +3219,7 @@ window.setHeaderStamp();
 </div>
 
 <script src="js/btc.js?v=77675df586"></script>
+<script src="js/btc-lsr.js?v=6bbbb3950f"></script>
 
 <style>
   /* ---------- on-chain section (cost basis · holders · power law · Strategy) ---------- */
