@@ -9,8 +9,9 @@
 //               market tickers end in C26 (cut >25), C25, H0 (hold), H25, H26 (hike >25)
 //   • Polymarket gamma public-search for "fed decision" → events whose slug starts "fed-decision-in-",
 //               then /events?slug=… for prices. groupItemTitle: "50+ bps decrease" … "50+ bps increase"
-// Each outcome's probability = bid/ask midpoint when both exist and the spread is ≤ 10¢, else the
-// last trade; the buckets are then normalised to sum to 100%.
+// Each outcome's probability matches the "chance" the exchange shows on its own page: the last trade
+// when it sits inside the bid/ask, else the bid/ask midpoint (spread ≤ 10¢), else the last trade.
+// Buckets are NOT rescaled to 100% (the sites don't either), so the card reads the same as Kalshi.
 
 const KALSHI = 'https://api.elections.kalshi.com/trade-api/v2/events?series_ticker=KXFEDDECISION&status=open&with_nested_markets=true&limit=20';
 const POLY_SEARCH = 'https://gamma-api.polymarket.com/public-search?q=fed%20decision&limit_per_type=20&events_status=active';
@@ -34,7 +35,9 @@ async function getJson(url) {
 const n = (v) => { const x = typeof v === 'string' ? parseFloat(v) : v; return typeof x === 'number' && isFinite(x) ? x : null; };
 function price(bid, ask, last) {
   bid = n(bid); ask = n(ask); last = n(last);
-  if (bid != null && ask != null && ask > 0 && ask - bid <= 0.1) return (bid + ask) / 2;
+  const tight = bid != null && ask != null && ask > 0 && ask - bid <= 0.1;
+  if (last != null && (!tight || (last >= bid && last <= ask))) return last;
+  if (tight) return (bid + ask) / 2;
   return last;
 }
 function normalise(raw) {
@@ -42,7 +45,7 @@ function normalise(raw) {
   const sum = keys.reduce((s, k) => s + raw[k], 0);
   if (keys.length < 2 || sum <= 0) return null;
   const out = {};
-  keys.forEach((k) => { out[k] = Math.round(raw[k] / sum * 1000) / 10; });
+  keys.forEach((k) => { out[k] = Math.round(raw[k] * 1000) / 10; });
   return out;
 }
 
