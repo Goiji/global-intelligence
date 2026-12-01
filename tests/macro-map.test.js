@@ -45,7 +45,7 @@ test('net liquidity = WALCL − TGA − RRP in $bn, with its 4-week change', () 
   assert.equal(r.change1m, -50);
 });
 
-test('Kalshi: next meeting first, buckets from the ticker suffix, mid price, normalised', () => {
+test('Kalshi: next meeting first, buckets from the ticker suffix, same chance as the Kalshi page', () => {
   const now = Date.parse('2026-11-23T00:00:00Z');
   const mk = (s, bid, ask, last) => ({ ticker: 'KXFEDDECISION-26DEC-' + s, yes_bid_dollars: bid, yes_ask_dollars: ask, last_price_dollars: last, volume_fp: '100' });
   const j = { events: [
@@ -57,9 +57,11 @@ test('Kalshi: next meeting first, buckets from the ticker suffix, mid price, nor
   assert.equal(r[0].date, '2026-12-09');
   assert.equal(r[1].date, '2027-01-27');
   const o = r[0].odds;
-  assert.ok(Math.abs(Object.values(o).reduce((a, b) => a + b, 0) - 100) < 0.5);
-  assert.ok(o.hike25 > 85 && o.hike25 < 92);
-  assert.ok(o.hold > 6 && o.hold < 9);
+  assert.equal(o.hike25, 89);   // last trade inside the bid/ask, not rescaled
+  assert.equal(o.hold, 7);
+  assert.equal(o.hike50, 3);
+  assert.equal(odds.price('0.94', '0.95', '0.80'), 0.945); // stale last trade → midpoint
+  assert.equal(odds.price('0.10', '0.40', '0.25'), 0.25);  // wide spread → last trade
 });
 
 test('Polymarket: picks open fed-decision events by date and maps the group titles', () => {
@@ -81,7 +83,7 @@ test('Polymarket: picks open fed-decision events by date and maps the group titl
     { groupItemTitle: '25 bps increase', outcomePrices: '["0.915","0.085"]', bestBid: 0.91, bestAsk: 0.92 }
   ] });
   assert.equal(ev.date, '2026-12-09'); // the 9 Dec ET meeting, not the UTC close date
-  assert.ok(ev.odds.hike25 > 93 && ev.odds.hold < 7);
+  assert.ok(ev.odds.hike25 > 91 && ev.odds.hike25 < 92 && ev.odds.hold === 6);
 });
 
 test('page: tilt, scenario fit and odds summary from live-shaped data', async () => {

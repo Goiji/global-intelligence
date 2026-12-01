@@ -408,9 +408,9 @@
   const BUCKETS = [['cut50', 'ลด ≥50bp', 'Cut ≥50bp', '#2b8fd6', -50], ['cut25', 'ลด 25bp', 'Cut 25bp', '#4cc9f0', -25], ['hold', 'คงที่', 'Hold', '#8e9bb5', 0], ['hike25', 'ขึ้น 25bp', 'Hike 25bp', '#ff9f5a', 25], ['hike50', 'ขึ้น ≥50bp', 'Hike ≥50bp', '#ff6577', 50]];
   function oddsSummary(odds){
     if(!odds) return null;
-    let top = null, exp = 0;
-    BUCKETS.forEach((b) => { const v = odds[b[0]]; if(num(v)){ exp += v / 100 * b[4]; if(!top || v > odds[top[0]]) top = b; } });
-    return top ? { top, p: odds[top[0]], exp } : null;
+    let top = null, exp = 0, sum = 0;
+    BUCKETS.forEach((b) => { const v = odds[b[0]]; if(num(v)){ exp += v * b[4]; sum += v; if(!top || v > odds[top[0]]) top = b; } });
+    return top ? { top, p: odds[top[0]], exp: sum > 0 ? exp / sum : 0 } : null;
   }
   const dayOf = (iso) => { try{ return new Date(iso + 'T12:00:00Z').toLocaleDateString((window.GI_LOCALE || 'th-TH') + '-u-ca-gregory', { day: 'numeric', month: 'short', timeZone: 'UTC' }); }catch(e){ return iso; } };
   function drawOdds(){
@@ -428,6 +428,7 @@
             const hh = num(v) ? Math.max(3, v * 0.8) : 3;
             return `<div class="mm-lc${isTop ? ' mm-lt' : ''}"><span class="mm-lk"><span class="mm-lp" style="bottom:${hh + 4}px">${pctTxt(v)}</span><span class="mm-lb" style="height:${hh}px;${isTop ? `background:linear-gradient(180deg,${b[3]},${b[3]}88);box-shadow:0 0 18px ${b[3]}55` : num(v) && v >= 5 ? `background:${b[3]}66` : ''}"></span></span><span class="mm-ln">${esc(tr(b[1], b[2]))}</span></div>`; }).join('')}</div>`
         + (sm ? `<div class="mm-path">${esc(tr('ค่าคาดหมายถ่วงน้ำหนัก ', 'Probability-weighted move '))}<b style="color:var(--text)">${sgn(sm.exp, 0)} bp</b>${num(m.volume) && m.volume > 0 ? ' · ' + esc(tr('ปริมาณซื้อขาย ', 'volume ')) + '$' + (m.volume >= 1e6 ? (m.volume / 1e6).toFixed(1) + 'M' : Math.round(m.volume / 1e3) + 'K') : ''}`
+          + (o.fetchedAt ? ' · ' + esc(tr('อัปเดต ', 'updated ')) + esc(new Date(o.fetchedAt).toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' })) : '')
           + src.meetings.slice(1).map((x) => { const q = oddsSummary(x.odds); return q ? `<br>${esc(dayOf(x.date))}: ${esc(tr(q.top[1], q.top[2]))} ${q.p.toFixed(0)}%` : ''; }).join('') + '</div>' : '')
         + '</div>';
     }).join('');
