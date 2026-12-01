@@ -9,16 +9,21 @@
 //               market tickers end in C26 (cut >25), C25, H0 (hold), H25, H26 (hike >25)
 //   • Polymarket gamma public-search for "fed decision" → events whose slug starts "fed-decision-in-",
 //               then /events?slug=… for prices. groupItemTitle: "50+ bps decrease" … "50+ bps increase"
+// Volume matches the "vol" on kalshi.com: the site counts every market tied to that meeting (the
+// meeting's milestone → related_event_tickers: rate after meeting, dissents, combos), not just the
+// decision market, so we add those events' market volumes on top.
 // Each outcome's probability matches the "chance" the exchange shows on its own page: the last trade
 // when it sits inside the bid/ask, else the bid/ask midpoint (spread ≤ 10¢), else the last trade.
 // Buckets are NOT rescaled to 100% (the sites don't either), so the card reads the same as Kalshi.
 
-const KALSHI = 'https://api.elections.kalshi.com/trade-api/v2/events?series_ticker=KXFEDDECISION&status=open&with_nested_markets=true&limit=20';
+const KALSHI_API = 'https://api.elections.kalshi.com/trade-api/v2';
+const KALSHI = KALSHI_API + '/events?series_ticker=KXFEDDECISION&status=open&with_nested_markets=true&limit=20';
 const POLY_SEARCH = 'https://gamma-api.polymarket.com/public-search?q=fed%20decision&limit_per_type=20&events_status=active';
 const POLY_EVENT = 'https://gamma-api.polymarket.com/events?slug=';
 const TTL_S = 5 * 60;
 const TIMEOUT_MS = 6000;
 const MEETINGS = 3;
+const EXTRA_MS = 3500;
 
 let memCache = { data: null, expiresAt: 0 };
 
@@ -99,11 +104,28 @@ function pickPolyEvents(search, now = Date.now()) {
     .slice(0, MEETINGS);
 }
 
+const sumVolume = (markets) => (markets || []).reduce((s, m) => s + (n(m.volume_fp) || 0), 0);
+// Adds the volume of the other events Kalshi files under the same meeting. Any failure keeps the
+// decision-market volume alone.
+async function addMeetingVolume(meeting, get = getJson) {
+  try {
+    const ms = await get(KALSHI_API + '/milestones?limit=5&related_event_ticker=' + encodeURIComponent(meeting.ticker));
+    const mile = ((ms && ms.milestones) || []).find((x) => (x.related_event_tickers || []).includes(meeting.ticker));
+    const others = ((mile && mile.related_event_tickers) || []).filter((t) => t !== meeting.ticker);
+    const vols = await Promise.all(others.map((t) => get(KALSHI_API + '/markets?limit=200&event_ticker=' + encodeURIComponent(t)).then((j) => sumVolume(j && j.markets))));
+    return { ...meeting, volume: Math.round(meeting.volume + vols.reduce((a, b) => a + b, 0)) };
+  } catch (e) {
+    return meeting;
+  }
+}
+
 async function buildPayload() {
   const errors = {};
   const out = {};
   const [k, p] = await Promise.allSettled([
-    getJson(KALSHI).then((j) => parseKalshi(j)),
+    getJson(KALSHI).then((j) => Promise.all(parseKalshi(j).map((m) => Promise.race([
+      addMeetingVolume(m), new Promise((res) => setTimeout(() => res(m), EXTRA_MS))   // don't hold the card up
+    ])))),
     getJson(POLY_SEARCH).then(async (s) => {
       const picks = pickPolyEvents(s);
       const evs = await Promise.all(picks.map((e) => getJson(POLY_EVENT + encodeURIComponent(e.slug)).then((a) => a[0]).catch(() => e)));
@@ -134,4 +156,4 @@ exports.handler = async function () {
   }
 };
 
-module.exports.__test = { parseKalshi, parsePolyEvent, pickPolyEvents, polyBucket, price, normalise, _clearCache: () => { memCache = { data: null, expiresAt: 0 }; } };
+module.exports.__test = { parseKalshi, addMeetingVolume, parsePolyEvent, pickPolyEvents, polyBucket, price, normalise, _clearCache: () => { memCache = { data: null, expiresAt: 0 }; } };
