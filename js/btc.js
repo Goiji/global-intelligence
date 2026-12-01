@@ -1494,7 +1494,6 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       if(!d || !d.gex || !isNum(d.spot)) throw new Error('bad payload');
       gexState.data = d; gexState.at = Date.now();
       renderGexStats(d); renderGexChart(); renderRr(d);
-      if(vpState.data) renderVp();
     }catch(e){
       if(!gexState.data){
         el('gexMeaning').textContent = tr('ดึงข้อมูล option ไม่สำเร็จ ลองใหม่ภายหลัง', 'Could not load option data. Try again later.');
@@ -1503,145 +1502,6 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     }finally{ gexState.loading = false; }
   }
 
-  // ---------- Volume profile / VPOC (Binance BTCUSDT perp, สำรองด้วย OKX แล้ว Deribit) ----------
-  const VP_RANGES = {
-    '1d': { binance: '5m', n: 288, okx: '5m', on: 288, deribit: 5, days: 1, th: '1 วัน', en: '1 day' },
-    '7d': { binance: '15m', n: 672, okx: '1H', on: 168, deribit: 15, days: 7, th: '7 วัน', en: '7 days' },
-    '30d': { binance: '1h', n: 720, okx: '4H', on: 180, deribit: 60, days: 30, th: '30 วัน', en: '30 days' }
-  };
-  const vpState = { r: '7d', cache: {}, data: null, loading: false };
-  function niceStep(raw){
-    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-    return [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || raw;
-  }
-  // candles [{h,l,c,vol,buy}] → bins of equal price width; each candle's volume spread evenly over its high–low
-  function buildVolumeProfile(candles, target){
-    const cs = (candles || []).filter(k => k.h > 0 && k.l > 0 && k.h >= k.l && k.vol > 0);
-    if(cs.length < 10) return null;
-    let lo = Infinity, hi = -Infinity, tot = 0;
-    cs.forEach(k => { if(k.l < lo) lo = k.l; if(k.h > hi) hi = k.h; });
-    const step = niceStep((hi - lo) / (target || 70));
-    const base = Math.floor(lo / step) * step, n = Math.max(1, Math.ceil((hi - base) / step));
-    const bins = Array.from({ length: n }, (_, i) => ({ lo: base + i * step, hi: base + (i + 1) * step, vol: 0, buy: 0 }));
-    let buyKnown = false;
-    cs.forEach(function(k){
-      const bShare = isNum(k.buy) && k.vol > 0 ? Math.max(0, Math.min(1, k.buy / k.vol)) : null;
-      if(bShare != null) buyKnown = true;
-      const i0 = Math.min(n - 1, Math.floor((k.l - base) / step)), i1 = Math.min(n - 1, Math.floor((k.h - base) / step));
-      const span = k.h - k.l;
-      for(let i = i0; i <= i1; i++){
-        const part = span > 0 ? (Math.min(k.h, bins[i].hi) - Math.max(k.l, bins[i].lo)) / span : 1 / (i1 - i0 + 1);
-        if(part <= 0) continue;
-        const v = k.vol * part;
-        bins[i].vol += v; if(bShare != null) bins[i].buy += v * bShare;
-      }
-      tot += k.vol;
-    });
-    let poc = 0; bins.forEach((b, i) => { if(b.vol > bins[poc].vol) poc = i; });
-    // value area: grow from the POC toward whichever neighbour has more volume until 70% is inside
-    let a = poc, b = poc, inside = bins[poc].vol;
-    while(inside < tot * 0.7 && (a > 0 || b < n - 1)){
-      const up = b < n - 1 ? bins[b + 1].vol : -1, dn = a > 0 ? bins[a - 1].vol : -1;
-      if(up >= dn){ b++; inside += up; } else { a--; inside += dn; }
-    }
-    return { bins, step, poc: (bins[poc].lo + bins[poc].hi) / 2, pocIdx: poc, vaLo: a, vaHi: b, vah: bins[b].hi, val: bins[a].lo, total: tot, buyKnown, last: cs[cs.length - 1].c, from: cs[0].t, to: cs[cs.length - 1].t };
-  }
-  async function fetchVpCandles(r){
-    const c = VP_RANGES[r];
-    try{
-      const k = parseBinanceKlines(await liqJson('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=' + c.binance + '&limit=' + c.n, 9000));
-      if(k.length >= 10) return { candles: k, src: 'Binance BTCUSDT perp · ' + c.binance };
-    }catch(e){}
-    try{
-      const o = parseOkxCandles(await liqJson('https://www.okx.com/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=' + c.okx + '&limit=' + c.on, 9000));
-      if(o.length >= 10) return { candles: o, src: 'OKX BTC-USDT-SWAP · ' + c.okx };
-    }catch(e){}
-    const now = Date.now(), d = parseDeribitChart(await liqJson('https://www.deribit.com/api/v2/public/get_tradingview_chart_data?instrument_name=BTC-PERPETUAL&resolution=' + c.deribit + '&start_timestamp=' + (now - c.days * 86400000) + '&end_timestamp=' + now, 9000));
-    if(d.length < 10) throw new Error('no candles');
-    return { candles: d, src: 'Deribit BTC-PERPETUAL · ' + c.deribit + 'm' };
-  }
-  // Deribit chart data (column arrays; cost = USD volume) → the same candle shape as parseBinanceKlines
-  function parseDeribitChart(j){
-    const r = (j && j.result) || {};
-    return (r.ticks || []).map((t, i) => ({ t: +t, h: +r.high[i], l: +r.low[i], c: +r.close[i], vol: +(r.cost && r.cost[i]) || 0, buy: null }))
-      .filter((k) => k.h > 0 && k.l > 0 && k.c > 0 && isFinite(k.t));
-  }
-  function vpMeaning(p, px){
-    const toPoc = p.poc / px - 1;
-    if(px > p.vah) return ['pos', '🟢 <b>' + tr('ราคาอยู่เหนือ value area', 'Price is above the value area') + '</b>: ' + tr('ตลาดกำลังลองราคาที่สูงขึ้น ถ้ายืนเหนือ VAH ' + fmtPx(p.vah) + ' ได้ ขอบนี้มักกลายเป็นแนวรับ ถ้าหลุดกลับเข้ามา มักย้อนไปหา VPOC ' + fmtPx(p.poc) + ' (' + fmtSignPct(toPoc) + ')', 'the market is testing higher prices. If it holds above the VAH at ' + fmtPx(p.vah) + ', that edge often turns into support; if it slips back inside, it often rotates to the VPOC at ' + fmtPx(p.poc) + ' (' + fmtSignPct(toPoc) + ').')];
-    if(px < p.val) return ['neg', '🔴 <b>' + tr('ราคาอยู่ใต้ value area', 'Price is below the value area') + '</b>: ' + tr('ผู้ขายคุมเกม ตลาดกำลังลองราคาที่ต่ำลง VAL ' + fmtPx(p.val) + ' มักกลายเป็นแนวต้าน ถ้ากลับขึ้นไปยืนในกรอบได้ มักวิ่งไปหา VPOC ' + fmtPx(p.poc) + ' (' + fmtSignPct(toPoc) + ')', 'sellers are in control and the market is testing lower prices. The VAL at ' + fmtPx(p.val) + ' often becomes resistance; if price gets back inside, it often runs to the VPOC at ' + fmtPx(p.poc) + ' (' + fmtSignPct(toPoc) + ').')];
-    return ['mid', '🔵 <b>' + tr('ราคาอยู่ใน value area', 'Price is inside the value area') + '</b>: ' + tr('ตลาดสมดุล มักแกว่งระหว่าง VAL ' + fmtPx(p.val) + ' ถึง VAH ' + fmtPx(p.vah) + ' โดยมี VPOC ' + fmtPx(p.poc) + ' (' + fmtSignPct(toPoc) + ') เป็นแม่เหล็ก ถ้าหลุดขอบไหนแล้วยืนได้ มักวิ่งต่อไปทางนั้น', 'a balanced market that tends to rotate between the VAL at ' + fmtPx(p.val) + ' and the VAH at ' + fmtPx(p.vah) + ', with the VPOC at ' + fmtPx(p.poc) + ' (' + fmtSignPct(toPoc) + ') as the magnet. A break that holds outside either edge tends to keep going.')];
-  }
-  function renderVp(){
-    const st = vpState.data, box = el('vpChart'), wrap = el('vpWrap');
-    if(!st || !box || !wrap) return;
-    const p = st.p, px = p.last;
-    el('vpPx').textContent = fmtPx(px);
-    el('vpPxSub').textContent = tr(VP_RANGES[vpState.r].th + ' ล่าสุด', 'last ' + VP_RANGES[vpState.r].en);
-    el('vpPoc').textContent = fmtPx(p.poc); el('vpPocSub').textContent = fmtSignPct(p.poc / px - 1) + tr(' จากราคา', ' from price');
-    el('vpVah').textContent = fmtPx(p.vah); el('vpVahSub').textContent = fmtSignPct(p.vah / px - 1) + tr(' จากราคา', ' from price');
-    el('vpVal').textContent = fmtPx(p.val); el('vpValSub').textContent = fmtSignPct(p.val / px - 1) + tr(' จากราคา', ' from price');
-    const m = vpMeaning(p, px);
-    el('vpMeaning').className = 'gex-meaning ' + m[0]; el('vpMeaning').innerHTML = m[1];
-    el('vpSrc').textContent = st.src + ' · ' + tr('ช่องละ ', 'bin ') + fmtPx(p.step) + ' · ' + tr('volume รวม ', 'total volume ') + fmtUsdBig(p.total);
-    const W = wrap.clientWidth, Hh = wrap.clientHeight;
-    if(!W || !Hh) return;
-    const bins = p.bins, lo = bins[0].lo, hi = bins[bins.length - 1].hi;
-    const L = W < 520 ? 46 : 58, T = 10, B = 10, H = Hh - T - B, xR = W - (W < 520 ? 70 : 96);
-    const ax = priceAxis(lo, hi, T, H), y = ax.y, maxV = Math.max(...bins.map(b => b.vol)) || 1;
-    let s = '';
-    ax.ticks.forEach(t => { s += '<line x1="' + L + '" x2="' + W + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="#161d2b"/><text x="' + (L - 6) + '" y="' + (y(t) + 3.5).toFixed(1) + '" fill="#8d95a6" text-anchor="end">' + kLbl(t) + '</text>'; });
-    bins.forEach(function(b, i){
-      const y0 = y(b.hi) + 0.4, h = Math.max(0.8, y(b.lo) - y(b.hi) - 0.8), w = b.vol / maxV * (xR - L - 6);
-      const inVa = i >= p.vaLo && i <= p.vaHi, isPoc = i === p.pocIdx;
-      const col = isPoc ? '#f4c95d' : inVa ? '#5aa7e0' : '#3a4356';
-      if(p.buyKnown && b.vol > 0 && !isPoc){
-        const wb = w * (b.buy / b.vol);
-        s += '<rect x="' + (L + 2) + '" y="' + y0.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + col + '" opacity="' + (inVa ? .9 : .8) + '"/>'
-          + '<rect x="' + (L + 2) + '" y="' + (y0 + h - Math.max(1, h * 0.28)).toFixed(1) + '" width="' + wb.toFixed(1) + '" height="' + Math.max(1, h * 0.28).toFixed(1) + '" fill="var(--green)" opacity=".75"/>'
-          + '<rect x="' + (L + 2 + wb).toFixed(1) + '" y="' + (y0 + h - Math.max(1, h * 0.28)).toFixed(1) + '" width="' + (w - wb).toFixed(1) + '" height="' + Math.max(1, h * 0.28).toFixed(1) + '" fill="var(--red)" opacity=".6"/>';
-      }else s += '<rect x="' + (L + 2) + '" y="' + y0.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + col + '"/>';
-    });
-    s += '<rect x="' + L + '" y="' + y(p.vah).toFixed(1) + '" width="' + (W - L) + '" height="' + (y(p.val) - y(p.vah)).toFixed(1) + '" fill="rgba(90,167,224,.05)"/>';
-    s += hLine(L, W, y(p.vah), '#5aa7e0', '3 3', 'VAH ' + kLbl(p.vah), 'r', W);
-    s += hLine(L, W, y(p.val), '#5aa7e0', '3 3', 'VAL ' + kLbl(p.val), 'r', W);
-    const zg = gexState.data && gexState.data.gex && gexState.data.gex.zeroGamma;
-    if(isNum(zg) && zg >= lo && zg <= hi) s += hLine(L, W, y(zg), '#f4c95d', '6 4', 'Zero γ ' + kLbl(zg), 'r', W);
-    s += hLine(L, W, y(p.poc), '#f4c95d', '', 'VPOC ' + kLbl(p.poc), 'r', W);
-    s += hLine(L, W, y(px), '#ece6d8', '', tr('ราคา ', 'Price ') + kLbl(px), 'r', W);
-    box.innerHTML = '<svg width="' + W + '" height="' + Hh + '" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + tr('Volume profile ของ BTC และ VPOC', 'BTC volume profile and VPOC') + '">' + s + '</svg>';
-    st.geo = { lo, hi, T, H };
-  }
-  function vpHover(cx, cy){
-    const st = vpState.data, wrap = el('vpWrap'), tip = el('vpHover');
-    if(!st || !st.geo || !wrap || !tip) return;
-    const r = wrap.getBoundingClientRect(), py = cy - r.top, px = cx - r.left, G = st.geo;
-    if(py < G.T || py > G.T + G.H){ tip.hidden = true; return; }
-    const price = G.hi - (py - G.T) / G.H * (G.hi - G.lo);
-    const b = st.p.bins.find(x => price >= x.lo && price < x.hi) || st.p.bins[st.p.bins.length - 1];
-    const share = b.vol / st.p.total;
-    tip.innerHTML = '<b>' + fmtPx(b.lo) + ' – ' + fmtPx(b.hi) + '</b><br>Volume ' + fmtUsdBig(b.vol) + ' (' + (share * 100).toFixed(1) + '%)'
-      + (st.p.buyKnown && b.vol > 0 ? '<br><span style="color:var(--green)">' + tr('ซื้อ ', 'Buy ') + Math.round(b.buy / b.vol * 100) + '%</span> · <span style="color:var(--red)">' + tr('ขาย ', 'Sell ') + Math.round(100 - b.buy / b.vol * 100) + '%</span>' : '');
-    tip.hidden = false;
-    const tw = tip.offsetWidth || 180, th = tip.offsetHeight || 60;
-    tip.style.left = Math.max(4, Math.min(r.width - tw - 4, px + (px > r.width / 2 ? -tw - 12 : 12))) + 'px';
-    tip.style.top = Math.max(4, Math.min(r.height - th - 4, py - th / 2)) + 'px';
-  }
-  async function fetchVpoc(force){
-    const r = vpState.r, hit = vpState.cache[r];
-    if(!force && hit && Date.now() - hit.at < 5 * 60000){ vpState.data = hit; renderVp(); return; }
-    if(vpState.loading) return;
-    vpState.loading = true;
-    try{
-      const got = await fetchVpCandles(r);
-      const p = buildVolumeProfile(got.candles, r === '1d' ? 60 : 75);
-      if(!p) throw new Error('too few candles');
-      vpState.cache[r] = { p, src: got.src, at: Date.now() };
-      if(vpState.r === r){ vpState.data = vpState.cache[r]; renderVp(); }
-    }catch(e){
-      if(!vpState.data) el('vpMeaning').textContent = tr('ดึงแท่งเทียนจาก Binance/OKX/Deribit ไม่สำเร็จ ลองใหม่ภายหลัง', 'Could not load candles from Binance, OKX or Deribit. Try again later.');
-    }finally{ vpState.loading = false; }
-  }
   (function wireOptionsAndVp(){
     function wireRanges(id, attr, fn){
       const g = el(id); if(!g) return;
@@ -1653,8 +1513,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       });
     }
     wireRanges('gexRanges', 'data-band', (v) => { gexState.band = parseFloat(v) || 0.2; renderGexChart(); });
-    wireRanges('vpRanges', 'data-r', (v) => { vpState.r = VP_RANGES[v] ? v : '7d'; fetchVpoc(false); });
-    [['gexWrap', 'gexHover', gexHover, renderGexChart], ['vpWrap', 'vpHover', vpHover, renderVp]].forEach(function(row){
+    [['gexWrap', 'gexHover', gexHover, renderGexChart]].forEach(function(row){
       const wrap = el(row[0]); if(!wrap) return;
       const tip = () => el(row[1]);
       wrap.addEventListener('mousemove', (ev) => row[2](ev.clientX, ev.clientY));
@@ -1669,8 +1528,8 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       else window.addEventListener('resize', () => row[3]());
     });
   })();
-  setInterval(() => { if(document.body.classList.contains('theme-btc') && !document.hidden){ fetchOptionsGex(false); fetchVpoc(false); } }, 5 * 60 * 1000);
-  if(typeof window !== 'undefined') window.__optTest = { gexSourcesText, gexRoughBtc, buildVolumeProfile, parseDeribitChart, rrZone, rrTipHtml, rrTermSvg, gexMeaning, niceStep, gexState, vpState };
+  setInterval(() => { if(document.body.classList.contains('theme-btc') && !document.hidden){ fetchOptionsGex(false); } }, 5 * 60 * 1000);
+  if(typeof window !== 'undefined') window.__optTest = { gexSourcesText, gexRoughBtc, rrZone, rrTipHtml, rrTermSvg, gexMeaning, gexState };
 
   // ---------- BTC Spot ETF Flow (สหรัฐฯ รายวัน, US$ ล้าน) ----------
   // มาจาก /.netlify/functions/etf-flow เท่านั้น (Farside ไม่มี CORS และกันบอท ต้องดึงฝั่งเซิร์ฟเวอร์)
@@ -2002,7 +1861,6 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     statusEl.textContent = tr('กำลังอัปเดต…', 'Updating…');
     const priceOk = await fetchPrice(); // must resolve first: OI conversion below needs a live price
     fetchLiqHeatmap(force); // not awaited: heavier, and the status line should not wait for it
-    fetchVpoc(force);
     const [metricsOk] = await Promise.all([fetchOnChainMetrics(force), fetchSentimentLeverage(), fetchHalvingCountdown(), fetchDvol(), fetchEtfFlow(), fetchStablecoins(), fetchOptionsGex(force), fetchRekt(), fetchMining()]);
     recompute();
     save();
