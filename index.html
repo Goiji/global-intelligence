@@ -46,7 +46,7 @@
 // เพราะพวกนั้นมีแหล่งสำรองสดของตัวเองที่ดีกว่าราคาเก่า และไม่ใช้กับ visitors (เขียนข้อมูล)
 (function(){
   if(typeof window === 'undefined' || typeof window.fetch !== 'function' || typeof Response !== 'function') return;
-  var CACHED = /^\/\.netlify\/functions\/(fred-data|markets|econ-extra|consensus|calendar|etf-flow|stablecoins|news-feed|capital-markets|country-profiles|btc-mining|us-gainers)\/?(\?|$)/;
+  var CACHED = /^\/\.netlify\/functions\/(fred-data|markets|credit-spreads|econ-extra|consensus|calendar|etf-flow|stablecoins|news-feed|capital-markets|country-profiles|btc-mining|us-gainers)\/?(\?|$)/;
   var MAX_AGE = 3 * 86400000;
   var orig = window.fetch.bind(window);
   window.fetch = function(input, init){
@@ -752,6 +752,33 @@ body{margin:0}
      สีโทนเดียวกับเว็บ (กรมท่า + ทอง) ไล่เฉดอ่อน ๆ ต่อประเภท แท่งรายประเทศเทียบกับยอดรวมของกลุ่มตัวเอง */
   #capMarketsCard{--cm-bonds:#8ea2ff;--cm-bonds2:#b9c5ff;--cm-equities:#4cc9b0;--cm-equities2:#8fe3d2;--cm-gold:#d4b26a;--cm-gold2:#f1dba1;--cm-crypto:#ef9a62;--cm-crypto2:#f8c39d}
   /* หุ้นสหรัฐบวกแรงสุด: ปุ่มช่วงเวลา + 2 คอลัมน์ (จอกว้าง) แต่ละแถว = อันดับ · ชื่อ · แท่งเทียบตัวที่บวกมากสุด · % */
+  /* 🧯 ส่วนต่างหุ้นกู้ตามเรตติ้ง (#creditCard) */
+  #creditCard{--ug-hi:var(--accent)}
+  .cs-verdict{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;font-size:13.5px;line-height:1.55;margin:2px 0 12px;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--muted)}
+  .cs-verdict b{font-weight:700}
+  .cs-verdict.g{border-left-color:var(--good)} .cs-verdict.g b{color:var(--good)}
+  .cs-verdict.w{border-left-color:var(--warn)} .cs-verdict.w b{color:var(--warn)}
+  .cs-verdict.r{border-left-color:var(--bad)} .cs-verdict.r b{color:var(--bad)}
+  .cs-verdict small{color:var(--muted);font-size:12px}
+  .cs-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .cs-chip{font:inherit;text-align:left;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:8px 10px;color:var(--text);display:flex;flex-direction:column;gap:2px;min-width:0}
+  .cs-chip[aria-pressed="false"]{opacity:.42;border-top-color:var(--line)}
+  .cs-chip .k{font-size:12px;font-weight:700;color:var(--c)}
+  .cs-chip .k small{color:var(--muted);font-weight:500;margin-left:4px}
+  .cs-chip .v{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums lining-nums}
+  .cs-chip .d{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .cs-chip .d.up{color:var(--bad)} .cs-chip .d.dn{color:var(--good)}
+  .cs-tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .cs-chart{position:relative;height:420px;border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;background:#080b12;touch-action:pan-y}
+  .cs-hover{position:absolute;z-index:3;top:8px;left:10px;pointer-events:none;font-size:12px;line-height:1.55;padding:6px 9px;border-radius:8px;background:rgba(9,13,21,.86);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .cs-hover .t{color:var(--muted);margin-bottom:2px}
+  .cs-hover i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--c)}
+  .cs-hover span{display:inline-block;min-width:34px;color:var(--muted)}
+  @media(max-width:800px){
+    .cs-chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .cs-chip .v{font-size:16px}
+    .cs-chart{height:340px}
+  }
   #usGainCard{--ug-hi:#45d483;--ug-lo:#1f7a55}
   .ug-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:-2px 0 12px}
   .ug-sub{font-size:12px;color:var(--muted);line-height:1.5}
@@ -1324,6 +1351,35 @@ body{margin:0}
 <div class="src-warn" id="mktWarn"></div>
 <details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="mktNote" data-en="Mini charts = last 12 months">กราฟเล็ก = ย้อนหลัง 12 เดือน</div></details>
 </section>
+<section class="card full" id="creditCard">
+<h2>🧯 <span data-en="Bond spreads by credit rating">ส่วนต่างหุ้นกู้ตามเรตติ้ง</span> <span class="h-en" data-en="Is the stress staying with weak companies, or reaching strong ones?">ความเสี่ยงอยู่แค่บริษัทอ่อนแอ หรือลามไปถึงบริษัทแข็งแรงแล้ว</span> <div class="tip"><button type="button" class="tip-btn" aria-label="กราฟนี้อ่านยังไง" data-en-aria="How to read this chart" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+<p><b data-en="What it is:">คืออะไร:</b> <span data-en="the extra interest each group of US companies pays over the government to borrow · higher = lenders are more worried about getting paid back">ดอกเบี้ยส่วนที่บริษัทสหรัฐฯ แต่ละกลุ่มต้องจ่ายเพิ่มจากรัฐบาลเวลากู้เงิน · ยิ่งสูง = เจ้าหนี้ยิ่งกลัวว่าจะไม่ได้เงินคืน</span></p>
+<p><b data-en="The groups, weak to strong:">กลุ่มบริษัท จากอ่อนไปแข็ง:</b> <span data-en="CCC = very weak finances · B = high risk · BB = some risk · BBB = the lowest investment grade · HY = all the below-investment-grade groups together (the same as the HY card)">CCC = ฐานะการเงินอ่อนแอมาก · B = ความเสี่ยงสูง · BB = มีความเสี่ยงอยู่บ้าง · BBB = เกรดลงทุนขั้นต่ำสุด · HY = รวมทุกกลุ่มที่ต่ำกว่าเกรดลงทุน (ตัวเดียวกับการ์ด HY)</span></p>
+<p><b data-en="How to read it:">อ่านยังไง:</b> <span data-en="only CCC rising = trouble in the weakest companies · BB and BBB rising fast too = stronger companies are also finding it hard to borrow, a bigger warning for stocks and BTC">CCC ขึ้นกลุ่มเดียว = ปัญหาเฉพาะบริษัทที่อ่อนแอที่สุด · BB และ BBB ขึ้นเร็วตามไปด้วย = บริษัทที่แข็งแรงกว่าก็เริ่มกู้ยาก เป็นสัญญาณเตือนที่หนักกว่าสำหรับหุ้นและ BTC</span></p>
+<p><b data-en="Using the chart:">ใช้กราฟ:</b> <span data-en="scroll or pinch to zoom · drag to move back in time · tap a group to show or hide its line · % change = how much each line moved since the left edge of the chart, so groups of different size can be compared">เลื่อนลูกกลิ้งหรือถ่างสองนิ้วเพื่อซูม · ลากเพื่อเลื่อนดูย้อนหลัง · แตะชื่อกลุ่มเพื่อซ่อนหรือแสดงเส้น · % เปลี่ยนแปลง = แต่ละเส้นขยับไปกี่ % จากขอบซ้ายของกราฟ เทียบกลุ่มที่ค่าต่างกันมากได้ง่ายขึ้น</span></p>
+<p><b data-en="Good to know:">ควรรู้:</b> <span data-en="daily data from FRED, updated once a day, about a day behind the market (not real time) · 1 point = 1% = 100 bp">ข้อมูลรายวันจาก FRED อัปเดตวันละครั้ง ช้ากว่าตลาดราว 1 วัน (ไม่ใช่เรียลไทม์) · 1 จุด = 1% = 100 bp</span></p>
+</div></div></h2>
+<div class="cs-verdict" id="csVerdict" data-en="Loading…">กำลังโหลด…</div>
+<div class="cs-chips" id="csChips" role="group" aria-label="แสดงหรือซ่อนเส้น" data-en-aria="Show or hide lines"></div>
+<div class="cs-tools">
+  <div class="ug-seg" id="csRange" role="group" aria-label="ช่วงเวลา" data-en-aria="Period">
+    <button type="button" data-r="3m" aria-pressed="false">3M</button>
+    <button type="button" data-r="6m" aria-pressed="false">6M</button>
+    <button type="button" data-r="1y" aria-pressed="true">1Y</button>
+    <button type="button" data-r="3y" aria-pressed="false">3Y</button>
+    <button type="button" data-r="all" aria-pressed="false" data-en="All">ทั้งหมด</button>
+  </div>
+  <div class="ug-seg" id="csScale" role="group" aria-label="แกนราคา" data-en-aria="Scale">
+    <button type="button" data-s="0" aria-pressed="true" data-en="Spread %">ส่วนต่าง %</button>
+    <button type="button" data-s="2" aria-pressed="false" data-en="% change">% เปลี่ยนแปลง</button>
+    <button type="button" data-s="1" aria-pressed="false">Log</button>
+  </div>
+</div>
+<div class="cs-chart" id="csChart"><div class="cs-hover" id="csHover" hidden></div></div>
+<div class="src-warn" id="csWarn"></div>
+<details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="csNote" data-en="FRED, ICE BofA option-adjusted spreads: CCC & lower (BAMLH0A3HYC) · B (BAMLH0A2HYB) · BB (BAMLH0A1HYBB) · BBB (BAMLC0A4CBBB) · whole high-yield index (BAMLH0A0HYM2) · daily close, out the next morning, so about a day behind the market · chart drawn with TradingView Lightweight Charts">FRED ส่วนต่างหุ้นกู้ของ ICE BofA: CCC ลงไป (BAMLH0A3HYC) · B (BAMLH0A2HYB) · BB (BAMLH0A1HYBB) · BBB (BAMLC0A4CBBB) · ดัชนีหุ้นกู้ HY ทั้งหมด (BAMLH0A0HYM2) · ราคาปิดรายวัน ออกเช้าวันถัดไป จึงช้ากว่าตลาดราว 1 วัน · วาดกราฟด้วย TradingView Lightweight Charts</div></details>
+</section>
+
 
 <section class="card full">
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
@@ -1662,7 +1718,8 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=bf8ca5d6ab"></script>
-<script src="js/allocation.js?v=79e9dd90dc"></script>
+<script src="js/allocation.js?v=a3fd52247a"></script>
+<script src="js/credit-spreads.js?v=12bb577450"></script>
 
 </section>
 

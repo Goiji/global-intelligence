@@ -68,6 +68,11 @@
       s.hy = { v: lat('hyOas'), ch: isNum(m) ? lat('hyOas') - m : null };
     }
     if(S.spxew && isNum(S.spxew.rel1m)) s.breadth = { v: S.spxew.rel1m };
+    const C = G.credit;
+    if(C && ((C.bb && isNum(C.bb.v)) || (C.bbb && isNum(C.bbb.v)))){
+      const pick = (k) => (C[k] && isNum(C[k].v) ? { v: C[k].v, ch: isNum(C[k].ch1m) ? C[k].ch1m : null } : null);
+      s.credit = { ccc: pick('ccc'), b: pick('b'), bb: pick('bb'), bbb: pick('bbb') };
+    }
     const cape = lat('cape'), buf = lat('buffett');
     if(isNum(cape) || isNum(buf)) s.val = { cape, buf };
     if(isNum(lat('sofrSpread'))) s.sofr = { v: lat('sofrSpread') };
@@ -174,6 +179,22 @@
         if(isNum(x.ch) && x.ch >= 0.5){ o.next = { spx: -1, tech: -1, btc: -1, bond: 1 }; o.nextWhy = tr('ถ่างขึ้น 50 bp ขึ้นไปใน 1 เดือน: เงินเริ่มหนีความเสี่ยงไปหาบอนด์รัฐ', 'widened 50 bp or more in a month: money is moving from risk to Treasuries'); }
         else if(isNum(x.ch) && x.ch <= -0.5){ o.next = { spx: 1, tech: 1, btc: 1, bond: -1 }; o.nextWhy = tr('แคบลง 50 bp ขึ้นไปใน 1 เดือน: ตลาดกล้าเสี่ยงขึ้น', 'narrowed 50 bp or more in a month: risk appetite returning'); }
         else o.nextWhy = tr('ขยับไม่ถึง 50 bp ใน 1 เดือน', 'moved less than 50 bp in a month');
+        return o;
+      } },
+    { key: 'credit', go: 'creditCard', name: tr('ส่วนต่างหุ้นกู้ตามเรตติ้ง', 'Bond spreads by rating'),
+      watch: { now: ['spx', 'tech', 'btc'], next: ['spx', 'tech', 'btc', 'bond'] },
+      read(x){
+        const bb = x.bb || {}, bbb = x.bbb || {}, ccc = x.ccc || {}, b = x.b || {};
+        const bps = (c) => (isNum(c) ? sgn(Math.round(c * 100), 0) + ' bp' : '');
+        const o = { txt: [isNum(bbb.v) ? 'BBB ' + bbb.v.toFixed(2) + '%' : '', isNum(bb.v) ? 'BB ' + bb.v.toFixed(2) + '%' : '', isNum(bb.ch) ? tr('1 เดือน BB ', '1 month BB ') + bps(bb.ch) : ''].filter(Boolean).join(' · ') };
+        if(isNum(bbb.v) && bbb.v >= 2){ o.now = { spx: -1, tech: -1, btc: -1 }; o.nowWhy = tr('BBB 2% ขึ้นไป: บริษัทเกรดลงทุนก็กู้แพงแล้ว', 'BBB at 2% or more: even investment-grade companies pay up to borrow'); }
+        else o.nowWhy = isNum(bbb.v) ? tr('BBB ต่ำกว่า 2%: บริษัทที่แข็งแรงยังกู้ได้ปกติ', 'BBB below 2%: strong companies still borrow normally') : tr('ยังไม่มีค่า BBB', 'no BBB reading yet');
+        const spread = isNum(bb.ch) && isNum(bbb.ch) && bb.ch >= 0.5 && bbb.ch >= 0.25;
+        const ease = isNum(bb.ch) && isNum(bbb.ch) && bb.ch <= -0.5 && bbb.ch <= -0.25;
+        if(spread){ o.next = { spx: -1, tech: -1, btc: -1, bond: 1 }; o.nextWhy = tr('BB +50 bp และ BBB +25 bp ขึ้นไปใน 1 เดือน: ความเสี่ยงลามจากบริษัทอ่อนไปบริษัทแข็ง', 'BB up 50 bp and BBB up 25 bp or more in a month: stress spreading from weak to strong companies'); }
+        else if(ease){ o.next = { spx: 1, tech: 1, btc: 1, bond: -1 }; o.nextWhy = tr('BB และ BBB แคบลงพร้อมกันใน 1 เดือน: บริษัทกลับมากู้ง่ายขึ้น', 'BB and BBB both narrowed over the month: borrowing is getting easier'); }
+        else if((isNum(ccc.ch) && ccc.ch >= 1) || (isNum(b.ch) && b.ch >= 0.75)) o.nextWhy = tr('CCC หรือ B ถ่างแรง แต่ BB และ BBB ยังไม่ตาม: ตึงเฉพาะกลุ่มอ่อนแอ ยังไม่ลาม', 'CCC or B widened sharply but BB and BBB have not followed: tight in weak companies only');
+        else o.nextWhy = isNum(bb.ch) ? tr('ไม่มีกลุ่มไหนถ่างแรงใน 1 เดือน', 'no group widened sharply in a month') : tr('ยังไม่มีค่าย้อนหลัง 1 เดือน', 'no 1-month history yet');
         return o;
       } },
     { key: 'val', go: 'mkCape', name: tr('มูลค่าหุ้น (CAPE · Buffett)', 'Stock valuation (CAPE · Buffett)'),
