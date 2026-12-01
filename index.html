@@ -397,7 +397,6 @@ body{margin:0}
   #btcTab .gex-cols{display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); padding:0 4px 4px 62px;}
   #btcTab .gex-cols span:last-child{width:34%; text-align:center;}
   #btcTab .gex-wrap{position:relative; height:420px; border-radius:10px; background:#0a0e17; border:1px solid var(--line); touch-action:pan-y;}
-  #btcTab .vp-wrap{height:400px;}
   @media (max-width:800px){ #btcTab .gex-wrap{height:380px;} #btcTab .gex-cols{padding-left:50px;} }
   #btcTab .gex-svg,#btcTab .gex-svg svg{display:block; width:100%; height:100%;}
   #btcTab .gex-svg text{font-family:var(--mono); font-size:10px;}
@@ -774,6 +773,8 @@ body{margin:0}
   #btcTab #lsrPeriod button{border:0!important;border-radius:99px!important;background:none!important;color:var(--muted)!important;font-size:12px!important;font-weight:700;padding:5px 12px!important;margin:0!important}
   #btcTab #lsrPeriod button[aria-pressed="true"]{background:rgba(212,178,106,.14)!important;color:var(--accent-hi)!important}
   .lsr-chart{height:340px}
+  .cs-chart.vp-chart{height:470px}
+  @media(max-width:600px){ .cs-chart.vp-chart{height:400px} }
   @media(max-width:600px){ #lsrChips{grid-template-columns:minmax(0,1fr)} .lsr-chart{height:280px} }
   .cs-tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px}
   .cs-chart{position:relative;height:420px;border:1px solid var(--line-soft);border-radius:10px;overflow:hidden;background:#080b12;touch-action:pan-y}
@@ -2392,6 +2393,7 @@ window.setHeaderStamp();
     <button type="button" data-sec="btcSecLiq" data-en="Liquidations">ล้างพอร์ต</button>
     <button type="button" data-sec="lsrPanel" data-en="Long/Short">Long/Short</button>
     <button type="button" data-sec="btcSecOpt" data-en="Options">Options</button>
+    <button type="button" data-sec="vpPanel">POC</button>
     <button type="button" data-sec="cotPanel" data-en="COT">COT</button>
     <button type="button" data-sec="btcSecMine" data-en="Miners">นักขุด</button>
     <button type="button" data-sec="ocCostPanel" data-en="On-chain">On-chain</button>
@@ -2927,37 +2929,43 @@ window.setHeaderStamp();
       </div>
     </div>
 
-    <!-- VOLUME PROFILE / VPOC from Binance perp candles (OKX, Deribit fallbacks); see fetchVpoc -->
-    <div class="panel chart-panel vp-panel">
+    <!-- VOLUME PROFILE / POC: daily or weekly BTC candles + volume by price for the range in view; js/btc-vprofile.js, fetched from the browser -->
+    <div class="panel chart-panel vp-panel" id="vpPanel">
       <div class="liq-head">
-        <h2 style="margin-bottom:0;"><span data-en="BTC Volume Profile (VPOC)">BTC Volume Profile (VPOC)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="VPOC คืออะไร" data-en-aria="What is VPOC?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+        <h2 style="margin-bottom:0;"><span data-en="BTC Volume Profile (POC)">Volume Profile ของ BTC (POC)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="POC คืออะไร" data-en-aria="What is POC?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
           <div class="i18n-th">
-          <p><b>คืออะไร:</b> แจกปริมาณซื้อขายตามระดับราคาแทนตามเวลา แท่งยาว = ราคาที่มีการซื้อขายหนาแน่น · <b>VPOC</b> (Volume Point of Control) = ราคาที่มีการซื้อขายมากที่สุดในช่วงที่เลือก · <b>Value area</b> = ช่วงราคารอบ VPOC ที่รวม 70% ของ volume (ขอบบน VAH ขอบล่าง VAL)</p>
-          <p><b>อ่านยังไง:</b> VPOC มักเป็น "แม่เหล็ก" และแนวรับ/แนวต้านสำคัญ เพราะคนจำนวนมากมีต้นทุนแถวนั้น · ราคาอยู่ใน value area = ตลาดสมดุล มักแกว่งกลับไปหา VPOC · ราคาหลุดออกนอก value area แล้วยืนได้ = ตลาดยอมรับราคาใหม่ ขอบ VAH/VAL มักกลายเป็นแนวรับ/แนวต้าน · ช่วงที่แท่งสั้น (volume บาง) ราคามักวิ่งผ่านเร็ว</p>
-          <p><b>ข้อมูล:</b> แท่งเทียน BTCUSDT perpetual ของ Binance (สำรองด้วย OKX แล้ว Deribit) 1 วันใช้แท่ง 5 นาที 7 วันใช้ 15 นาที 30 วันใช้ 1 ชม. แต่ละแท่งเกลี่ย volume เท่า ๆ กันตลอดช่วง high–low ของแท่ง จึงเป็นค่าประมาณที่ละเอียดตามขนาดแท่ง · สีเขียว/แดงในแต่ละแถบ = สัดส่วนแรงซื้อ/ขาย (taker) · เส้นประเหลือง = zero gamma จากการ์ด GEX ด้านบน</p>
+          <p><b>คืออะไร:</b> แถบทางขวาของกราฟ = ปริมาณซื้อขายที่แต่ละระดับราคา · แถบยาว = ราคาที่คนซื้อขายกันเยอะ · แถบสั้น = ราคาที่ซื้อขายกันน้อย</p>
+          <p><b>POC (เส้นเหลือง):</b> ราคาที่ซื้อขายกันมากที่สุดในช่วงที่เห็นบนกราฟ · คนจำนวนมากมีต้นทุนแถวนี้ · ราคามักถูกดึงกลับมาหา และมักเป็นแนวรับหรือแนวต้าน</p>
+          <p><b>VAH / VAL (เส้นประฟ้า):</b> ขอบบนและขอบล่างของโซนที่รวม 70% ของการซื้อขาย · แถบสีฟ้า = อยู่ในโซนนี้ · แถบสีเทา = อยู่นอกโซน</p>
+          <p><b>อ่านยังไง:</b> ราคาอยู่ในโซน = ตลาดสมดุล มักแกว่งกลับไปหา POC · ราคาหลุดออกนอกโซนแล้วยืนได้ = ตลาดยอมรับราคาใหม่ ขอบโซนมักกลายเป็นแนวรับหรือแนวต้าน · ช่วงที่แถบสั้น ราคามักวิ่งผ่านเร็ว</p>
+          <p><b>ใช้งาน:</b> เลือกกราฟวัน (D) หรือสัปดาห์ (W) · ลากหรือซูมกราฟ แถบกับ POC จะคิดใหม่ตามช่วงที่เห็น · กดปุ่มเดิมซ้ำ = กลับมุมมองเริ่มต้น (กราฟวัน 6 เดือน · กราฟสัปดาห์ ทั้งหมดตั้งแต่ 2017)</p>
+          <p><b>ข้อมูล:</b> แท่งเทียน BTCUSDT ของ Binance (สำรองด้วย Deribit) · กราฟวันคิดแถบจากแท่ง 4 ชม. (ย้อนหลังราว 1,000 วัน เก่ากว่านั้นใช้แท่งวัน) · กราฟสัปดาห์คิดจากแท่งวัน · แต่ละแท่งเกลี่ย volume เท่า ๆ กันตลอดช่วงสูงสุด–ต่ำสุดของแท่ง จึงเป็นค่าประมาณ · นับ volume เป็นเงินดอลลาร์ ส่วน TradingView นับเป็นจำนวน BTC ถ้าดูย้อนหลังยาวหลายปี POC จึงอาจไม่ตรงกับ TradingView</p>
           </div>
           <div class="i18n-en" lang="en">
-          <p><b>What it is:</b> trading volume laid out by price instead of by time. Long bars = prices where a lot traded · <b>VPOC</b> (Volume Point of Control) = the single price with the most volume in the window · <b>Value area</b> = the range around the VPOC holding 70% of volume (top VAH, bottom VAL).</p>
-          <p><b>How to read it:</b> the VPOC often acts as a magnet and as key support/resistance, since many traders hold positions near it · price inside the value area = a balanced market that tends to rotate back to the VPOC · price breaking out of the value area and holding = the market accepting new prices; VAH/VAL often flip into support/resistance · thin-volume zones (short bars) tend to be crossed quickly.</p>
-          <p><b>Data:</b> Binance BTCUSDT perpetual candles (OKX, then Deribit, as backups): 5-minute candles for 1 day, 15-minute for 7 days, 1-hour for 30 days. Each candle's volume is spread evenly across its high–low range, so detail is limited by the candle size · green/red in each bar = taker buy/sell share · yellow dashed line = zero gamma from the GEX card above.</p>
+          <p><b>What it is:</b> the bars on the right of the chart = how much traded at each price · long bar = a price where a lot traded · short bar = a price where little traded</p>
+          <p><b>POC (yellow line):</b> the price with the most trading in the range you see · many people bought around here · price is often pulled back to it, and it often acts as support or resistance</p>
+          <p><b>VAH / VAL (blue dashed lines):</b> the top and bottom of the zone holding 70% of the trading · blue bars = inside this zone · grey bars = outside it</p>
+          <p><b>How to read it:</b> price inside the zone = a balanced market that tends to swing back to the POC · price leaving the zone and holding = the market accepting new prices; the zone edge often turns into support or resistance · where bars are short, price tends to move through quickly</p>
+          <p><b>Using it:</b> pick the daily (D) or weekly (W) chart · drag or zoom and the bars and POC are worked out again for the range in view · press the same button again to go back to the starting view (daily: 6 months · weekly: everything since 2017)</p>
+          <p><b>Data:</b> Binance BTCUSDT candles (Deribit as backup) · the daily chart builds its bars from 4-hour candles (about the last 1,000 days, daily candles before that) · the weekly chart uses daily candles · each candle's volume is spread evenly from its high to its low, so it is an estimate · volume is counted in dollars while TradingView counts BTC, so over many years the POC may differ from TradingView's</p>
           </div>
         </div></div></h2>
-        <div class="liq-ranges" id="vpRanges" role="group" aria-label="ช่วงเวลา" data-en-aria="Time range">
-          <button type="button" data-r="1d">1D</button><button type="button" data-r="7d" class="on">7D</button><button type="button" data-r="30d">30D</button>
+        <div class="ug-seg" id="vpRanges" role="group" aria-label="กราฟแท่งละ" data-en-aria="Candle size">
+          <button type="button" data-tf="D" aria-pressed="true" data-en="D · day">D · วัน</button><button type="button" data-tf="W" aria-pressed="false" data-en="W · week">W · สัปดาห์</button>
         </div>
       </div>
       <div class="gex-stats">
         <div class="gx"><span class="k" data-en="BTC price">ราคา BTC</span><b id="vpPx">–</b><small id="vpPxSub"></small></div>
-        <div class="gx zg"><span class="k">VPOC</span><b id="vpPoc">–</b><small id="vpPocSub"></small></div>
-        <div class="gx"><span class="k" data-en="Value area high (VAH)">ขอบบน value area (VAH)</span><b id="vpVah">–</b><small id="vpVahSub"></small></div>
-        <div class="gx"><span class="k" data-en="Value area low (VAL)">ขอบล่าง value area (VAL)</span><b id="vpVal">–</b><small id="vpValSub"></small></div>
+        <div class="gx zg"><span class="k" data-en="POC (most traded price)">POC (ซื้อขายมากสุด)</span><b id="vpPoc">–</b><small id="vpPocSub"></small></div>
+        <div class="gx"><span class="k" data-en="Top of busy zone (VAH)">ขอบบนโซนหนาแน่น (VAH)</span><b id="vpVah">–</b><small id="vpVahSub"></small></div>
+        <div class="gx"><span class="k" data-en="Bottom of busy zone (VAL)">ขอบล่างโซนหนาแน่น (VAL)</span><b id="vpVal">–</b><small id="vpValSub"></small></div>
       </div>
       <div class="gex-meaning" id="vpMeaning" data-en="Loading…">กำลังโหลด…</div>
-      <div class="gex-wrap vp-wrap" id="vpWrap"><div class="gex-svg" id="vpChart"></div><div class="liq-hover" id="vpHover" hidden></div></div>
-      <div class="gex-legend"><span><i style="background:#f4c95d"></i>VPOC</span><span><i style="background:#5aa7e0"></i><span data-en="Value area (70%)">Value area (70%)</span></span><span><i style="background:#3a4356"></i><span data-en="Outside value area">นอก value area</span></span><span><i class="ln" style="border-color:#ece6d8"></i><span data-en="Price">ราคา</span></span><span><i class="ln dash" style="border-color:#f4c95d"></i>Zero gamma</span></div>
+      <div class="cs-chart vp-chart" id="vpChart"><div class="cs-hover" id="vpHover" hidden></div></div>
+      <div class="gex-legend"><span><i style="background:#f4c95d"></i><span data-en="POC (most traded)">POC (ซื้อขายมากสุด)</span></span><span><i style="background:#5aa7e0"></i><span data-en="Busy zone (70% of trading)">โซนหนาแน่น (70% ของการซื้อขาย)</span></span><span><i style="background:#3a4356"></i><span data-en="Outside the zone">นอกโซน</span></span></div>
       <div class="liq-foot">
         <div class="sl-sub" id="vpSrc"></div>
-        <a class="tv-btn" style="margin-top:0;" href="https://www.tradingview.com/chart/?symbol=BINANCE%3ABTCUSDT.P" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a>
+        <a class="tv-btn" style="margin-top:0;" href="https://www.tradingview.com/chart/?symbol=BINANCE%3ABTCUSDT&amp;interval=D" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a>
       </div>
     </div>
 
@@ -3218,8 +3226,9 @@ window.setHeaderStamp();
 
 </div>
 
-<script src="js/btc.js?v=77675df586"></script>
+<script src="js/btc.js?v=dc883c73fd"></script>
 <script src="js/btc-lsr.js?v=6bbbb3950f"></script>
+<script src="js/btc-vprofile.js?v=80245575d5"></script>
 
 <style>
   /* ---------- on-chain section (cost basis · holders · power law · Strategy) ---------- */

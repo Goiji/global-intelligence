@@ -1,5 +1,5 @@
-// BTC options positioning (dealer GEX, zero gamma, hedge flow, 25Δ risk reversal) and the
-// volume profile / VPOC panel. Run with: npm test
+// BTC options positioning (dealer GEX, zero gamma, hedge flow, 25Δ risk reversal).
+// Run with: npm test
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -140,22 +140,6 @@ async function page() {
   return api;
 }
 
-test('volume profile: VPOC at the busiest price, value area holds ≥70% around it', async () => {
-  const { buildVolumeProfile } = await page();
-  const cs = [];
-  for (let i = 0; i < 50; i++) cs.push({ t: i, h: 60100, l: 59900, c: 60000, vol: 1e8, buy: 6e7 });   // heavy at 60k
-  for (let i = 0; i < 10; i++) cs.push({ t: 50 + i, h: 64000, l: 63000, c: 63500, vol: 1e7, buy: 5e6 }); // light up high
-  cs.push({ t: 99, h: 57000, l: 56500, c: 56800, vol: 1e7, buy: 1e6 });
-  const p = buildVolumeProfile(cs, 70);
-  assert.ok(Math.abs(p.poc - 60000) <= p.step, 'poc ' + p.poc);
-  assert.ok(p.val <= 59900 && p.vah >= 60100 && p.vah < 63000, p.val + '–' + p.vah);
-  const inside = p.bins.slice(p.vaLo, p.vaHi + 1).reduce((s, b) => s + b.vol, 0);
-  assert.ok(inside >= 0.7 * p.total);
-  assert.ok(Math.abs(p.bins.reduce((s, b) => s + b.vol, 0) - p.total) < 1);
-  assert.equal(p.last, 56800);
-  assert.equal(buildVolumeProfile(cs.slice(0, 5)), null);
-});
-
 test('RR term bars: a hover box per expiry with RR, put/call IV and what it means', async () => {
   const { rrTipHtml, rrTermSvg } = await page();
   const rows = [{ code: '27NOV26', days: 2.4, rr: -10.8, put25: 55.4, call25: 44.6 }, { code: '24SEP27', days: 303, rr: 1, put25: 48, call25: 49 }];
@@ -183,19 +167,17 @@ test('RR zones and GEX meaning read the right way round', async () => {
   assert.equal(gexMeaning({ total: 1e8, zeroGamma: null }, 60000)[0], 'pos');
 });
 
-test('index.html: GEX panel, RR tile and VPOC panel on the BTC tab, wired to their data', () => {
-  for (const id of ['gexZero', 'gexTotal', 'gexWalls', 'gexChart', 'gexFlows', 'gexRanges', 'rrNum', 'rrZone', 'rrCm', 'rrTerm', 'vpPoc', 'vpVah', 'vpVal', 'vpChart', 'vpRanges']) {
+test('index.html: GEX panel and RR tile on the BTC tab, wired to their data', () => {
+  for (const id of ['gexZero', 'gexTotal', 'gexWalls', 'gexChart', 'gexFlows', 'gexRanges', 'rrNum', 'rrZone', 'rrCm', 'rrTerm']) {
     assert.match(HTML, new RegExp(`id="${id}"`), `missing #${id}`);
   }
   const btc = HTML.indexOf('<section id="btcTab"');
   assert.ok(btc > 0 && HTML.indexOf('id="dvolNum"') < HTML.indexOf('id="rrNum"') && HTML.indexOf('id="rrNum"') < HTML.indexOf('id="stableNum"'));
-  assert.ok(HTML.indexOf('id="rektGrid"') < HTML.indexOf('id="gexChart"') && HTML.indexOf('id="gexChart"') < HTML.indexOf('id="vpChart"') && HTML.indexOf('id="vpChart"') < HTML.indexOf('id="halvingDays"'));
+  assert.ok(HTML.indexOf('id="rektGrid"') < HTML.indexOf('id="gexChart"') && HTML.indexOf('id="gexChart"') < HTML.indexOf('id="halvingDays"'));
   assert.ok(btc < HTML.indexOf('id="gexChart"'));
   assert.match(HTML, /fetchOptionsGex\(force\), fetchRekt\(\), fetchMining\(\)\]/);
-  assert.match(HTML, /fetchVpoc\(force\);/);
   assert.match(HTML, /\/\.netlify\/functions\/options-gex/);
   assert.match(HTML, /aria-label="GEX คืออะไร" data-en-aria="What is GEX\?"/);
-  assert.match(HTML, /aria-label="VPOC คืออะไร" data-en-aria="What is VPOC\?"/);
   const fs = require('node:fs');
   assert.match(fs.readFileSync(require.resolve('../functions/[[path]].js'), 'utf8'), /'options-gex': optionsGex/);
 });
