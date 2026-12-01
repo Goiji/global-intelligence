@@ -64,6 +64,19 @@ test('Kalshi: next meeting first, buckets from the ticker suffix, same chance as
   assert.equal(odds.price('0.10', '0.40', '0.25'), 0.25);  // wide spread → last trade
 });
 
+test('Kalshi volume: adds every event filed under the same meeting, like kalshi.com', async () => {
+  const get = async (u) => {
+    if (u.includes('/milestones?')) return { milestones: [{ related_event_tickers: ['KXFEDDECISION-26DEC', 'KXFED-26DEC', 'KXFEDCOMBO-26DEC'] }] };
+    if (u.endsWith('KXFED-26DEC')) return { markets: [{ volume_fp: '1500000.5' }, { volume_fp: '400000' }] };
+    if (u.endsWith('KXFEDCOMBO-26DEC')) return { markets: [{ volume_fp: '100000' }] };
+    throw new Error('unexpected ' + u);
+  };
+  const m = await odds.addMeetingVolume({ ticker: 'KXFEDDECISION-26DEC', volume: 32000000 }, get);
+  assert.equal(m.volume, 34000001);
+  const kept = await odds.addMeetingVolume({ ticker: 'KXFEDDECISION-26DEC', volume: 5 }, async () => { throw new Error('down'); });
+  assert.equal(kept.volume, 5);
+});
+
 test('Polymarket: picks open fed-decision events by date and maps the group titles', () => {
   const now = Date.parse('2026-11-23T00:00:00Z');
   const picks = odds.pickPolyEvents({ events: [
