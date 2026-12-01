@@ -40,7 +40,8 @@ test('a risk-off mix turns stocks/BTC red and bonds/gold green, and every vote s
     },
     extra: { ry10: { value: 2.1, change1m: -0.3 }, be10: { value: 2.6 }, ism: { value: 48.5 } },
     btcScore: { v: 3.2 }, dvol: ser(end, 50, 82), etf: { sum5: -900 }, gex: { total: -5e6 }, stable: { key: 'out', p30: -2 },
-    pi: { v: 0.95, ch: 0.08, sinceCross: null }, cot: { pct: -4, am: 9000 }
+    pi: { v: 0.95, ch: 0.08, sinceCross: null }, cot: { pct: -4, am: 9000 },
+    credit: { ccc: { v: 12.5, ch1m: 1.6 }, b: { v: 5.2, ch1m: 0.9 }, bb: { v: 2.9, ch1m: 0.6 }, bbb: { v: 1.6, ch1m: 0.3 } }
   };
   const res = A.compute(G);
   assert.equal(res.used, res.total);
