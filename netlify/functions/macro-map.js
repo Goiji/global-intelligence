@@ -9,17 +9,21 @@
 //   • hy            US high-yield option-adjusted spread, % — FRED BAMLH0A0HYM2 (daily, ICE BofA)
 //   • netLiq        Fed balance sheet − Treasury General Account − overnight reverse repo, US$ bn —
 //                   FRED WALCL, WTREGEN (weekly, $ mn) and RRPONTSYD (daily, $ bn), on WALCL's dates
-//   • debt          total public debt, US$ tn and YoY % — FRED GFDEBTN (quarterly, $ mn)
-//   • oil           WTI spot, US$/bbl and % change over ~1 month — FRED DCOILWTICO (daily)
+//   • debt          total public debt, US$ tn and YoY % — US Treasury "Debt to the Penny" (daily, US$),
+//                   falling back to FRED GFDEBTN (quarterly, $ mn, about 3 months late)
+//   • oil           WTI, US$/bbl and % change over ~1 month — Yahoo CL=F front-month future (live),
+//                   falling back to FRED DCOILWTICO (daily spot, about a week late)
 //
 // Every item is independent (one failed series drops one item). Missing items are filled from the
 // last good copy in KV, like econ-extra.js.
 
 const FRED_API = 'https://api.stlouisfed.org/fred/series/observations';
 const FRED_CSV = 'https://fred.stlouisfed.org/graph/fredgraph.csv';
+const YAHOO_CHART = 'https://query1.finance.yahoo.com/v8/finance/chart/';
+const DEBT_PENNY = 'https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny';
 const ATTEMPT_TIMEOUT_MS = 6000;
 const HARD_DEADLINE_MS = 8500;
-const TTL_S = 60 * 60;
+const TTL_S = 20 * 60;   // oil is live, so keep the copy short
 
 const { parseFredCsv, parseFredApiJson, inRange } = require('./fred-data.js').__test;
 const { partialTtl, kvGetGood, kvPutGood, fillFromGood } = require('../lib/last-good.js');
@@ -59,6 +63,46 @@ async function fredObs(id, start, apiKey, deadline) {
 }
 
 // ── pure helpers (exported for tests) ─────────────────────────────────────────────────────────
+// Yahoo chart JSON → newest-first daily closes [{ date, value }]; today's bar carries the live price
+function parseYahooDaily(text) {
+  const j = typeof text === 'string' ? JSON.parse(text) : text;
+  const r = j && j.chart && j.chart.result && j.chart.result[0];
+  if (!r || !Array.isArray(r.timestamp)) throw new Error('yahoo: no result');
+  const closes = (((r.indicators || {}).quote || [])[0] || {}).close || [];
+  const off = ((r.meta && r.meta.gmtoffset) || 0) * 1000;   // exchange-local trading day
+  const byDay = {};
+  r.timestamp.forEach((t, i) => {
+    const v = closes[i];
+    if (typeof v === 'number' && isFinite(v)) byDay[isoDay(new Date(t * 1000 + off))] = v;
+  });
+  const m = r.meta || {};
+  if (typeof m.regularMarketPrice === 'number' && isFinite(m.regularMarketPrice) && m.regularMarketTime) {
+    byDay[isoDay(new Date(m.regularMarketTime * 1000 + off))] = m.regularMarketPrice;
+  }
+  const obs = Object.keys(byDay).sort().reverse().map((date) => ({ date, value: byDay[date] }));
+  if (!obs.length) throw new Error('yahoo: no closes');
+  return { obs, time: m.regularMarketTime ? new Date(m.regularMarketTime * 1000).toISOString() : null };
+}
+
+// Treasury "Debt to the Penny" JSON → latest total debt (US$ tn) and YoY % vs the record ~1 year earlier
+function debtFromPenny(text) {
+  const j = typeof text === 'string' ? JSON.parse(text) : text;
+  const obs = ((j && j.data) || [])
+    .map((d) => ({ date: d.record_date, value: parseFloat(d.tot_pub_debt_out_amt) }))
+    .filter((o) => /^\d{4}-\d{2}-\d{2}$/.test(o.date) && inRange(o.value, [1e12, 1e15]))
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+  const latest = obs[0];
+  if (!latest) throw new Error('debt to the penny: no records');
+  const ago = onOrBefore(obs, daysBefore(latest.date, 365), 10);
+  if (!ago) throw new Error(`debt to the penny: no year-ago record for ${latest.date}`);
+  const prior = onOrBefore(obs, daysBefore(latest.date, 30), 10);
+  return {
+    value: round((latest.value / ago.value - 1) * 100),
+    date: latest.date,
+    levelTn: round(latest.value / 1e12, 2),
+    change1mTn: prior ? round((latest.value - prior.value) / 1e12, 2) : null
+  };
+}
 // value on `date` or the closest earlier observation within `maxBack` days (newest-first input)
 function onOrBefore(obs, date, maxBack = 10) {
   const floor = daysBefore(date, maxBack);
@@ -124,10 +168,22 @@ async function buildPayload(apiKey, now = new Date()) {
       return { ...netLiquidity(w, t, r), source: 'FRED WALCL − WTREGEN − RRPONTSYD' };
     },
     debt: async () => {
-      const y = yoyByDate(await obs('GFDEBTN', 1200), [1e6, 1e9]);
-      return { ...y, levelTn: round(y.level / 1e6, 2), source: 'FRED GFDEBTN' };
+      try {
+        const url = `${DEBT_PENNY}?fields=record_date,tot_pub_debt_out_amt&filter=record_date:gte:${ago(400)}&sort=-record_date&page[size]=400`;
+        return { ...debtFromPenny(await fetchText(url, deadline)), cadence: 'daily', source: 'US Treasury Debt to the Penny' };
+      } catch (e) {
+        const y = yoyByDate(await obs('GFDEBTN', 1200), [1e6, 1e9]);
+        return { ...y, levelTn: round(y.level / 1e6, 2), cadence: 'quarterly', source: 'FRED GFDEBTN', fallbackReason: e.message };
+      }
     },
-    oil: async () => ({ ...levelAndMonth(await obs('DCOILWTICO', 75), [5, 300], { pct: true }), source: 'FRED DCOILWTICO' })
+    oil: async () => {
+      try {
+        const { obs: o, time } = parseYahooDaily(await fetchText(`${YAHOO_CHART}CL%3DF?interval=1d&range=3mo`, deadline));
+        return { ...levelAndMonth(o, [5, 300], { pct: true }), time, cadence: 'live', source: 'Yahoo CL=F (NYMEX WTI)' };
+      } catch (e) {
+        return { ...levelAndMonth(await obs('DCOILWTICO', 75), [5, 300], { pct: true }), cadence: 'daily', source: 'FRED DCOILWTICO', fallbackReason: e.message };
+      }
+    }
   };
   const keys = Object.keys(jobs);
   const settled = await Promise.allSettled(keys.map((k) => jobs[k]()));
@@ -183,6 +239,6 @@ exports.handler = async function (event) {
 };
 
 module.exports.__test = {
-  onOrBefore, yoyByDate, levelAndMonth, netLiquidity, buildPayload,
+  onOrBefore, yoyByDate, levelAndMonth, netLiquidity, parseYahooDaily, debtFromPenny, buildPayload,
   _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; }
 };

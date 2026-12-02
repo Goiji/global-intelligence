@@ -136,3 +136,41 @@ test('every scenario covers every row, and unreliable links carry a caveat', () 
     assert.equal(SCEN.find((s) => s.id === 'credit').r.btc[0], 0);
   });
 });
+
+test('oil: Yahoo CL=F closes newest first, with the live price as today, and a ~1-month change', () => {
+  const day = (d) => Date.parse(d + 'T14:30:00Z') / 1000;
+  const j = { chart: { result: [{
+    meta: { regularMarketPrice: 86.53, regularMarketTime: Date.parse('2026-12-02T01:50:57Z') / 1000, gmtoffset: -18000 },
+    timestamp: [day('2026-10-30'), day('2026-11-02'), day('2026-11-30'), day('2026-12-01')],
+    indicators: { quote: [{ close: [80, 96.46, 82.4, null] }] }
+  }] } };
+  const { obs, time } = mm.parseYahooDaily(JSON.stringify(j));
+  assert.deepEqual(obs.map((o) => o.date), ['2026-12-01', '2026-11-30', '2026-11-02', '2026-10-30']);
+  assert.equal(obs[0].value, 86.53);   // live price fills the bar Yahoo left empty (exchange-local day)
+  assert.equal(time, '2026-12-02T01:50:57.000Z');
+  const r = mm.levelAndMonth(obs, [5, 300], { pct: true });
+  assert.equal(r.value, 86.53);
+  assert.equal(r.from, '2026-10-30');
+  assert.throws(() => mm.parseYahooDaily('{"chart":{"result":null}}'), /yahoo/);
+});
+
+test('federal debt: Treasury Debt to the Penny, latest level in $tn and YoY vs a year earlier', () => {
+  const rec = (d, v) => ({ record_date: d, tot_pub_debt_out_amt: String(v) });
+  const j = { data: [rec('2026-11-30', 40906043927527.08), rec('2026-10-31', 40.5e12), rec('2025-11-28', 37.6e12), rec('2025-11-24', 37.5e12)] };
+  const r = mm.debtFromPenny(JSON.stringify(j));
+  assert.equal(r.date, '2026-11-30');
+  assert.equal(r.levelTn, 40.91);
+  assert.equal(r.value, 8.79);        // vs 28 Nov 2025, the record on or just before a year earlier
+  assert.equal(r.change1mTn, 0.41);
+  assert.throws(() => mm.debtFromPenny('{"data":[]}'), /no records/);
+});
+
+test('page: each map box says how fresh its number is and how often it changes', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'macro-map.js'), 'utf8');
+  ['inflation', 'expect', 'labour', 'demand', 'product', 'y10', 'oil', 'war', 'supply', 'ai'].forEach((id) => {
+    const body = src.split(`    ${id}(){`)[1].split('\n    },')[0];
+    assert.match(body, /\bd: /, `${id} reader has no data date`);
+    assert.match(body, /\bcad: /, `${id} reader has no update cadence`);
+  });
+  assert.match(src, /ข้อมูลล่าสุด: /);
+});
