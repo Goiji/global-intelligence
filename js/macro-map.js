@@ -83,17 +83,17 @@
     inflation(){
       const c = it('fred', 'corePce'); if(!c || !num(c.value)) return null;
       const v = c.value, gap = v - 2;
-      return { v: v.toFixed(1) + '%', s: 'Core PCE YoY · ' + monthOf(c.date), score: clamp(gap / 1), src: 'BEA via FRED PCEPILFE',
+      return { v: v.toFixed(1) + '%', s: 'Core PCE YoY · ' + monthOf(c.date), score: clamp(gap / 1), src: 'BEA via FRED PCEPILFE', d: c.date, cad: 'monthly',
         th: gap > 0.5 ? `สูงกว่าเป้า 2% อยู่ ${gap.toFixed(1)} จุด เฟดยังวางใจไม่ได้` : gap > 0.1 ? 'ใกล้เป้าแล้วแต่ยังไม่ถึง' : 'อยู่ที่เป้าหรือต่ำกว่า เปิดทางให้ลดดอกเบี้ย',
         en: gap > 0.5 ? `${gap.toFixed(1)} pt above the 2% target. Not comfortable yet.` : gap > 0.1 ? 'Close to target, not there yet.' : 'At or below target, which leaves room to cut.' };
     },
     expect(){
       const f = it('mm', 'fwd5y5y'), b = it('ex', 'be10');
-      const x = f && num(f.value) ? { v: f.value, lab: '5y5y', ch: f.change1m } : b && num(b.value) ? { v: b.value, lab: '10Y breakeven', ch: null } : null;
+      const x = f && num(f.value) ? { v: f.value, lab: '5y5y', ch: f.change1m, d: f.date } : b && num(b.value) ? { v: b.value, lab: '10Y breakeven', ch: null, d: b.date } : null;
       if(!x) return null;
       // these are CPI-based: about 2.3–2.5% is consistent with 2% PCE inflation
       const score = clamp((x.v - 2.4) / 0.35);
-      return { v: x.v.toFixed(2) + '%', s: x.lab + (num(x.ch) ? ' · 1M ' + sgn(x.ch, 2) : ''), score, src: x.lab === '5y5y' ? 'FRED T5YIFR' : 'FRED T10YIE',
+      return { v: x.v.toFixed(2) + '%', s: x.lab + (num(x.ch) ? ' · 1M ' + sgn(x.ch, 2) : ''), score, src: x.lab === '5y5y' ? 'FRED T5YIFR' : 'FRED T10YIE', d: x.d, cad: 'daily',
         th: score > 0.3 ? 'ตลาดเริ่มเชื่อว่าเงินเฟ้อจะสูงยาว เป็นสัญญาณที่เฟดกังวลที่สุด' : score < -0.3 ? 'ตลาดคาดเงินเฟ้อต่ำ ไม่มีแรงกดดันจากด้านนี้' : 'ยังตรึงอยู่ในระดับที่สอดคล้องกับเป้า 2%',
         en: score > 0.3 ? 'Markets expect inflation to stay high. The signal the Fed fears most.' : score < -0.3 ? 'Markets expect low inflation. No pressure from here.' : 'Still anchored at a level consistent with 2%.' };
     },
@@ -101,21 +101,21 @@
       const u = it('fred', 'unrate'); if(!u || !num(u.value)) return null;
       const rise = riseFromLow(S('unrate'));
       const score = clamp(0.5 * clamp((4.3 - u.value) / 0.7) + 0.5 * (num(rise) ? clamp((0.2 - rise) / 0.3) : 0));
-      return { v: u.value.toFixed(1) + '%', s: tr('อัตราว่างงาน', 'Unemployment') + ' · ' + monthOf(u.date) + (num(rise) ? ' · ' + tr('จากต่ำสุด 12M ', 'vs 12M low ') + sgn(rise) : ''), score, src: 'BLS via FRED UNRATE',
+      return { v: u.value.toFixed(1) + '%', s: tr('อัตราว่างงาน', 'Unemployment') + ' · ' + monthOf(u.date) + (num(rise) ? ' · ' + tr('จากต่ำสุด 12M ', 'vs 12M low ') + sgn(rise) : ''), score, src: 'BLS via FRED UNRATE', d: u.date, cad: 'monthly',
         th: num(rise) && rise >= 0.5 ? `ว่างงานขึ้นจากจุดต่ำสุดรอบปี ${rise.toFixed(1)} จุด สัญญาณเตือนถดถอย เฟดมีแนวโน้มลดดอกเบี้ย` : score > 0.3 ? 'ตลาดแรงงานยังแน่น เฟดไม่ต้องรีบช่วย' : score < -0.3 ? 'ตลาดแรงงานอ่อนลงชัด เพิ่มน้ำหนักให้ลดดอกเบี้ย' : 'ตลาดแรงงานชะลอแบบค่อยเป็นค่อยไป',
         en: num(rise) && rise >= 0.5 ? `Up ${rise.toFixed(1)} pt from the 12-month low, a recession warning. Leans toward cuts.` : score > 0.3 ? 'Jobs market still tight. No rush to help.' : score < -0.3 ? 'Jobs market clearly weakening. Adds weight to cuts.' : 'Jobs market cooling gradually.' };
     },
     demand(){
       const r = it('mm', 'realPce'); if(!r || !num(r.value)) return null;
       const score = clamp((r.value - 2) / 1.5);
-      return { v: sgn(r.value) + '%', s: tr('การบริโภคจริง YoY', 'Real spending YoY') + ' · ' + monthOf(r.date), score, src: 'BEA via FRED PCEC96',
+      return { v: sgn(r.value) + '%', s: tr('การบริโภคจริง YoY', 'Real spending YoY') + ' · ' + monthOf(r.date), score, src: 'BEA via FRED PCEC96', d: r.date, cad: 'monthly',
         th: score > 0.3 ? 'คนอเมริกันยังใช้จ่ายแรง เสี่ยงให้เงินเฟ้อค้าง' : score < -0.3 ? 'การใช้จ่ายชะลอ ลดแรงกดดันเงินเฟ้อ' : 'การใช้จ่ายโตใกล้ค่าปกติ (~2%)',
         en: score > 0.3 ? 'Americans are still spending hard, which keeps inflation sticky.' : score < -0.3 ? 'Spending is slowing, easing price pressure.' : 'Spending growing near its normal ~2%.' };
     },
     product(){
       const p = it('mm', 'productivity'); if(!p || !num(p.value)) return null;
       const score = -0.6 * clamp((p.value - 1.5) / 1.5);
-      return { v: sgn(p.value) + '%', s: tr('ผลผลิตต่อชั่วโมง YoY', 'Output per hour YoY') + ' · ' + monthOf(p.date), score, src: 'BLS via FRED OPHNFB',
+      return { v: sgn(p.value) + '%', s: tr('ผลผลิตต่อชั่วโมง YoY', 'Output per hour YoY') + ' · ' + quarterOf(p.date), score, src: 'BLS via FRED OPHNFB', d: p.date, cad: 'quarterly',
         th: p.value > 2 ? 'ผลิตภาพโตดี ช่วยให้เศรษฐกิจโตได้โดยเงินเฟ้อไม่เร่ง' : p.value < 1 ? 'ผลิตภาพโตช้า ต้นทุนแรงงานต่อหน่วยกดดันราคา' : 'ผลิตภาพโตใกล้ค่าเฉลี่ยระยะยาว (~1.5%)',
         en: p.value > 2 ? 'Strong productivity lets the economy grow without faster inflation.' : p.value < 1 ? 'Weak productivity, so labour costs press on prices.' : 'Near its long-run average (~1.5%).' };
     },
@@ -123,7 +123,7 @@
       const s = S('us10y'); if(!s || !num(s.latest)) return null;
       const c = chg30(s);
       const score = num(c) ? -0.6 * clamp(c / 0.4) : 0;
-      return { v: s.latest.toFixed(2) + '%', s: 'US 10Y' + (num(c) ? ' · 1M ' + sgn(c * 100, 0) + ' bp' : ''), score, src: 'FRED DGS10 + Cboe TNX',
+      return { v: s.latest.toFixed(2) + '%', s: 'US 10Y' + (num(c) ? ' · 1M ' + sgn(c * 100, 0) + ' bp' : ''), score, src: 'FRED DGS10 + Cboe TNX', d: s.date, cad: 'daily',
         th: num(c) && c > 0.2 ? 'ยีลด์ยาวขึ้นแรง ทำให้ภาวะการเงินตึงตัวแทนเฟดไปส่วนหนึ่ง' : num(c) && c < -0.2 ? 'ยีลด์ยาวลง ภาวะการเงินผ่อนคลายขึ้นเอง' : 'ยีลด์ยาวเคลื่อนไหวไม่มาก',
         en: num(c) && c > 0.2 ? 'Long yields jumped, doing part of the Fed\'s tightening for it.' : num(c) && c < -0.2 ? 'Long yields fell, loosening conditions on their own.' : 'Long yields little changed.' };
     },
@@ -131,25 +131,25 @@
       const o = it('mm', 'oil'); if(!o || !num(o.value)) return null;
       const c = o.change1m;
       const score = num(c) ? 0.5 * clamp(c / 20) : 0;
-      return { v: '$' + o.value.toFixed(0), s: 'WTI' + (num(c) ? ' · 1M ' + sgn(c) + '%' : ''), score, src: 'EIA via FRED DCOILWTICO',
+      return { v: '$' + o.value.toFixed(0), s: 'WTI' + (num(c) ? ' · 1M ' + sgn(c) + '%' : ''), score, src: o.source && /yahoo/i.test(o.source) ? 'NYMEX WTI futures (CL=F) via Yahoo Finance' : 'EIA via FRED DCOILWTICO', d: o.date, t: o.time, cad: o.cadence || 'daily',
         th: num(c) && c > 10 ? 'น้ำมันขึ้นแรง ดันเงินเฟ้อทั่วไป แต่ก็ชะลอการใช้จ่าย' : num(c) && c < -10 ? 'น้ำมันลงแรง ช่วยกดเงินเฟ้อทั่วไป' : 'ราคาน้ำมันไม่ใช่ประเด็นหลักตอนนี้',
         en: num(c) && c > 10 ? 'Oil up sharply: lifts headline inflation but also slows spending.' : num(c) && c < -10 ? 'Oil down sharply, which pulls headline inflation lower.' : 'Oil is not a major factor right now.' };
     },
     war(){
       const o = S('ovx'); if(!o || !num(o.latest)) return null;
-      return { v: 'OVX ' + o.latest.toFixed(0), s: tr('ความผันผวนน้ำมัน (ตัวแทนความเสี่ยง)', 'Oil volatility (risk proxy)'), score: null, src: 'Cboe OVX via FRED',
+      return { v: 'OVX ' + o.latest.toFixed(0), s: tr('ความผันผวนน้ำมัน (ตัวแทนความเสี่ยง)', 'Oil volatility (risk proxy)'), score: null, src: 'Cboe OVX', d: o.date, cad: 'daily',
         th: o.latest > 45 ? 'ตลาดน้ำมันตื่นตระหนก มักเกิดเมื่อสงครามกระทบอุปทาน' : o.latest > 35 ? 'ตลาดน้ำมันเริ่มกังวลสูงกว่าปกติ' : 'ตลาดน้ำมันยังไม่ตื่นตระหนก (ค่าปกติ ~25–35)',
         en: o.latest > 45 ? 'Oil market in panic, typical when war hits supply.' : o.latest > 35 ? 'Oil market more nervous than usual.' : 'Oil market calm (normal is ~25–35).' };
     },
     supply(){
       const d = it('mm', 'debt'); if(!d || !num(d.levelTn)) return null;
-      return { v: '$' + d.levelTn.toFixed(1) + 'T', s: tr('หนี้รัฐบาลสหรัฐฯ', 'US federal debt') + (num(d.value) ? ' · YoY ' + sgn(d.value) + '%' : ''), score: null, src: 'US Treasury via FRED GFDEBTN',
+      return { v: '$' + d.levelTn.toFixed(1) + 'T', s: tr('หนี้รัฐบาลสหรัฐฯ', 'US federal debt') + (num(d.value) ? ' · YoY ' + sgn(d.value) + '%' : ''), score: null, src: d.source && /penny/i.test(d.source) ? 'US Treasury (Debt to the Penny)' : 'US Treasury via FRED GFDEBTN', d: d.date, cad: d.cadence || 'quarterly',
         th: `หนี้เพิ่มปีละ ~${num(d.value) ? d.value.toFixed(0) : '?'}% ต้องออกพันธบัตรใหม่ต่อเนื่อง เป็นแรงดันยีลด์ยาวที่เฟดคุมไม่ได้`,
         en: `Debt growing ~${num(d.value) ? d.value.toFixed(0) : '?'}% a year means a steady flood of new bonds, a pressure on long yields the Fed does not control.` };
     },
     ai(){
       const n = S('nasdaq100'); const c = chgYear(n);
-      return { v: num(c) ? 'NDX ' + sgn(c, 0) + '%' : tr('เชิงคุณภาพ', 'Qualitative'), s: tr('Nasdaq-100 รอบ 12 เดือน (ตัวแทนกระแส AI)', 'Nasdaq-100, 12 months (AI-trade proxy)'), score: null, src: 'FRED NASDAQ100 + Cboe',
+      return { v: num(c) ? 'NDX ' + sgn(c, 0) + '%' : tr('เชิงคุณภาพ', 'Qualitative'), s: tr('Nasdaq-100 รอบ 12 เดือน (ตัวแทนกระแส AI)', 'Nasdaq-100, 12 months (AI-trade proxy)'), score: null, src: 'FRED NASDAQ100 + Cboe', d: n && n.date, cad: 'daily',
         th: 'ตอนนี้ AI ดันการลงทุน (เงินเฟ้อ) แต่ในอนาคตอาจเพิ่มผลิตภาพ (ลดเงินเฟ้อ) ผลสุทธิต่อเฟดยังสรุปไม่ได้ จึงไม่นับในคะแนน',
         en: 'Today AI lifts investment (inflationary); later it may lift productivity (disinflationary). The net effect is unknowable, so it is not scored.' };
     }
@@ -242,6 +242,20 @@
     });
     Array.prototype.forEach.call(map.querySelectorAll('.mm-node'), (g) => g.classList.toggle('sel', g.getAttribute('data-id') === selected));
   }
+  // "Data as of 1 Dec 2026 · new figure every month" — so a number that only changes on release day
+  // does not look stuck
+  const CAD = { live: ['ราคาขยับระหว่างวัน', 'moves during the trading day'], daily: ['ตัวเลขใหม่ทุกวันทำการ', 'new figure every business day'],
+    weekly: ['ตัวเลขใหม่ทุกสัปดาห์', 'new figure every week'], monthly: ['ตัวเลขใหม่เดือนละครั้ง', 'new figure once a month'],
+    quarterly: ['ตัวเลขใหม่ไตรมาสละครั้ง', 'new figure once a quarter'] };
+  function dateOf(iso){ try{ return new Date(iso + 'T00:00:00Z').toLocaleDateString((window.GI_LOCALE || 'th-TH') + '-u-ca-gregory', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }catch(e){ return iso; } }
+  function asOfText(r){
+    const per = r.cad === 'monthly' || r.cad === 'quarterly';
+    let when = per ? (r.cad === 'quarterly' ? quarterOf(r.d) : monthOf(r.d)) : dateOf(r.d);
+    if(r.cad === 'live' && r.t){ try{ when = new Date(r.t).toLocaleString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }catch(e){} }
+    const c = CAD[r.cad];
+    return tr('ข้อมูลล่าสุด: ', 'Latest data: ') + when + (c ? ' · ' + tr(c[0], c[1]) : '');
+  }
+  function quarterOf(iso){ const m = /^(\d{4})-(\d{2})/.exec(iso || ''); return m ? 'Q' + (Math.floor((+m[2] - 1) / 3) + 1) + ' ' + m[1] : iso; }
   function fedRangeText(){
     const u = it('fred', 'upper'), l = it('fred', 'lower');
     return u && l && num(u.value) && num(l.value) ? l.value.toFixed(2) + '–' + u.value.toFixed(2) + '%' : null;
@@ -282,6 +296,7 @@
         + (r && num(r.score) ? `<div class="mm-sub">${esc(tr('คะแนนต่อเฟด ', 'Score toward the Fed '))}<b class="${tone(r.score)}">${sgn(r.score * 100, 0)}</b> ${esc(tr('(บวก = ดันให้ดอกเบี้ยสูง, ลบ = เปิดทางลด)', '(+ = keeps rates high, − = room to cut)'))}</div>` : '');
       if(out.length) h += `<div class="mm-h4">${esc(tr('ส่งผลต่อ', 'Pushes on'))}</div><ul class="mm-links">${out.map((e) => linkLi(e, true)).join('')}</ul>`;
       if(inn.length) h += `<div class="mm-h4">${esc(tr('ได้รับผลจาก', 'Pushed by'))}</div><ul class="mm-links">${inn.map((e) => linkLi(e, false)).join('')}</ul>`;
+      if(r && r.d) h += `<div class="mm-sub">${esc(asOfText(r))}</div>`;
       if(r && r.src) h += `<div class="mm-sub">${esc(tr('ที่มา: ', 'Source: '))}${esc(r.src)}</div>`;
     }
     p.innerHTML = h;
@@ -518,7 +533,7 @@
     if(live){
       const ok = D.fred || D.mk || D.mm;
       live.className = 'mm-live' + (ok ? '' : ' off');
-      live.textContent = ok ? tr('อัปเดต ', 'Updated ') + new Date().toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' }) : tr('โหลดข้อมูลไม่ได้ จะลองใหม่', 'Could not load data, retrying');
+      live.textContent = ok ? tr('ดึงข้อมูลล่าสุด ', 'Checked ') + new Date().toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' }) : tr('โหลดข้อมูลไม่ได้ จะลองใหม่', 'Could not load data, retrying');
     }
   }
   window.macroMapActivate = function(){
