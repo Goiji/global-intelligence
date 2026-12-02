@@ -19,6 +19,9 @@
     // S&P 500 on the same days (optional; weekends carry Friday's close)
     const sp = D.spx && D.spx.length === n ? D.spx : null;
     const fwdS = (i, h) => sp && i + h < n - 1 && sp[i] != null && sp[i + h] != null ? sp[i + h] / sp[i] - 1 : null;
+    // gold on the same days (optional, from 2000)
+    const gd = D.gold && D.gold.length === n ? D.gold : null;
+    const fwdG = (i, h) => gd && i + h < n - 1 && gd[i] != null && gd[i + h] != null ? gd[i + h] / gd[i] - 1 : null;
 
     const raw = []; let st = -1;
     for(let i = 59; i < n; i++){ const u = under(i); if(u && st < 0) st = i; if(!u && st >= 0){ raw.push([st, i]); st = -1; } }
@@ -37,7 +40,7 @@
       if(sig != null){
         const yr = Math.min(n - 1, sig + 365); let mn = sig + 1 <= yr ? p[sig + 1] : null; for(let i = sig + 1; i <= yr; i++) if(p[i] < mn) mn = p[i];
         r.signal = { i: sig, date: dates[sig], price: p[sig], wait: sig - b, aboveLow: p[sig] / p[lo] - 1,
-          fwd: HR_H.map(h => fwd(sig, h)), spx: sp && sp[sig] != null ? HR_H.map(h => fwdS(sig, h)) : null, worst365: mn == null ? null : Math.min(0, mn / p[sig] - 1), worstFull: sig + 365 < n - 1 };
+          fwd: HR_H.map(h => fwd(sig, h)), spx: sp && sp[sig] != null ? HR_H.map(h => fwdS(sig, h)) : null, gold: gd && gd[sig] != null ? HR_H.map(h => fwdG(sig, h)) : null, worst365: mn == null ? null : Math.min(0, mn / p[sig] - 1), worstFull: sig + 365 < n - 1 };
       }
       return r;
     });
@@ -46,7 +49,8 @@
     const cmp = (sg, all) => ({ sigN: sg.length, sigMed: median(sg), sigUp: share(sg, x => x > 0), allN: all.length, allMed: median(all), allUp: share(all, x => x > 0) });
     const nn = x => x != null;
     const group = (I, S) => HR_H.map((h, k) => Object.assign({ h }, cmp(S.map(r => r.signal.fwd[k]).filter(nn), I.map(i => fwd(i, h)).filter(nn)),
-      { spx: sp ? cmp(S.map(r => r.signal.spx ? r.signal.spx[k] : null).filter(nn), I.map(i => fwdS(i, h)).filter(nn)) : null }));
+      { spx: sp ? cmp(S.map(r => r.signal.spx ? r.signal.spx[k] : null).filter(nn), I.map(i => fwdS(i, h)).filter(nn)) : null,
+        gold: gd ? cmp(S.map(r => r.signal.gold ? r.signal.gold[k] : null).filter(nn), I.map(i => fwdG(i, h)).filter(nn)) : null }));
     const sigs = rows.filter(r => r.signal), days = []; for(let i = 59; i < n; i++) days.push(i);
     const split = dates.findIndex(d => d >= HR_SPLIT);
     const eras = [
@@ -62,7 +66,7 @@
       momentum: p10[n - 1] > p20[n - 1], hash30: s30[n - 1],
       lastSignal: last ? { date: last.signal.date, price: last.signal.price, change: p[n - 1] / last.signal.price - 1, daysAgo: n - 1 - last.signal.i,
         spxChange: sp && sp[last.signal.i] != null && sp[n - 1] != null ? sp[n - 1] / sp[last.signal.i] - 1 : null } : null };
-    return { first: dates[0], last: dates[n - 1], days: n, s30, s60, rows, eras, now, hasSpx: !!sp, noConfirm: rows.filter(r => !r.ongoing && !r.signal).length };
+    return { first: dates[0], last: dates[n - 1], days: n, s30, s60, rows, eras, now, hasSpx: !!sp, hasGold: !!gd, noConfirm: rows.filter(r => !r.ongoing && !r.signal).length };
   }
 
   // blockchain.com raw → aligned daily rows (same rules as netlify/functions/hash-history.js)
@@ -105,15 +109,16 @@
   const big = x => x == null ? '–' : (x > 0 ? '+' : '') + (Math.abs(x) >= 10 ? Math.round(x * 100).toLocaleString('en-US') : (x * 100).toFixed(0)) + '%';
   const hlab = h => h === 365 ? tr('1 ปี', '1 year') : h + ' ' + tr('วัน', 'days');
 
-  const view = { btc: true, spx: true }, C = { btc: '#f7931a', spx: '#d4b26a' };
+  const view = { btc: true, spx: true, gold: true }, C = { btc: '#f7931a', spx: '#d4b26a', gold: '#fff176' };
+  const NAME = { btc: 'BTC', spx: 'S&P 500', gold: tr('ทองคำ', 'Gold') };
   let DATA = null, STATS = null, tog = null, LB = null;
-  const on = k => view[k] && (k !== 'spx' || STATS.hasSpx);
+  const on = k => view[k] && (k !== 'spx' || STATS.hasSpx) && (k !== 'gold' || STATS.hasGold);
 
   function hrRender(D){
     const S = hrStats(D), el = id => document.getElementById(id), N = S.now;
     DATA = D; STATS = S;
     if(!tog && window.btToggles) tog = window.btToggles('hrToggles', view, () => { hrTables(); hrChart(el('hrChart'), DATA, STATS); if(LB) LB.draw(); });
-    if(tog) tog.avail('spx', S.hasSpx, tr('ยังโหลดข้อมูล S&P 500 ไม่ได้', 'S&P 500 data has not loaded'));
+    if(tog){ tog.avail('spx', S.hasSpx, tr('ยังโหลดข้อมูล S&P 500 ไม่ได้', 'S&P 500 data has not loaded')); tog.avail('gold', S.hasGold, tr('ยังโหลดข้อมูลทองคำไม่ได้', 'Gold data has not loaded')); }
 
     el('hrNow').innerHTML = '<div class="hr-now ' + (N.under ? 'cap' : 'ok') + '"><b>' + (N.under
         ? tr('ตอนนี้: อยู่ในช่วงนักขุดถอดใจ (Capitulation)', 'Now: miners are capitulating')
@@ -148,10 +153,13 @@
     const sy = A.cmp[3].spx, sq = A.cmp[1].spx;
     if(S.hasSpx && sy && sy.sigN) pts.push(tr('S&P 500 หลังสัญญาณซื้อ Hash Ribbons: 90 วันต่อมาค่ากลาง ' + pct(sq.sigMed, 1) + ' และ 1 ปีต่อมา ' + pct(sy.sigMed, 1) + ' (' + sy.sigN + ' ครั้ง) เทียบกับซื้อวันไหนก็ได้ ' + pct(sq.allMed, 1) + ' และ ' + pct(sy.allMed, 1) + ' สัญญาณนี้มาจากนักขุด BTC ไม่ได้เกี่ยวกับหุ้นโดยตรง ใช้ดูว่าตลาดหุ้นช่วงเดียวกันเป็นอย่างไร',
       'The S&P 500 after a Hash Ribbons buy signal: median ' + pct(sq.sigMed, 1) + ' 90 days later and ' + pct(sy.sigMed, 1) + ' a year later (' + sy.sigN + ' cases), against ' + pct(sq.allMed, 1) + ' and ' + pct(sy.allMed, 1) + ' for any day. The signal comes from BTC miners and says nothing direct about stocks; it shows what stocks were doing at the same time.'));
+    const gy = A.cmp[3].gold, gq = A.cmp[1].gold;
+    if(S.hasGold && gy && gy.sigN) pts.push(tr('ทองคำหลังสัญญาณซื้อ Hash Ribbons: 90 วันต่อมาค่ากลาง ' + pct(gq.sigMed, 1) + ' และ 1 ปีต่อมา ' + pct(gy.sigMed, 1) + ' (' + gy.sigN + ' ครั้ง) เทียบกับซื้อวันไหนก็ได้ ' + pct(gq.allMed, 1) + ' และ ' + pct(gy.allMed, 1),
+      'Gold after a Hash Ribbons buy signal: median ' + pct(gq.sigMed, 1) + ' 90 days later and ' + pct(gy.sigMed, 1) + ' a year later (' + gy.sigN + ' cases), against ' + pct(gq.allMed, 1) + ' and ' + pct(gy.allMed, 1) + ' for any day.'));
     el('hrPoints').innerHTML = pts.map(s => '<li>' + s + '</li>').join('');
 
-    el('hrNote').innerHTML = tr('ข้อมูลรายวัน (UTC) ' + dm(S.first) + ' – ' + dm(S.last) + ' · hashrate: blockchain.com (ประมาณจากจำนวนบล็อกต่อวัน จึงแกว่งมาก เส้นเฉลี่ย 30/60 วันช่วยกรอง) · BTC: blockchain.com ราคาตลาดรายวัน · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล วันหยุดใช้ราคาปิดวันทำการก่อนหน้า · ช่วงนักขุดถอดใจ = hashrate เฉลี่ย 30 วันต่ำกว่า 60 วัน ถ้ากลับลงไปใหม่ภายใน ' + HR_MERGE + ' วันนับเป็นรอบเดียวกัน และไม่นับรอบที่สั้นกว่า ' + HR_MIN + ' วัน · สัญญาณซื้อ = วันแรกหลังเส้น 30 วันกลับขึ้นเหนือ 60 วัน ที่ราคาเฉลี่ย 10 วันอยู่เหนือ 20 วัน · ปีแรก ๆ ราคาต่ำมาก ผลตอบแทนจึงเป็นหลักพัน % · สัญญาณมีไม่ถึง 25 ครั้ง ตัวอย่างน้อย · อดีตไม่ได้บอกอนาคต',
-      'Daily data (UTC) ' + dm(S.first) + ' – ' + dm(S.last) + ' · Hashrate: blockchain.com (estimated from blocks found per day, so it is noisy; the 30/60-day averages smooth it) · BTC: blockchain.com daily market price · S&P 500: Yahoo ^GSPC, price only; weekends and holidays carry the last close · Capitulation = 30-day average hashrate below the 60-day; a dip back within ' + HR_MERGE + ' days counts as the same one, and ones shorter than ' + HR_MIN + ' days are ignored · Buy signal = first day after the 30-day is back above the 60-day with the 10-day average price above the 20-day · Prices were tiny in the early years, so returns there run into the thousands of % · Fewer than 25 signals, a small sample · The past does not predict the future');
+    el('hrNote').innerHTML = tr('ข้อมูลรายวัน (UTC) ' + dm(S.first) + ' – ' + dm(S.last) + ' · hashrate: blockchain.com (ประมาณจากจำนวนบล็อกต่อวัน จึงแกว่งมาก เส้นเฉลี่ย 30/60 วันช่วยกรอง) · BTC: blockchain.com ราคาตลาดรายวัน · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล · ทองคำ: Yahoo GC=F (สัญญาทองล่วงหน้าเดือนใกล้สุด) · วันหยุดใช้ราคาปิดวันทำการก่อนหน้า · ช่วงนักขุดถอดใจ = hashrate เฉลี่ย 30 วันต่ำกว่า 60 วัน ถ้ากลับลงไปใหม่ภายใน ' + HR_MERGE + ' วันนับเป็นรอบเดียวกัน และไม่นับรอบที่สั้นกว่า ' + HR_MIN + ' วัน · สัญญาณซื้อ = วันแรกหลังเส้น 30 วันกลับขึ้นเหนือ 60 วัน ที่ราคาเฉลี่ย 10 วันอยู่เหนือ 20 วัน · ปีแรก ๆ ราคาต่ำมาก ผลตอบแทนจึงเป็นหลักพัน % · สัญญาณมีไม่ถึง 25 ครั้ง ตัวอย่างน้อย · อดีตไม่ได้บอกอนาคต',
+      'Daily data (UTC) ' + dm(S.first) + ' – ' + dm(S.last) + ' · Hashrate: blockchain.com (estimated from blocks found per day, so it is noisy; the 30/60-day averages smooth it) · BTC: blockchain.com daily market price · S&P 500: Yahoo ^GSPC, price only · Gold: Yahoo GC=F (front-month gold future) · weekends and holidays carry the last close · Capitulation = 30-day average hashrate below the 60-day; a dip back within ' + HR_MERGE + ' days counts as the same one, and ones shorter than ' + HR_MIN + ' days are ignored · Buy signal = first day after the 30-day is back above the 60-day with the 10-day average price above the 20-day · Prices were tiny in the early years, so returns there run into the thousands of % · Fewer than 25 signals, a small sample · The past does not predict the future');
 
     hrChart(el('hrChart'), D, S);
     hrLanes(D, S);
@@ -168,22 +176,23 @@
     LB = window.btLaneBlock('hrLanes', { hs: HR_H, h: 90,
       common: { dates: D.dates, s0, events: ev,
         lanes: [{ label: tr('ก่อนปี 2021', 'Before 2021'), short: tr('ก่อน 2021', 'before 2021'), color: '#8fdcf5' }, { label: tr('ตั้งแต่ปี 2021', 'Since 2021'), short: tr('ตั้งแต่ 2021', 'since 2021'), color: '#f7c66b' }] },
-      assets: () => [on('btc') && { name: 'BTC', px: D.btc, prefix: '$', ticks: [1, 10, 100, 1000, 10000, 100000] }, on('spx') && { name: 'S&P 500', px: D.spx, prefix: '', ticks: [1000, 1500, 2000, 3000, 4000, 5000, 7000] }].filter(Boolean),
+      assets: () => [on('btc') && { name: 'BTC', px: D.btc, prefix: '$', ticks: [1, 10, 100, 1000, 10000, 100000] }, on('spx') && { name: 'S&P 500', px: D.spx, prefix: '', ticks: [1000, 1500, 2000, 3000, 4000, 5000, 7000] }, on('gold') && { name: NAME.gold, px: D.gold, prefix: '$', ticks: [1000, 1500, 2000, 3000, 4000, 5000] }].filter(Boolean),
       title: a => tr('หลังสัญญาณซื้อ Hash Ribbons ' + a.name + ' ก่อนและหลังปี 2021', a.name + ' after Hash Ribbons buy signals, before vs since 2021'),
       sub: (a, h) => tr('สัญญาณซื้อ ' + n + ' ครั้งตั้งแต่ปี ' + D.dates[ev[0].i].slice(0, 4) + ' · ไล่ดูทีละครั้งว่าอีก ' + h + ' วันราคา ' + a.name + ' อยู่ตรงไหน', n + ' buy signals since ' + D.dates[ev[0].i].slice(0, 4) + ' · where was ' + a.name + ' ' + h + ' days after each one?') });
   }
 
   function hrTables(){
-    const S = STATS, el = id => document.getElementById(id), bx = on('btc'), sx = on('spx');
+    const S = STATS, el = id => document.getElementById(id), bx = on('btc'), sx = on('spx'), gx = on('gold');
     if(!el('hrSignals')) return;
     const nh = HR_H.length;
     const grpHead = (k, cols, label) => '<th colspan="' + cols + '" style="text-align:center;color:' + C[k] + '">' + label + '</th>';
-    const cols = (bx ? nh + 2 : 0) + (sx ? nh : 0);
-    if(!bx && !sx){ el('hrSignals').innerHTML = window.btNoAsset(); el('hrCompare').innerHTML = window.btNoAsset(); return; }
+    const cols = (bx ? nh + 2 : 0) + (sx ? nh : 0) + (gx ? nh : 0);
+    if(!bx && !sx && !gx){ el('hrSignals').innerHTML = window.btNoAsset(); el('hrCompare').innerHTML = window.btNoAsset(); return; }
     el('hrSignals').innerHTML = '<thead><tr><th rowspan="2">' + tr('ช่วงนักขุดถอดใจ', 'Capitulation') + '</th><th rowspan="2">' + tr('สัญญาณซื้อ', 'Buy signal') + '</th>'
-      + (bx ? grpHead('btc', nh + 2, 'BTC') : '') + (sx ? grpHead('spx', nh, 'S&P 500') : '') + '</tr><tr>'
+      + (bx ? grpHead('btc', nh + 2, 'BTC') : '') + (sx ? grpHead('spx', nh, 'S&P 500') : '') + (gx ? grpHead('gold', nh, NAME.gold) : '') + '</tr><tr>'
       + (bx ? '<th>' + tr('ลงต่ำสุดในช่วงนี้', 'Low in it') + '<small>' + tr('เทียบวันเริ่ม', 'vs first day') + '</small></th>' + HR_H.map(h => '<th>' + hlab(h) + '<small>' + tr('หลังสัญญาณ', 'after') + '</small></th>').join('') + '<th>' + tr('ลงต่ออีกสุด', 'Worst dip after') + '<small>' + tr('ภายใน 1 ปี', 'within 1 year') + '</small></th>' : '')
-      + (sx ? HR_H.map(h => '<th>' + hlab(h) + '<small>' + tr('หลังสัญญาณ', 'after') + '</small></th>').join('') : '') + '</tr></thead><tbody>'
+      + (sx ? HR_H.map(h => '<th>' + hlab(h) + '<small>' + tr('หลังสัญญาณ', 'after') + '</small></th>').join('') : '')
+      + (gx ? HR_H.map(h => '<th>' + hlab(h) + '<small>' + tr('หลังสัญญาณ', 'after') + '</small></th>').join('') : '') + '</tr></thead><tbody>'
       + S.rows.slice().reverse().map(r => {
         const g = r.signal;
         return '<tr' + (g ? '' : ' class="hr-none"') + '><td><b>' + dm(r.from) + '</b><small>' + (r.ongoing ? tr('ยังไม่จบ', 'still running') + ' · ' : tr('ถึง ', 'to ') + dm(r.to) + ' · ') + r.days + ' ' + tr('วัน', 'days') + ' · hashrate ' + pct(r.hashDrop, 0) + '</small></td>'
@@ -191,18 +200,19 @@
               + (bx ? '<td class="' + cls(r.lowFromStart) + '">' + pct(r.lowFromStart, 0) + '</td>' + g.fwd.map(x => '<td class="' + cls(x) + '">' + big(x) + '</td>').join('')
                 + '<td class="' + cls(g.worst365) + '">' + (g.worst365 == null ? '–' : pct(g.worst365, 0) + (g.worstFull ? '' : '<small>' + tr('ยังไม่ครบปี', 'year not over') + '</small>')) + '</td>' : '')
               + (sx ? (g.spx ? g.spx.map(x => '<td class="' + cls(x) + '">' + pct(x, 1) + '</td>').join('') : '<td colspan="' + nh + '" class="hr-why">' + tr('ยังไม่มีข้อมูล S&P 500', 'no S&P 500 data') + '</td>') : '')
+              + (gx ? (g.gold ? g.gold.map(x => '<td class="' + cls(x) + '">' + pct(x, 1) + '</td>').join('') : '<td colspan="' + nh + '" class="hr-why">' + tr('ยังไม่มีข้อมูลทองคำ', 'no gold data') + '</td>') : '')
             : '<td colspan="' + (cols + 1) + '" class="hr-why">' + (r.ongoing ? tr('ยังอยู่ในช่วงนี้ ยังไม่มีสัญญาณ', 'still in it, no signal yet') : tr('ไม่มีสัญญาณ: ราคาไม่มีแรงส่งก่อนนักขุดถอดใจรอบถัดไป', 'no signal: price momentum never turned up before the next capitulation')) + (bx ? ' · BTC ' + tr('ลงต่ำสุด ', 'low ') + pct(r.lowFromStart, 0) : '') + '</td>')
           + '</tr>'; }).join('') + '</tbody>';
 
     const eraName = { all: tr('ทั้งหมด', 'All years'), old: tr('ก่อน 2021', 'Before 2021'), new: tr('2021 – ปัจจุบัน', '2021 – today') };
-    const assets = [bx && 'btc', sx && 'spx'].filter(Boolean);
+    const assets = [bx && 'btc', sx && 'spx', gx && 'gold'].filter(Boolean);
     const cell = (c, k, a) => { const m = c[k + 'Med'], u = c[k + 'Up']; return '<td class="' + cls(m) + '">' + (a === 'btc' ? big(m) : pct(m, 1)) + '<small>' + pc(u) + (k === 'sig' ? ' · ' + c.sigN + ' ' + tr('ครั้ง', 'cases') : '') + '</small></td>'; };
     el('hrCompare').innerHTML = '<thead><tr><th rowspan="2">' + tr('ช่วงปี', 'Years') + '</th><th rowspan="2">' + tr('ซื้อตอน', 'Bought on') + '</th>'
-      + assets.map(a => grpHead(a, nh, a === 'btc' ? 'BTC' : 'S&P 500')).join('') + '</tr><tr>'
+      + assets.map(a => grpHead(a, nh, NAME[a])).join('') + '</tr><tr>'
       + assets.map(() => HR_H.map(h => '<th>' + hlab(h) + '<small>' + tr('ค่ากลาง · ขึ้นกี่ %', 'median · share up') + '</small></th>').join('')).join('') + '</tr></thead><tbody>'
       + S.eras.map(e => ['sig', 'all'].map(k => '<tr' + (k === 'all' ? ' class="bt-normal"' : '') + '>' + (k === 'sig' ? '<td rowspan="2"><b>' + eraName[e.id] + '</b><small>' + e.sigs.length + ' ' + tr('สัญญาณ', 'signals') + '</small></td>' : '')
         + '<td>' + (k === 'sig' ? tr('วันสัญญาณซื้อ', 'Signal days') : tr('ทุกวัน', 'Every day')) + '</td>'
-        + assets.map(a => e.cmp.map(c => cell(a === 'btc' ? c : c.spx, k, a)).join('')).join('') + '</tr>').join('')).join('') + '</tbody>';
+        + assets.map(a => e.cmp.map(c => cell(a === 'btc' ? c : c[a], k, a)).join('')).join('') + '</tr>').join('')).join('') + '</tbody>';
   }
 
   function hrChart(box, D, S){
@@ -215,6 +225,8 @@
     const bx = on('btc'), sx = on('spx');
     const sv = sx ? D.spx.filter(v => v != null) : [], slo = sx ? Math.log(Math.min.apply(null, sv) * 0.9) : 0, shi = sx ? Math.log(Math.max.apply(null, sv) * 1.05) : 1;
     const yS = v => T + (MID - T) * (1 - (Math.log(v) - slo) / (shi - slo));
+    const gx = on('gold'), gv = gx ? D.gold.filter(v => v != null) : [], glo = gx ? Math.log(Math.min.apply(null, gv) * 0.9) : 0, ghi = gx ? Math.log(Math.max.apply(null, gv) * 1.05) : 1;
+    const yG = v => T + (MID - T) * (1 - (Math.log(v) - glo) / (ghi - glo));
     const yH = v => MID + GAP + (H - B - MID - GAP) * (1 - (Math.max(-RMAX, Math.min(RMAX, v)) + RMAX) / (2 * RMAX));
     const ix = s => { const k = D.dates.indexOf(s); return k < 0 ? n - 1 : k; };
     let g = S.rows.map(r => '<rect x="' + x(ix(r.from)).toFixed(1) + '" y="' + T + '" width="' + Math.max(2, x(r.to ? ix(r.to) : n - 1) - x(ix(r.from))).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(255,101,119,.18)"/>').join('');
@@ -230,6 +242,7 @@
     g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (MID + GAP / 2) + '" y2="' + (MID + GAP / 2) + '" stroke="#24304a"/>';
     const path = (arr, fy) => { let d = '', pen = false; arr.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(v).toFixed(1); pen = true; }); return d; };
     if(sx) g += '<path d="' + path(D.spx, yS) + '" fill="none" stroke="' + C.spx + '" stroke-width="1.5"/>';
+    if(gx) g += '<path d="' + path(D.gold, yG) + '" fill="none" stroke="' + C.gold + '" stroke-width="1.4"/>';
     if(bx) g += '<path d="' + path(D.btc, yP) + '" fill="none" stroke="#f7931a" stroke-width="1.6"/>';
     S.rows.forEach(r => { if(!r.signal) return; const sp0 = sx ? D.spx[r.signal.i] : null; if(!bx && sp0 == null) return;
       const cx = x(r.signal.i), cy = bx ? yP(r.signal.price) : yS(sp0);
@@ -242,6 +255,7 @@
       series: [
         bx && { name: 'BTC', color: '#f7931a', values: D.btc, y: yP, fmt: usd },
         sx && { name: 'S&P 500', color: C.spx, values: D.spx, y: yS, fmt: v => v.toLocaleString('en-US', { maximumFractionDigits: 0 }) },
+        gx && { name: NAME.gold, color: C.gold, values: D.gold, y: yG, fmt: usd },
         { name: tr('30 วัน เทียบ 60 วัน', '30d vs 60d'), color: '#4cc9f0', values: ratio, y: yH, fmt: v => pct(v, 1) }
       ].filter(Boolean),
       extra: i => { const eh = v => v == null ? '–' : v < 1 ? (v * 1000).toPrecision(3) + ' PH/s' : v.toPrecision(3) + ' EH/s';
