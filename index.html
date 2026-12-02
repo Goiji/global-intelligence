@@ -1843,6 +1843,11 @@ window.setHeaderStamp();
   #backtestTab .bt-band.nl b{color:#9be7f0}
   #backtestTab .bt-g.nl{border-left:4px solid #4dd0e1;background:linear-gradient(90deg,rgba(77,208,225,.06),transparent 35%),rgba(18,26,45,.94)}
   #backtestTab .bt-g.nl .bt-what li::before{background:#4dd0e1;color:#0b1020}
+  #backtestTab .bt-band.fc{margin-top:22px;background:linear-gradient(90deg,rgba(255,138,101,.2),rgba(255,138,101,.03) 70%);border:1px solid rgba(255,138,101,.45)}
+  #backtestTab .bt-band.fc b{color:#ffbba5}
+  #backtestTab .bt-g.fc{border-left:4px solid #ff8a65;background:linear-gradient(90deg,rgba(255,138,101,.06),transparent 35%),rgba(18,26,45,.94)}
+  #backtestTab .bt-g.fc .bt-what li::before{background:#ff8a65;color:#0b1020}
+  #backtestTab .fc-warn{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:rgba(255,193,7,.08);border:1px solid rgba(255,193,7,.35);color:#ffe08a;font-size:13px;line-height:1.55}
   #backtestTab .rs-panel{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
   #backtestTab .rs-head h3{margin:0;font-size:22px;line-height:1.35;font-weight:800;color:var(--text)}
   #backtestTab .rs-head h3 em{font-style:normal;color:#ff8a98}
@@ -1935,6 +1940,7 @@ window.setHeaderStamp();
   <button type="button" data-sec="btGrpSf">SOFR − IORB</button>
   <button type="button" data-sec="btGrpRs" data-en="Bank reserves">เงินสำรองแบงก์</button>
   <button type="button" data-sec="btGrpNl" data-en="Fed net liquidity">เงินในระบบจาก Fed</button>
+  <button type="button" data-sec="btGrpFc" data-en="Fed first hike / cut">Fed เริ่มขึ้น/ลดดอก</button>
 </nav>
 <main class="grid">
 <div class="bt-band ih" id="btGrpIh"><span class="ico">🎯</span><div><b data-en="Indicator hit rate">ความแม่นของตัวชี้วัด</b><small data-en="Weekly data, 2003 to today · the votes of the asset tilt table on the Overview tab">ข้อมูลรายสัปดาห์ 2003 – ปัจจุบัน · ใช้เกณฑ์เดียวกับตารางน้ำหนักสินทรัพย์ในหน้า Overview</small></div></div>
@@ -2140,6 +2146,31 @@ window.setHeaderStamp();
 <ul class="bt-points" id="nlPoints"></ul>
 <details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="nlNote"></div></details>
 </section>
+<div class="bt-band fc" id="btGrpFc"><span class="ico">⚖️</span><div><b data-en="The Fed's first hike and first cut">Fed เริ่มขึ้นดอกเบี้ย / เริ่มลดดอกเบี้ย</b><small data-en="Monthly averages, 1980 to today · Fed rate, 2Y yield and recessions from FRED · gold since 1980 · BTC since 2010">ราคาเฉลี่ยรายเดือน 1980 – ปัจจุบัน · ดอกเบี้ย ยิลด์ 2 ปี และ recession จาก FRED · ทองคำตั้งแต่ 1980 · BTC ตั้งแต่ 2010</small></div></div>
+<section class="card full bt-g fc" id="fc">
+<h2>⚖️ <span data-en="Backtest: prices after the Fed's first hike or first cut">Backtest: ราคาหลัง Fed ขึ้นหรือลดดอกเบี้ยครั้งแรกของรอบ</span></h2>
+<p class="bt-lead" data-en="Many people say the Fed starts and ends the party: the first hike marks the top and the first cut marks the bottom. The question: how did the S&amp;P 500, gold and BTC do in the months after the Fed's first move of each cycle, compared with buying in any month?">หลายคนพูดว่า Fed เป็นคนเริ่มและเลิกปาร์ตี้ ขึ้นดอกครั้งแรกคือยอด ลดดอกครั้งแรกคือก้น คำถามคือ หลัง Fed ขยับครั้งแรกของแต่ละรอบ S&amp;P 500 ทองคำ และ BTC เป็นอย่างไรในเดือนต่อ ๆ มา เทียบกับการซื้อเดือนไหนก็ได้</p>
+<ol class="bt-what">
+<li><b data-en="First move of a cycle:">ครั้งแรกของรอบ:</b> <span data-en="the first hike after a run of cuts, or the first cut after a run of hikes, since 1980.">ขึ้นดอกครั้งแรกหลังช่วงลดดอก หรือลดดอกครั้งแรกหลังช่วงขึ้นดอก ตั้งแต่ปี 1980</span></li>
+<li><b data-en="Two kinds of cut:">ลดดอกมีสองแบบ:</b> <span data-en="with a recession (one was under way or began within 12 months) and without.">มี recession (เศรษฐกิจถดถอยอยู่แล้วหรือเริ่มถดถอยภายใน 12 เดือน) กับไม่มี</span></li>
+<li><b data-en="What came next:">หลังจากนั้น:</b> <span data-en="the change in the monthly average price 3, 6 or 12 months later. Pick the horizon below.">ราคาเฉลี่ยรายเดือนเปลี่ยนไปเท่าไรในอีก 3, 6 หรือ 12 เดือน เลือกระยะเวลาได้ด้านล่าง</span></li>
+</ol>
+<div id="fcNow"></div>
+<div class="yc-tg" role="group" aria-label="Chart options"><span id="fcToggles" style="display:contents"><button type="button" data-k="spx" style="--c:#d4b26a"><i></i>S&amp;P 500</button><button type="button" data-k="gold" style="--c:#fff176"><i></i><span data-en="Gold">ทองคำ</span></button><button type="button" data-k="btc" style="--c:#f7931a"><i></i>BTC</button></span><span class="sep"></span><span id="fcHorizon" style="display:contents"><button type="button" data-v="3" style="--c:#eef3ff" data-en="3 months">3 เดือน</button><button type="button" data-v="6" style="--c:#eef3ff" data-en="6 months">6 เดือน</button><button type="button" data-v="12" style="--c:#eef3ff" data-en="12 months">12 เดือน</button></span></div>
+<div class="bt-scroll"><table id="fcSum"></table></div>
+<p class="fc-warn" data-en="⚠️ Small sample: about 5–9 cycles per group since 1980, and only a handful for BTC. One cycle can swing the median a lot.">⚠️ ตัวอย่างน้อย: ตั้งแต่ปี 1980 แต่ละกลุ่มมีแค่ราว 5–9 รอบ ส่วน BTC มีแค่ไม่กี่รอบ รอบเดียวก็เปลี่ยนค่ากลางได้มาก</p>
+<div class="bt-chart bt-scroll" id="fcChart"><p class="muted" id="fcStatus" data-en="Loading Fed rate-cycle data…">กำลังโหลดข้อมูลรอบดอกเบี้ย Fed…</p></div>
+<div class="bt-legend"><span><i style="background:#ff8a65"></i><span data-en="Fed funds rate (right axis)">ดอกเบี้ย Fed (แกนขวา)</span></span><span><i style="background:#ff6577;height:10px;width:10px;clip-path:polygon(50% 0,100% 100%,0 100%)"></i><span data-en="First hike">ขึ้นดอกครั้งแรก</span></span><span><i style="background:#45d483;height:10px;width:10px;clip-path:polygon(0 0,100% 0,50% 100%)"></i><span data-en="First cut">ลดดอกครั้งแรก</span></span><span><i style="background:#d4b26a"></i>S&amp;P 500 (log)</span><span><i style="background:#fff176"></i><span data-en="Gold (log)">ทองคำ (log)</span></span><span><i style="background:#f7931a"></i>BTC (log)</span><span><i style="background:rgba(142,155,181,.35);height:10px"></i><span data-en="US recession">เศรษฐกิจสหรัฐถดถอย</span></span></div>
+</section>
+<section class="card full bt-g fc">
+<h2>🔍 <span data-en="Every cycle, one by one">ดูทีละรอบ</span></h2>
+<div class="bt-scroll"><table id="fcEvents"></table></div>
+</section>
+<section class="card full bt-g fc">
+<h2>💡 <span data-en="What stands out for the Fed's first move">สิ่งที่เห็นจากการขยับครั้งแรกของ Fed</span></h2>
+<ul class="bt-points" id="fcPoints"></ul>
+<details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="fcNote"></div></details>
+</section>
 </main>
 </div>
 <script src="js/backtest-lanes.js?v=839b47f874"></script>
@@ -2149,6 +2180,7 @@ window.setHeaderStamp();
 <script src="js/backtest-sofr.js?v=d7554a9144"></script>
 <script src="js/backtest-reserves.js?v=c43133795e"></script>
 <script src="js/backtest-netliq.js?v=bb3c1ec31e"></script>
+<script src="js/backtest-fed.js?v=27813a62c3"></script>
 <script src="js/backtest-curve.js?v=9ab7e3ea2d"></script>
 <script src="js/backtest-hits.js?v=8d5d1b89a0"></script>
 </section>
@@ -3421,6 +3453,7 @@ window.setHeaderStamp();
     if(tabId === 'backtestTab' && typeof window.btSofrActivate === 'function') window.btSofrActivate();
     if(tabId === 'backtestTab' && typeof window.btReservesActivate === 'function') window.btReservesActivate();
     if(tabId === 'backtestTab' && typeof window.btNetLiqActivate === 'function') window.btNetLiqActivate();
+    if(tabId === 'backtestTab' && typeof window.btFedActivate === 'function') window.btFedActivate();
     if(tabId === 'backtestTab' && typeof window.btHitsActivate === 'function') window.btHitsActivate();
     if(typeof window.btcLiveSync === 'function') window.btcLiveSync();   // เปิด/ปิดสตรีมราคา BTC ตามแท็บ
   }

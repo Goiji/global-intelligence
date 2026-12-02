@@ -25,6 +25,7 @@ import dvol from '../netlify/functions/dvol.js';
 import dvolHistory from '../netlify/functions/dvol-history.js';
 import econExtra from '../netlify/functions/econ-extra.js';
 import etfFlow from '../netlify/functions/etf-flow.js';
+import fedCycles from '../netlify/functions/fed-cycles.js';
 import fedOdds from '../netlify/functions/fed-odds.js';
 import fredData from '../netlify/functions/fred-data.js';
 import goldTh from '../netlify/functions/gold-th.js';
@@ -50,7 +51,7 @@ import wti from '../netlify/functions/wti.js';
 const HANDLERS = {
   'btc-holders': btcHolders, 'btc-mining': btcMining, 'btc-treasury': btcTreasury, calendar, 'capital-markets': capitalMarkets, 'cmc-fear-greed': cmcFearGreed, consensus, 'cot-btc': cotBtc, 'credit-spreads': creditSpreads, 'country-profiles': countryProfiles,
   dvol, 'dvol-history': dvolHistory, 'econ-extra': econExtra, 'etf-flow': etfFlow, 'fed-odds': fedOdds, 'fred-data': fredData, 'gold-th': goldTh, 'hash-history': hashHistory, 'indicator-history': indicatorHistory, liquidations, 'macro-map': macroMap, markets,
-  'news-feed': newsFeed, 'oil-price': oilPrice, onchain, 'options-gex': optionsGex, stablecoins, 'us-gainers': usGainers, usdjpy, visitors, 'yield-curve': yieldCurve, 'sofr-history': sofrHistory, 'reserves-history': reservesHistory, 'netliq-history': netliqHistory, wti,
+  'news-feed': newsFeed, 'oil-price': oilPrice, onchain, 'options-gex': optionsGex, stablecoins, 'us-gainers': usGainers, usdjpy, visitors, 'yield-curve': yieldCurve, 'sofr-history': sofrHistory, 'reserves-history': reservesHistory, 'netliq-history': netliqHistory, 'fed-cycles': fedCycles, wti,
 };
 
 // Same idea as _redirects on Netlify: the publish dir is the repo root, so keep source/notes private.
