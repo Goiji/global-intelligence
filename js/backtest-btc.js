@@ -21,6 +21,9 @@
     // S&P 500 on the same days (optional; weekends carry Friday's close)
     const sp = D.spx && D.spx.length === n ? D.spx : null;
     const fwdS = (i, h) => sp && i + h < n - 1 && sp[i] != null && sp[i + h] != null ? sp[i + h] / sp[i] - 1 : null;
+    // gold on the same days (optional, like the S&P 500)
+    const gd = D.gold && D.gold.length === n ? D.gold : null;
+    const fwdG = (i, h) => gd && i + h < n - 1 && gd[i] != null && gd[i + h] != null ? gd[i + h] / gd[i] - 1 : null;
     const at = s => { for(let i = 0; i < n; i++) if(dates[i] >= s) return i; return n; };
     const upTo = s => { let k = -1; for(let i = 0; i < n; i++) if(dates[i] <= s) k = i; return k; };
     const share = (a, f) => a.length ? a.filter(f).length / a.length : null;
@@ -38,13 +41,14 @@
       return { id: f.id, th: f.th, en: f.en, ongoing: !f.to, peak: dates[pk], trough: dates[tr], days: tr - pk,
         fall: p[tr] / p[pk] - 1, dvPeak: v[pk], dvPeakYear: prevYearMedian(pk), dvMax: v[vm], dvMaxAt: dates[vm], dvMaxLead: tr - vm, dvBottom: v[tr],
         after30: f.to ? fwd(tr, 30) : null, after90: f.to ? fwd(tr, 90) : null,
-        spxFall: sp && sp[pk] != null && sp[tr] != null ? sp[tr] / sp[pk] - 1 : null, spx30: f.to ? fwdS(tr, 30) : null, spx90: f.to ? fwdS(tr, 90) : null, recovered: rec == null ? null : dates[rec], recoverDays: rec == null ? null : rec - tr };
+        spxFall: sp && sp[pk] != null && sp[tr] != null ? sp[tr] / sp[pk] - 1 : null, spx30: f.to ? fwdS(tr, 30) : null, spx90: f.to ? fwdS(tr, 90) : null,
+        goldFall: gd && gd[pk] != null && gd[tr] != null ? gd[tr] / gd[pk] - 1 : null, gold30: f.to ? fwdG(tr, 30) : null, gold90: f.to ? fwdG(tr, 90) : null, recovered: rec == null ? null : dates[rec], recoverDays: rec == null ? null : rec - tr };
     }).filter(Boolean);
 
     const zoneOf = I => { const f30 = I.map(i => fwd(i, 30)).filter(x => x != null), f90 = I.map(i => fwd(i, 90)).filter(x => x != null);
       return { days: I.length, med30: f30.length ? median(f30) : null, up30: share(f30, x => x > 0), med90: f90.length ? median(f90) : null, up90: share(f90, x => x > 0),
-        worst90: f90.length ? Math.min.apply(null, f90) : null, top: topYear(I), spx: sp ? spxOf(I) : null }; };
-    const spxOf = I => { const f30 = I.map(i => fwdS(i, 30)).filter(x => x != null), f90 = I.map(i => fwdS(i, 90)).filter(x => x != null);
+        worst90: f90.length ? Math.min.apply(null, f90) : null, top: topYear(I), spx: sp ? spxOf(I) : null, gold: gd ? spxOf(I, fwdG) : null }; };
+    const spxOf = (I, fw) => { const fwdS2 = fw || fwdS, f30 = I.map(i => fwdS2(i, 30)).filter(x => x != null), f90 = I.map(i => fwdS2(i, 90)).filter(x => x != null);
       return { med30: f30.length ? median(f30) : null, up30: share(f30, x => x > 0), med90: f90.length ? median(f90) : null, up90: share(f90, x => x > 0) }; };
     const inZone = (lo, hi) => { const I = []; for(let i = 0; i < n; i++) if(v[i] >= lo && v[i] < hi) I.push(i); return I; };
     const zones = BDV_ZONES.map(z => Object.assign({ lo: z[0], hi: z[1] }, zoneOf(inZone(z[0], z[1]))));
@@ -77,7 +81,7 @@
       let sxy = 0, sxx = 0, syy = 0; r.forEach((x, k) => { sxy += (x - mr) * (c[k] - mc); sxx += (x - mr) * (x - mr); syy += (c[k] - mc) * (c[k] - mc); });
       years.push({ year: String(y), days: I.length, dvolAvg: mean(I.map(i => v[i])), corr: sxy / Math.sqrt(sxx * syy) });
     }
-    return { hasSpx: !!sp, first: dates[0], last: dates[n - 1], days: n, latest: { dvol: v[n - 1], btc: p[n - 1] }, falls: fallRows, zones, high, all, swing,
+    return { hasSpx: !!sp, hasGold: !!gd, first: dates[0], last: dates[n - 1], days: n, latest: { dvol: v[n - 1], btc: p[n - 1] }, falls: fallRows, zones, high, all, swing,
       over: overN ? over / overN : null, spikes, years };
   }
 
@@ -97,7 +101,7 @@
   }
   async function bdvLoad(){
     try{
-      const d = await bdvGet('/.netlify/functions/dvol-history');
+      const d = await bdvGet('/.netlify/functions/dvol-history?v=g1');
       if(d && d.dates && d.dates.length >= 400 && d.dvol.length === d.dates.length && d.btc.length === d.dates.length) return d;
       throw new Error('bad payload');
     }catch(e){
@@ -121,15 +125,15 @@
   const dm = s => { const [y, m, d] = s.split('-'); return new Date(+y, +m - 1, +d).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }); };
   const usd = x => '$' + Math.round(x).toLocaleString('en-US');
 
-  const view = { btc: true, spx: true }, C = { btc: '#f7931a', spx: '#d4b26a' };
+  const view = { btc: true, spx: true, gold: true }, C = { btc: '#f7931a', spx: '#d4b26a', gold: '#fff176' };
   let DATA = null, STATS = null, tog = null;
-  const on = k => view[k] && (k !== 'spx' || STATS.hasSpx);
+  const on = k => view[k] && (k !== 'spx' || STATS.hasSpx) && (k !== 'gold' || STATS.hasGold);
 
   function bdvRender(D){
     const S = bdvStats(D, BDV_FALLS), el = id => document.getElementById(id);
     DATA = D; STATS = S;
     if(!tog && window.btToggles) tog = window.btToggles('bdvToggles', view, () => { bdvTables(); bdvChart(el('bdvChart'), DATA, STATS); });
-    if(tog) tog.avail('spx', S.hasSpx, tr('ยังโหลดข้อมูล S&P 500 ไม่ได้', 'S&P 500 data has not loaded'));
+    if(tog){ tog.avail('spx', S.hasSpx, tr('ยังโหลดข้อมูล S&P 500 ไม่ได้', 'S&P 500 data has not loaded')); tog.avail('gold', S.hasGold, tr('ยังโหลดข้อมูลทองคำไม่ได้', 'Gold data has not loaded')); }
     bdvTables();
 
     el('bdvSwing').innerHTML = '<thead><tr><th>' + tr('ช่วงเวลา', 'Horizon') + '</th><th>' + tr('อยู่ในกรอบ ±1 เท่า', 'Inside ±1×') + '<small>' + tr('ทฤษฎี ~68%', 'theory ~68%') + '</small></th><th>' + tr('อยู่ในกรอบ ±2 เท่า', 'Inside ±2×') + '<small>' + tr('ทฤษฎี ~95%', 'theory ~95%') + '</small></th><th>' + tr('ตัวอย่างวันนี้', 'Today\'s range') + '</th></tr></thead><tbody>'
@@ -163,39 +167,45 @@
       pts.push(tr('S&P 500 ระหว่าง BTC ลงแรง: ลงด้วย ' + down.length + ' จาก ' + done2.length + ' รอบ (' + done2.map(r => r.th.split(' (')[0] + ' ' + pct(r.spxFall, 0)).join(', ') + ') หุ้นลงน้อยกว่า BTC มาก' + (hs && hs.med90 != null ? ' และวันที่ DVOL 60 ขึ้นไป S&P 500 อีก 90 วันค่ากลาง ' + pct(hs.med90, 1) + ' เทียบทุกวัน ' + pct(S.all.spx.med90, 1) : '') + ' DVOL เป็นตัววัดของ BTC จึงบอกอะไรเรื่องหุ้นได้น้อย',
         'The S&P 500 during the big BTC falls: down in ' + down.length + ' of ' + done2.length + ' (' + done2.map(r => r.en.split(' (')[0] + ' ' + pct(r.spxFall, 0)).join(', ') + '), far less than BTC' + (hs && hs.med90 != null ? '. On days with DVOL at 60 or above, its median 90 days later was ' + pct(hs.med90, 1) + ' against ' + pct(S.all.spx.med90, 1) + ' for any day' : '') + '. DVOL measures BTC, so it says little about stocks.'));
     }
+    if(S.hasGold){
+      const done3 = S.falls.filter(r => !r.ongoing && r.goldFall != null), up = done3.filter(r => r.goldFall > 0), hg = S.high.gold;
+      pts.push(tr('ทองคำระหว่าง BTC ลงแรง: ขึ้น ' + up.length + ' จาก ' + done3.length + ' รอบ (' + done3.map(r => r.th.split(' (')[0] + ' ' + pct(r.goldFall, 0)).join(', ') + ')' + (hg && hg.med90 != null ? ' วันที่ DVOL 60 ขึ้นไป ทองคำอีก 90 วันค่ากลาง ' + pct(hg.med90, 1) + ' เทียบทุกวัน ' + pct(S.all.gold.med90, 1) : ''),
+        'Gold during the big BTC falls: up in ' + up.length + ' of ' + done3.length + ' (' + done3.map(r => r.en.split(' (')[0] + ' ' + pct(r.goldFall, 0)).join(', ') + ')' + (hg && hg.med90 != null ? '. On days with DVOL at 60 or above, its median 90 days later was ' + pct(hg.med90, 1) + ' against ' + pct(S.all.gold.med90, 1) + ' for any day.' : '.')));
+    }
     el('bdvPoints').innerHTML = pts.map(s => '<li>' + s + '</li>').join('');
 
-    el('bdvNote').innerHTML = tr('ข้อมูลรายวัน (UTC) ' + dm(S.first) + ' – ' + dm(S.last) + ' (วันล่าสุดยังไม่จบ จึงไม่นับเป็นผลข้างหน้า) · DVOL: Deribit ราคาปิดรายวัน · BTC: Deribit BTC-PERPETUAL ราคาปิดรายวัน (ใกล้เคียงราคา spot) · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล วันหยุดใช้ราคาปิดวันทำการก่อนหน้า · "กรอบ ±1 เท่า" = DVOL × √(วัน/365) · ช่วงที่ซ้อนกันไม่เป็นอิสระต่อกัน ตัวเลขจึงดูแน่นกว่าความจริง · DVOL มีข้อมูลแค่ราว ' + Math.round(S.days / 365) + ' ปี จำนวนรอบที่ราคาลงแรงยังน้อย · อดีตไม่ได้บอกอนาคต',
-      'Daily data (UTC) ' + dm(S.first) + ' – ' + dm(S.last) + ' (the latest day is unfinished, so it is not used as a forward result) · DVOL: Deribit daily close · BTC: Deribit BTC-PERPETUAL daily close (close to spot) · S&P 500: Yahoo ^GSPC, price only; weekends and holidays carry the last close · "±1× range" = DVOL × √(days/365) · Overlapping windows are not independent, so results look firmer than they are · DVOL only has about ' + Math.round(S.days / 365) + ' years of history, so there are few big falls to learn from · The past does not predict the future');
+    el('bdvNote').innerHTML = tr('ข้อมูลรายวัน (UTC) ' + dm(S.first) + ' – ' + dm(S.last) + ' (วันล่าสุดยังไม่จบ จึงไม่นับเป็นผลข้างหน้า) · DVOL: Deribit ราคาปิดรายวัน · BTC: Deribit BTC-PERPETUAL ราคาปิดรายวัน (ใกล้เคียงราคา spot) · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล · ทองคำ: Yahoo GC=F (สัญญาทองล่วงหน้าเดือนใกล้สุด) · วันหยุดใช้ราคาปิดวันทำการก่อนหน้า · "กรอบ ±1 เท่า" = DVOL × √(วัน/365) · ช่วงที่ซ้อนกันไม่เป็นอิสระต่อกัน ตัวเลขจึงดูแน่นกว่าความจริง · DVOL มีข้อมูลแค่ราว ' + Math.round(S.days / 365) + ' ปี จำนวนรอบที่ราคาลงแรงยังน้อย · อดีตไม่ได้บอกอนาคต',
+      'Daily data (UTC) ' + dm(S.first) + ' – ' + dm(S.last) + ' (the latest day is unfinished, so it is not used as a forward result) · DVOL: Deribit daily close · BTC: Deribit BTC-PERPETUAL daily close (close to spot) · S&P 500: Yahoo ^GSPC, price only · Gold: Yahoo GC=F (front-month gold future) · weekends and holidays carry the last close · "±1× range" = DVOL × √(days/365) · Overlapping windows are not independent, so results look firmer than they are · DVOL only has about ' + Math.round(S.days / 365) + ' years of history, so there are few big falls to learn from · The past does not predict the future');
 
     bdvChart(el('bdvChart'), D, S);
   }
   function bdvTables(){
-    const S = STATS, D = DATA, el = id => document.getElementById(id), bx = on('btc'), sx = on('spx');
+    const S = STATS, D = DATA, el = id => document.getElementById(id), bx = on('btc'), sx = on('spx'), gx = on('gold');
     if(!el('bdvFalls')) return;
     const hd = (k, th) => '<th style="color:' + C[k] + '">' + th + '</th>', c = x => '<td class="' + cls(x) + '">' + pct(x, 1) + '</td>';
     const spxAll = S.hasSpx ? S.all.spx : null;
     el('bdvFalls').innerHTML = '<thead><tr><th>' + tr('รอบ', 'Fall') + '</th>' + (bx ? hd('btc', tr('BTC ลงสุด', 'BTC fall')) : '') + '<th>DVOL ' + tr('ตอนยอด', 'at peak') + '</th><th>DVOL ' + tr('สูงสุดช่วงลง', 'high in fall') + '</th><th>DVOL ' + tr('ตอนก้น', 'at bottom') + '</th>'
       + (bx ? hd('btc', tr('BTC 30 วันหลังก้น', 'BTC 30 days after')) + hd('btc', tr('BTC 90 วันหลังก้น', 'BTC 90 days after')) + hd('btc', tr('กลับยอดเดิม', 'Back to peak')) : '')
-      + (sx ? hd('spx', tr('S&P 500 ช่วงเดียวกัน', 'S&P 500 same period') + '<small>' + tr('ยอด→ก้นของ BTC', 'BTC peak → bottom') + '</small>') + hd('spx', tr('S&P 500 30 วันหลังก้น', 'S&P 500 30 days after')) + hd('spx', tr('S&P 500 90 วันหลังก้น', 'S&P 500 90 days after')) : '') + '</tr></thead><tbody>'
+      + (sx ? hd('spx', tr('S&P 500 ช่วงเดียวกัน', 'S&P 500 same period') + '<small>' + tr('ยอด→ก้นของ BTC', 'BTC peak → bottom') + '</small>') + hd('spx', tr('S&P 500 30 วันหลังก้น', 'S&P 500 30 days after')) + hd('spx', tr('S&P 500 90 วันหลังก้น', 'S&P 500 90 days after')) : '')
+      + (gx ? hd('gold', tr('ทองคำช่วงเดียวกัน', 'Gold same period') + '<small>' + tr('ยอด→ก้นของ BTC', 'BTC peak → bottom') + '</small>') + hd('gold', tr('ทองคำ 30 วันหลังก้น', 'Gold 30 days after')) + hd('gold', tr('ทองคำ 90 วันหลังก้น', 'Gold 90 days after')) : '') + '</tr></thead><tbody>'
       + S.falls.map(r => '<tr><td><b>' + tr(r.th, r.en) + '</b><small>' + dm(r.peak) + ' → ' + dm(r.trough) + ' · ' + r.days + ' ' + tr('วัน', 'days') + '</small></td>'
         + (bx ? '<td class="neg">' + pct(r.fall, 1) + '</td>' : '')
         + '<td>' + r.dvPeak.toFixed(0) + (r.dvPeakYear != null ? '<small>' + tr('ค่ากลางปีก่อน ', 'prior-year median ') + r.dvPeakYear.toFixed(0) + '</small>' : '') + '</td>'
         + '<td>' + r.dvMax.toFixed(0) + '<small>' + (r.dvMaxLead === 0 ? tr('วันเดียวกับก้น', 'on the bottom day') : r.dvMaxLead + ' ' + tr('วันก่อนก้น', 'days before bottom')) + '</small></td>'
         + '<td>' + r.dvBottom.toFixed(0) + '</td>'
         + (bx ? c(r.after30) + c(r.after90) + '<td>' + (r.ongoing ? tr('ยังไม่จบ', 'still running') : r.recovered ? r.recoverDays + ' ' + tr('วัน', 'days') + '<small>' + dm(r.recovered) + '</small>' : tr('ยังไม่กลับ', 'not yet')) + '</td>' : '')
-        + (sx ? c(r.spxFall) + c(r.spx30) + c(r.spx90) : '') + '</tr>').join('')
+        + (sx ? c(r.spxFall) + c(r.spx30) + c(r.spx90) : '') + (gx ? c(r.goldFall) + c(r.gold30) + c(r.gold90) : '') + '</tr>').join('')
       + '<tr class="bt-normal"><td><b>' + tr('ทุกวัน (ค่ากลาง)', 'Every day (median)') + '</b><small>' + S.days + ' ' + tr('วัน', 'days') + '</small></td>' + (bx ? '<td>–</td>' : '') + '<td colspan="3">' + tr('DVOL ค่ากลาง ', 'DVOL median ') + median(D.dvol).toFixed(0) + '</td>'
-      + (bx ? c(S.all.med30) + c(S.all.med90) + '<td>–</td>' : '') + (sx ? '<td>–</td>' + c(spxAll.med30) + c(spxAll.med90) : '') + '</tr></tbody>';
+      + (bx ? c(S.all.med30) + c(S.all.med90) + '<td>–</td>' : '') + (sx ? '<td>–</td>' + c(spxAll.med30) + c(spxAll.med90) : '') + (gx ? '<td>–</td>' + c(S.all.gold.med30) + c(S.all.gold.med90) : '') + '</tr></tbody>';
 
-    if(!bx && !sx){ el('bdvZones').innerHTML = window.btNoAsset(); return; }
-    const assets = [bx && 'btc', sx && 'spx'].filter(Boolean), name = { btc: 'BTC', spx: 'S&P 500' };
+    if(!bx && !sx && !gx){ el('bdvZones').innerHTML = window.btNoAsset(); return; }
+    const assets = [bx && 'btc', sx && 'spx', gx && 'gold'].filter(Boolean), name = { btc: 'BTC', spx: 'S&P 500', gold: tr('ทองคำ', 'Gold') };
     const zc = g => c(g.med30) + '<td>' + pc(g.up30) + '</td>' + c(g.med90) + '<td>' + pc(g.up90) + '</td>';
     el('bdvZones').innerHTML = '<thead><tr><th rowspan="2">DVOL</th><th rowspan="2">' + tr('จำนวนวัน', 'Days') + '</th>' + assets.map(a => '<th colspan="4" style="text-align:center;color:' + C[a] + '">' + name[a] + '</th>').join('') + '<th rowspan="2">' + tr('ส่วนใหญ่มาจากปี', 'Mostly from') + '</th></tr><tr>'
       + assets.map(() => '<th>' + tr('ค่ากลาง 30 วัน', 'Median, 30 days') + '</th><th>' + tr('ขึ้นกี่ %', 'Share up') + '</th><th>' + tr('ค่ากลาง 90 วัน', 'Median, 90 days') + '</th><th>' + tr('ขึ้นกี่ %', 'Share up') + '</th>').join('') + '</tr></thead><tbody>'
-      + S.zones.map(z => '<tr><td><b>' + (z.hi === Infinity ? '≥ ' + z.lo : z.lo === 0 ? '< ' + z.hi : z.lo + '–' + z.hi) + '</b></td><td>' + z.days + '</td>' + assets.map(a => zc(a === 'btc' ? z : z.spx)).join('')
+      + S.zones.map(z => '<tr><td><b>' + (z.hi === Infinity ? '≥ ' + z.lo : z.lo === 0 ? '< ' + z.hi : z.lo + '–' + z.hi) + '</b></td><td>' + z.days + '</td>' + assets.map(a => zc(a === 'btc' ? z : z[a])).join('')
         + '<td>' + (z.top ? z.top.year + '<small>' + pc(z.top.share) + tr(' ของวันในโซนนี้', ' of these days') + '</small>' : '–') + '</td></tr>').join('')
-      + '<tr class="bt-normal"><td><b>' + tr('ทุกวัน', 'Every day') + '</b></td><td>' + S.days + '</td>' + assets.map(a => zc(a === 'btc' ? S.all : S.all.spx)).join('') + '<td>–</td></tr></tbody>';
+      + '<tr class="bt-normal"><td><b>' + tr('ทุกวัน', 'Every day') + '</b></td><td>' + S.days + '</td>' + assets.map(a => zc(a === 'btc' ? S.all : S.all[a])).join('') + '<td>–</td></tr></tbody>';
   }
 
   const median = a => { const b = a.slice().sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
@@ -209,6 +219,8 @@
     const bx = on('btc'), sx = on('spx');
     const sv = sx ? D.spx.filter(v => v != null) : [], slo = sx ? Math.log(Math.min.apply(null, sv) * 0.95) : 0, shi = sx ? Math.log(Math.max.apply(null, sv) * 1.03) : 1;
     const yS = v => T + (H - T - B) * (1 - (Math.log(v) - slo) / (shi - slo));
+    const gx = on('gold'), gv = gx ? D.gold.filter(v => v != null) : [], glo = gx ? Math.log(Math.min.apply(null, gv) * 0.95) : 0, ghi = gx ? Math.log(Math.max.apply(null, gv) * 1.03) : 1;
+    const yG = v => T + (H - T - B) * (1 - (Math.log(v) - glo) / (ghi - glo));
     const ix = s => { const k = D.dates.indexOf(s); return k < 0 ? 0 : k; };
     let g = S.falls.map(r => '<rect x="' + x(ix(r.peak)).toFixed(1) + '" y="' + T + '" width="' + Math.max(3, x(ix(r.trough)) - x(ix(r.peak))).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(255,101,119,.16)"/>').join('');
     [40, 80, 120].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yV(v) + '" y2="' + yV(v) + '" stroke="#24304a" stroke-dasharray="3 4"/><text x="' + (W - R + 4) + '" y="' + (yV(v) + 3) + '" fill="#4cc9f0" font-size="10">' + v + '</text>'; });
@@ -218,6 +230,7 @@
     const path = (arr, fy) => { let d = '', pen = false; arr.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(v).toFixed(1); pen = true; }); return d; };
     g += '<path d="' + path(D.dvol, yV) + '" fill="none" stroke="#4cc9f0" stroke-width="1.1" opacity=".85"/>';
     if(sx) g += '<path d="' + path(D.spx, yS) + '" fill="none" stroke="' + C.spx + '" stroke-width="1.6"/>';
+    if(gx) g += '<path d="' + path(D.gold, yG) + '" fill="none" stroke="' + C.gold + '" stroke-width="1.5"/>';
     if(bx) g += '<path d="' + path(D.btc, yP) + '" fill="none" stroke="#f7931a" stroke-width="1.8"/>';
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟ BTC, S&P 500 และ DVOL รายวันตั้งแต่ 2021', 'Daily BTC, S&P 500 and DVOL since 2021') + '">' + g + '</svg>';
     if(window.btHover) window.btHover(box, { W, H, L, R, T, B, n, x,
@@ -226,6 +239,7 @@
       series: [
         bx && { name: 'BTC', color: '#f7931a', values: D.btc, y: yP, fmt: usd },
         sx && { name: 'S&P 500', color: C.spx, values: D.spx, y: yS, fmt: v => v.toLocaleString('en-US', { maximumFractionDigits: 0 }) },
+        gx && { name: tr('ทองคำ', 'Gold'), color: C.gold, values: D.gold, y: yG, fmt: usd },
         { name: 'DVOL', color: '#4cc9f0', values: D.dvol, y: yV, fmt: v => v.toFixed(1) }
       ].filter(Boolean),
       extra: i => '<div class="d">' + tr('คาดแกว่ง 30 วัน ±', '30-day implied ±') + (D.dvol[i] * Math.sqrt(30 / 365)).toFixed(1) + '%</div>' });

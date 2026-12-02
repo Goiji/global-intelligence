@@ -126,30 +126,35 @@ async function fredSeries(id) {
 }
 
 // weekly rows keyed on the spread's weeks; a week with no S&P 500 bar (rare) carries the last close
-function build(spreadDaily, usrec, spxRows, btcRows) {
+function build(spreadDaily, usrec, spxRows, btcRows, goldRows) {
   if (spreadDaily.length < 5000) throw new Error('T10Y2Y: too little history');
   const sw = weekly(spreadDaily), xw = weekly(spxRows), bw = weekly(btcRows || []);
   const weeks = [...sw.keys()].sort();
   let lastX = null;
   const spx = weeks.map((w) => { if (xw.has(w)) lastX = xw.get(w); return lastX; });
   const btc = weeks.map((w) => (bw.has(w) ? bw.get(w) : null));
+  const gw = weekly(goldRows || []);
+  let lastG = null;
+  const gold = weeks.map((w) => { if (gw.has(w)) lastG = gw.get(w); return lastG; });
   const last = spreadDaily[spreadDaily.length - 1];
-  return { weeks, spread: weeks.map((w) => sw.get(w)), spx, btc, episodes: episodes(spreadDaily), recessions: recessions(usrec), latest: { date: last[0], spread: last[1] } };
+  return { weeks, spread: weeks.map((w) => sw.get(w)), spx, btc, ...(gold.some((v) => v != null) ? { gold } : {}), episodes: episodes(spreadDaily), recessions: recessions(usrec), latest: { date: last[0], spread: last[1] } };
 }
 
 async function load() {
   const p2 = Math.floor(Date.now() / 1000);
   const yahoo = (u) => getText(u).catch(() => getText(u.replace('//query1.', '//query2.')));
-  const [t, r, x, b] = await Promise.all([
+  const [t, r, x, b, g] = await Promise.all([
     fredSeries('T10Y2Y'),
     fredSeries('USREC'),
     yahoo(YAHOO_SPX + p2).catch((e) => { throw new Error('S&P 500: ' + e.message); }),
-    getText(BTC_URL).catch(() => null)   // BTC is optional: the chart still works without it
+    getText(BTC_URL).catch(() => null),   // BTC is optional: the chart still works without it
+    goldMap('2000-08-30')                  // so is gold (from Aug 2000)
   ]);
-  return build(t, r, parseYahooDaily(x), b ? parseBtc(b) : []);
+  return build(t, r, parseYahooDaily(x), b ? parseBtc(b) : [], g ? [...g.entries()].sort() : []);
 }
 
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
+const { goldMap } = require('../lib/gold-daily.js');
 const KV_KEY = 'yield-curve:lastGood';
 
 exports.handler = async function (event) {

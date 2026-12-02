@@ -14,6 +14,7 @@ const BTC_FROM = '2013-01-01', SPX_FROM = '2002-01-01', RES_FROM = '2001-01-01';
 const YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d';
 const { fredSeries, getText } = require('../lib/fred.js');
 const { parseYahoo } = require('../lib/spx-daily.js');
+const { goldMap } = require('../lib/gold-daily.js');
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'reserves-history:lastGood';
 
@@ -46,10 +47,11 @@ async function spxText() {
 
 async function load() {
   const res = buildRes(await fredSeries('WRESBAL'));
-  const [b, s] = await Promise.all([getText(BTC_URL).catch(() => null), spxText().catch(() => null)]);
+  const [b, s, g] = await Promise.all([getText(BTC_URL).catch(() => null), spxText().catch(() => null), goldMap(SPX_FROM)]);
   const d = { res };
   if (b) { try { const x = series(parseBtc(b), BTC_FROM); if (x.dates.length > 500) d.btc = x; } catch (e) { /* BTC optional */ } }
   if (s) { try { const x = series(parseYahoo(s), SPX_FROM); if (x.dates.length > 500) d.spx = x; } catch (e) { /* S&P 500 optional */ } }
+  if (g) { const x = series(g, SPX_FROM); if (x.dates.length > 500) d.gold = x; }
   return d;
 }
 

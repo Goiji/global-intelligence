@@ -37,14 +37,14 @@
     const last = n - 1;
     // how many weeks the current colour has lasted
     let since = last; while(since > 0 && zone[since - 1] === zone[last]) since--;
-    return { n, c13, c4, zone, mo, runs, spx: asset('spx'), btc: asset('btc'), first: D.weeks[0], last: D.weeks[last],
+    return { n, c13, c4, zone, mo, runs, spx: asset('spx'), btc: asset('btc'), gold: asset('gold'), first: D.weeks[0], last: D.weeks[last],
       now: { v: nl[last], c13: c13[last], c4: c4[last], zone: zone[last], since } };
   }
 
   async function nlLoad(){
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try{
-      const r = await fetch('/.netlify/functions/netliq-history?v=2', { signal: ctrl.signal });
+      const r = await fetch('/.netlify/functions/netliq-history?v=g1', { signal: ctrl.signal });
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if(!d || !Array.isArray(d.weeks) || d.weeks.length < 500 || !Array.isArray(d.nl) || d.nl.length !== d.weeks.length) throw new Error('bad payload');
@@ -64,10 +64,10 @@
   const bn = x => x == null ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(Math.round(x)).toLocaleString('en-US') + ' bn';
   const usd = x => x >= 100 ? '$' + Math.round(x).toLocaleString('en-US') : '$' + x.toFixed(2);
   const hlab = h => h === 4 ? tr('1 เดือน', '1 month') : h === 13 ? tr('3 เดือน', '3 months') : tr('6 เดือน', '6 months');
-  const C = { nl: '#4dd0e1', spx: '#d4b26a', btc: '#f7931a', up: '#45d483', down: '#ff6577' };
-  const NAME = { spx: 'S&P 500', btc: 'BTC' };
+  const C = { nl: '#4dd0e1', spx: '#d4b26a', btc: '#f7931a', gold: '#fff176', up: '#45d483', down: '#ff6577' };
+  const NAME = { spx: 'S&P 500', btc: 'BTC', gold: tr('ทองคำ', 'Gold') };
 
-  const view = { btc: true, spx: true };
+  const view = { btc: true, spx: true, gold: true };
   let DATA = null, STATS = null, tog = null;
   const has = k => !!(STATS && STATS[k]);
   const on = k => view[k] && has(k);
@@ -77,15 +77,15 @@
     const S = STATS, el = id => document.getElementById(id), N = S.now, P = PCT();
     if(!el('nlChart')) return;
     if(!tog && window.btToggles) tog = window.btToggles('nlToggles', view, nlDraw);
-    if(tog){ tog.avail('btc', has('btc'), tr('ยังโหลดข้อมูล BTC ไม่ได้', 'BTC data has not loaded')); tog.avail('spx', has('spx'), tr('ยังโหลดข้อมูล S&P 500 ไม่ได้', 'S&P 500 data has not loaded')); }
+    if(tog){ tog.avail('btc', has('btc'), tr('ยังโหลดข้อมูล BTC ไม่ได้', 'BTC data has not loaded')); tog.avail('spx', has('spx'), tr('ยังโหลดข้อมูล S&P 500 ไม่ได้', 'S&P 500 data has not loaded'));  tog.avail('gold', has('gold'), tr('ยังโหลดข้อมูลทองคำไม่ได้', 'Gold data has not loaded')); }
 
     const zl = N.zone === 1 ? tr('เงินไหลเข้าระบบ', 'money flowing in') : N.zone === -1 ? tr('เงินไหลออกจากระบบ', 'money flowing out') : tr('เงินในระบบทรงตัว', 'money in the system steady');
     el('nlNow').innerHTML = '<div class="hr-now ' + (N.zone === -1 ? 'cap' : N.zone === 1 ? 'ok' : '') + '"><b>' + tr('ตอนนี้: ', 'Now: ') + (N.zone === 1 ? '🟢 ' : N.zone === -1 ? '🔴 ' : '🟡 ') + zl
       + ' (' + tr('3 เดือน ', '3 months ') + pct(N.c13, 1) + ')</b><span>' + tn(N.v) + tr(' · 4 สัปดาห์ ', ' · 4 weeks ') + bn(N.c4)
       + tr(' · เป็นแบบนี้มา ', ' · like this for ') + (S.n - S.now.since) + tr(' สัปดาห์', ' weeks') + tr(' · ยอดวันที่ ', ' · as of ') + dm(D.latest && D.latest.date || S.last) + '</span></div>';
 
-    el('nlNote').innerHTML = tr('เงินในระบบจาก Fed = งบดุล Fed (FRED WALCL) ลบ บัญชีรัฐบาลสหรัฐที่ Fed (WTREGEN) ลบ Reverse Repo ข้ามคืน (RRPONTSYD) ยอดของวันพุธ ประกาศบ่ายวันพฤหัส จึงเริ่มนับราคาจากราคาปิดวันศุกร์ของสัปดาห์นั้น · ก่อน ก.พ. 2003 ยังไม่มีข้อมูล Reverse Repo นับเป็น 0 · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล · BTC: blockchain.com ตั้งแต่ 2013 · สีใช้เกณฑ์เดียวกับการ์ดในแท็บภาพรวม (3 เดือนเพิ่มหรือลด ' + P + '% ขึ้นไป) · 4 สัปดาห์ใช้เกณฑ์เดียวกับตารางน้ำหนักสินทรัพย์ ($' + NL_4W + ' bn) · นับทุกสัปดาห์ สัปดาห์ติดกันซ้อนทับกันมาก ตัวอย่างที่เป็นอิสระจริงจึงน้อยกว่าจำนวนที่เห็น · อดีตไม่ได้บอกอนาคต',
-      'Fed net liquidity = the Fed balance sheet (FRED WALCL) minus the US government\'s account at the Fed (WTREGEN) minus overnight reverse repo (RRPONTSYD). The Wednesday level comes out Thursday afternoon, so returns start from that week\'s Friday close · Before Feb 2003 there is no reverse-repo data; it counts as 0 · S&P 500: Yahoo ^GSPC, price only · BTC: blockchain.com since 2013 · Colours use the same rule as the Overview card (up or down ' + P + '% or more over 3 months) · The 4-week rows use the asset-tilt table\'s rule ($' + NL_4W + ' bn) · Every week is counted and neighbouring weeks overlap a lot, so there are fewer truly independent cases than the counts suggest · The past does not predict the future');
+    el('nlNote').innerHTML = tr('เงินในระบบจาก Fed = งบดุล Fed (FRED WALCL) ลบ บัญชีรัฐบาลสหรัฐที่ Fed (WTREGEN) ลบ Reverse Repo ข้ามคืน (RRPONTSYD) ยอดของวันพุธ ประกาศบ่ายวันพฤหัส จึงเริ่มนับราคาจากราคาปิดวันศุกร์ของสัปดาห์นั้น · ก่อน ก.พ. 2003 ยังไม่มีข้อมูล Reverse Repo นับเป็น 0 · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล · BTC: blockchain.com ตั้งแต่ 2013 · ทองคำ: Yahoo GC=F (สัญญาทองล่วงหน้าเดือนใกล้สุด) ราคาปิดวันศุกร์ · สีใช้เกณฑ์เดียวกับการ์ดในแท็บภาพรวม (3 เดือนเพิ่มหรือลด ' + P + '% ขึ้นไป) · 4 สัปดาห์ใช้เกณฑ์เดียวกับตารางน้ำหนักสินทรัพย์ ($' + NL_4W + ' bn) · นับทุกสัปดาห์ สัปดาห์ติดกันซ้อนทับกันมาก ตัวอย่างที่เป็นอิสระจริงจึงน้อยกว่าจำนวนที่เห็น · อดีตไม่ได้บอกอนาคต',
+      'Fed net liquidity = the Fed balance sheet (FRED WALCL) minus the US government\'s account at the Fed (WTREGEN) minus overnight reverse repo (RRPONTSYD). The Wednesday level comes out Thursday afternoon, so returns start from that week\'s Friday close · Before Feb 2003 there is no reverse-repo data; it counts as 0 · S&P 500: Yahoo ^GSPC, price only · BTC: blockchain.com since 2013 · Gold: Yahoo GC=F (front-month gold future), Friday close · Colours use the same rule as the Overview card (up or down ' + P + '% or more over 3 months) · The 4-week rows use the asset-tilt table\'s rule ($' + NL_4W + ' bn) · Every week is counted and neighbouring weeks overlap a lot, so there are fewer truly independent cases than the counts suggest · The past does not predict the future');
     nlDraw();
   }
 
@@ -99,7 +99,7 @@
     const lo = Math.floor(Math.min.apply(null, nl)), hi = Math.ceil(Math.max.apply(null, nl));
     const yN = v => T + (H - T - B) * (hi - v) / (hi - lo);
     const logScale = arr => { const v = arr.filter(z => z != null); const a = Math.log(Math.min.apply(null, v) * 0.85), b = Math.log(Math.max.apply(null, v) * 1.08); return z => T + (H - T - B) * (1 - (Math.log(z) - a) / (b - a)); };
-    const yX = has('spx') ? logScale(D.spx) : null, yB = has('btc') ? logScale(D.btc) : null;
+    const yX = has('spx') ? logScale(D.spx) : null, yB = has('btc') ? logScale(D.btc) : null, yG = has('gold') ? logScale(D.gold) : null;
     const g = [];
     // colour stretches: green = money flowing in, red = flowing out (13-week rule)
     S.runs.forEach(r => g.push('<rect x="' + x(r.a).toFixed(1) + '" y="' + T + '" width="' + Math.max(1.5, x(r.b) - x(r.a)).toFixed(1) + '" height="' + (H - T - B) + '" fill="' + (r.z > 0 ? 'rgba(69,212,131,.10)' : 'rgba(255,101,119,.13)') + '"/>'));
@@ -113,12 +113,14 @@
     const kfmt = v => v >= 1000 ? (v / 1000) + 'k' : String(v);
     if(on('spx')){ ticks([500, 1000, 2000, 4000, 7000], yX, C.spx, L - 4, kfmt); g.push('<path d="' + path(D.spx, yX) + '" fill="none" stroke="' + C.spx + '" stroke-width="1.6"/>'); }
     if(on('btc')){ ticks([100, 1000, 10000, 100000], yB, C.btc, on('spx') ? W - R - 4 : L - 4, v => '$' + kfmt(v)); g.push('<path d="' + path(D.btc, yB) + '" fill="none" stroke="' + C.btc + '" stroke-width="1.5"/>'); }
+    if(on('gold')) g.push('<path d="' + path(D.gold, yG) + '" fill="none" stroke="' + C.gold + '" stroke-width="1.4"/>');
     g.push('<path d="' + path(nl, yN) + '" fill="none" stroke="' + C.nl + '" stroke-width="2.2"/>');
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟเงินในระบบจาก Fed เทียบ S&P 500 และ BTC', 'Fed net liquidity against the S&P 500 and BTC') + '">' + g.join('') + '</svg>';
 
     const series = [{ name: tr('เงินในระบบ', 'Net liquidity'), color: C.nl, values: nl, y: yN, fmt: v => '$' + v.toFixed(2) + 'T' }];
     if(on('spx')) series.push({ name: 'S&P 500', color: C.spx, values: D.spx, y: yX, fmt: v => v.toLocaleString('en-US', { maximumFractionDigits: 0 }) });
     if(on('btc')) series.push({ name: 'BTC', color: C.btc, values: D.btc, y: yB, fmt: usd });
+    if(on('gold')) series.push({ name: NAME.gold, color: C.gold, values: D.gold, y: yG, fmt: usd });
     if(window.btHover) window.btHover(box, { W, H, L, R, T, B, n, x,
       label: i => tr('สัปดาห์ถึง ', 'Week to ') + dm(D.weeks[i]),
       bands: S.runs.map(r => ({ from: r.a, to: r.b, name: r.z > 0 ? tr('🟢 เงินไหลเข้าระบบ', '🟢 Money flowing in') : tr('🔴 เงินไหลออกจากระบบ', '🔴 Money flowing out') })),
@@ -128,7 +130,7 @@
 
   function nlTable(){
     const t = document.getElementById('nlChecks'); if(!t) return;
-    const as = ['btc', 'spx'].filter(on), P = PCT();
+    const as = ['btc', 'spx', 'gold'].filter(on), P = PCT();
     if(!as.length){ t.innerHTML = window.btNoAsset ? window.btNoAsset() : ''; return; }
     const cell = g => '<td class="' + (g.share == null ? '' : g.share >= 0.5 ? 'pos' : 'neg') + '">' + pc(g.share) + '<small>' + tr('ค่ากลาง ', 'median ') + pct(g.med, 1) + ' · ' + g.n + tr(' สัปดาห์', ' wks') + '</small></td>';
     const row = (label, G, base) => '<tr' + (base ? ' class="bt-normal"' : '') + '><td><b>' + label + '</b></td>' + NL_H.map(h => cell(G[h])).join('') + '</tr>';
@@ -146,7 +148,7 @@
   function nlPoints(){
     const el = document.getElementById('nlPoints'); if(!el) return;
     const S = STATS, D = DATA, pts = [], P = PCT();
-    ['btc', 'spx'].filter(has).forEach(k => {
+    ['btc', 'spx', 'gold'].filter(has).forEach(k => {
       const A = S[k], nm = NAME[k], u = A.z.up[13], d = A.z.down[13], a = A.all[13];
       const gap = u.share != null && d.share != null ? Math.round((u.share - d.share) * 100) : null;
       pts.push(tr(nm + ' อีก 3 เดือน: สัปดาห์ที่ 🟢 เงินไหลเข้า ราคาสูงกว่าเดิม ' + pc(u.share) + ' (ค่ากลาง ' + pct(u.med, 1) + ') สัปดาห์ที่ 🔴 เงินไหลออก ' + pc(d.share) + ' (ค่ากลาง ' + pct(d.med, 1) + ') เทียบกับทุกสัปดาห์ ' + pc(a.share)
@@ -169,7 +171,7 @@
     const outs = S.runs.filter(r => r.z < 0).sort((a, b) => (b.b - b.a) - (a.b - a.a));
     if(outs.length){
       const r = outs[0], ch = a => a && a[r.a] != null && a[r.b] != null ? a[r.b] / a[r.a] - 1 : null;
-      const parts = ['spx', 'btc'].filter(k => ch(D[k]) != null).map(k => NAME[k] + ' ' + pct(ch(D[k]), 0));
+      const parts = ['spx', 'btc', 'gold'].filter(k => ch(D[k]) != null).map(k => NAME[k] + ' ' + pct(ch(D[k]), 0));
       pts.push(tr('ช่วงเงินไหลออกนานที่สุด: ' + my(D.weeks[r.a]) + ' – ' + my(D.weeks[r.b]) + ' (' + (r.b - r.a + 1) + ' สัปดาห์' + (parts.length ? ' ระหว่างนั้น ' + parts.join(' · ') : '') + ')',
         'Longest money-out stretch: ' + my(D.weeks[r.a]) + ' – ' + my(D.weeks[r.b]) + ' (' + (r.b - r.a + 1) + ' weeks' + (parts.length ? '; over it ' + parts.join(' · ') : '') + ').'));
     }

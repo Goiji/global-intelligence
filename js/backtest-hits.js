@@ -9,7 +9,7 @@
   //   "Guessing" = how often the price rose (or fell) over H weeks anyway, on the same weeks the indicator had data.
   //   Edge = hit rate − that normal rate, in percentage points ("จุด").
   const IH_H = [4, 13, 26], IH_LAG = 4, IH_MIN_N = 26, IH_MIN_RUNS = 4, IH_GOOD = 5;
-  const IH_ASSETS = ['btc', 'spx'];
+  const IH_ASSETS = ['btc', 'spx', 'gold'];
   const isNum = (v) => typeof v === 'number' && isFinite(v);
 
   // week i → the input object a rule's read() expects (null = no reading that week)
@@ -127,7 +127,7 @@
   const tr = window.tr || ((th) => th);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const pc = (x) => (x == null ? '–' : Math.round(x * 100) + '%');
-  const NAME = { btc: 'BTC', spx: 'S&P 500' };
+  const NAME = { btc: 'BTC', spx: 'S&P 500', gold: tr('ทองคำ', 'Gold') };
   const HLBL = { 4: tr('1 เดือน', '1 month'), 13: tr('3 เดือน', '3 months'), 26: tr('6 เดือน', '6 months') };
   const yr = (d) => (d ? d.slice(0, 4) : '');
 
@@ -216,7 +216,7 @@
   }
 
   let DATA = null, H = 13, tog = null;
-  const view = { btc: true, spx: true };
+  const view = { btc: true, spx: true, gold: true };
   const el = (id) => document.getElementById(id);
 
   function summary(sits, asset){
@@ -238,7 +238,7 @@
         + '<div class="ih-grid">' + sits.map(card).join('') + '</div>'
         + (m.length ? '<p class="ih-miss">' + esc(tr('ยังวัดไม่ได้ (ไม่มีข้อมูลย้อนหลังฟรีพอ): ', 'Not testable yet (no free history long enough): ') + m.join(' · ')) + '</p>' : '') + '</div>';
     });
-    box.innerHTML = parts.length ? parts.join('') : '<p class="muted">' + esc(tr('เลือก BTC หรือ S&P 500 ด้านบน', 'Pick BTC or the S&P 500 above')) + '</p>';
+    box.innerHTML = parts.length ? parts.join('') : '<p class="muted">' + esc(tr('เลือก BTC, S&P 500 หรือทองคำ ด้านบน', 'Pick BTC, the S&P 500 or gold above')) + '</p>';
     const st = el('ihStatus'); if(st) st.style.display = 'none';
   }
 
@@ -256,8 +256,8 @@
     finally{ clearTimeout(t); }
   }
   async function load(){
-    const [d, dv, nl] = await Promise.all([getJson('/.netlify/functions/indicator-history', 30000), getJson('/.netlify/functions/dvol-history', 20000).catch(() => null),
-      getJson('/.netlify/functions/netliq-history', 25000).catch(() => null)]);
+    const [d, dv, nl] = await Promise.all([getJson('/.netlify/functions/indicator-history?v=g1', 30000), getJson('/.netlify/functions/dvol-history?v=g1', 20000).catch(() => null),
+      getJson('/.netlify/functions/netliq-history?v=g1', 25000).catch(() => null)]);
     if(!d || !Array.isArray(d.weeks) || d.weeks.length < 100) throw new Error('bad payload');
     return ihMergeNl(ihMergeDvol(d, dv), nl);
   }
