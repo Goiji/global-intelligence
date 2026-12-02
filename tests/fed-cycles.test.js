@@ -10,7 +10,7 @@ const { HTML, makeSandbox, runAllScripts } = require('./dom-stub.js');
 test('firstMoves: a change opposite to the previous one starts a cycle; same-direction moves do not', () => {
   const rows = [['2008-12-16', 0.25], ['2015-12-17', 0.5], ['2016-12-15', 0.75], ['2018-12-20', 2.5], ['2019-08-01', 2.25], ['2019-09-19', 2], ['2020-03-16', 0.25], ['2022-03-17', 0.5], ['2023-07-27', 5.5], ['2024-09-19', 5]];
   const fm = T.firstMoves(T.changes(rows), -1);
-  assert.deepEqual(fm.map((e) => e.month + ' ' + e.type), ['2015-12 hike', '2019-08 cut', '2022-03 hike', '2024-09 cut']);
+  assert.deepEqual(fm.map((e) => e.month + ' ' + e.type), ['2015-12 hike', '2019-07 cut', '2022-03 hike', '2024-09 cut']);
   assert.equal(T.firstMoves(T.changes([['2020-01-01', 1], ['2020-02-01', 1], ['2020-03-01', 0.5]]), -1).length, 0);
   // the fixed list alternates hike / cut and ends before DFEDTARU starts
   T.LIST.forEach((e, i) => { if (i) assert.notEqual(e.type, T.LIST[i - 1].type, e.month); });

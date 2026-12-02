@@ -7,8 +7,9 @@
 //       events: [{ month: YYYY-MM, date?: YYYY-MM-DD, type: 'hike'|'cut', from: 'list'|'fred' }],
 //       latest: { month, ff, target? }, source }
 //
-// events: up to 2008 the list below (FOMC history; FRED DFEDTAR only starts in Sept 1982 and the
-//   1980s target moved in tiny back-and-forth steps, so a fixed list is clearer than a rule). From
+// events: up to 2008 the list below (FOMC history, checked against FRED DFEDTAR from Sept 1982; the
+//   1980s target also moved in tiny 1/16–1/8-point back-and-forth steps, e.g. Sept 1983, early 1985,
+//   Jan and Jul 1987, which are not counted as new cycles, so a fixed list is clearer than a rule). From
 //   2009 on they are found in FRED DFEDTARU (the top of the target range): a change in the opposite
 //   direction to the change before it starts a new cycle. If DFEDTARU fails, the same moves come
 //   from FALLBACK.
@@ -29,8 +30,8 @@ const KV_KEY = 'fed-cycles:lastGood';
 
 // first move of each cycle up to 2008 (month of the FOMC / discount-rate decision)
 const LIST = [
-  ['1980-05', 'cut'], ['1980-09', 'hike'], ['1981-11', 'cut'], ['1983-05', 'hike'], ['1984-09', 'cut'],
-  ['1987-04', 'hike'], ['1987-10', 'cut'], ['1988-03', 'hike'], ['1989-06', 'cut'], ['1994-02', 'hike'],
+  ['1980-05', 'cut'], ['1980-09', 'hike'], ['1981-11', 'cut'], ['1983-03', 'hike'], ['1984-09', 'cut'],
+  ['1987-04', 'hike'], ['1987-11', 'cut'], ['1988-03', 'hike'], ['1989-06', 'cut'], ['1994-02', 'hike'],
   ['1995-07', 'cut'], ['1997-03', 'hike'], ['1998-09', 'cut'], ['1999-06', 'hike'], ['2001-01', 'cut'],
   ['2004-06', 'hike'], ['2007-09', 'cut']
 ].map(([month, type]) => ({ month, type, from: 'list' }));
@@ -51,7 +52,9 @@ function changes(rows) {
 // first change counts when `prevDir` says which way the cycle before it went)
 function firstMoves(ch, prevDir) {
   const out = []; let dir = prevDir || 0;
-  ch.forEach((c) => { const d = Math.sign(c.to - c.from); if (d && d !== dir) out.push({ month: c.date.slice(0, 7), date: c.date, type: d > 0 ? 'hike' : 'cut', from: 'fred' }); if (d) dir = d; });
+  // DFEDTARU changes the day after the FOMC decision, so the decision is one day earlier
+  const dayBefore = (d) => new Date(Date.parse(d + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+  ch.forEach((c) => { const d = Math.sign(c.to - c.from); if (d && d !== dir) { const date = dayBefore(c.date); out.push({ month: date.slice(0, 7), date, type: d > 0 ? 'hike' : 'cut', from: 'fred' }); } if (d) dir = d; });
   return out;
 }
 
