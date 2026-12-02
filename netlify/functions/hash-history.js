@@ -43,12 +43,13 @@ function align(hashJson, priceJson) {
 async function load() {
   const [h, p] = await Promise.all([getJson(API + 'hash-rate' + Q), getJson(API + 'market-price' + Q)]);
   const d = align(h, p);
-  const spx = await spxOn(d.dates);
-  return spx ? { ...d, spx } : d;
+  const [spx, gold] = await Promise.all([spxOn(d.dates), goldOn(d.dates)]);
+  return { ...d, ...(spx ? { spx } : {}), ...(gold ? { gold } : {}) };
 }
 
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const { spxOn } = require('../lib/spx-daily.js');
+const { goldOn } = require('../lib/gold-daily.js');
 const KV_KEY = 'hash-history:lastGood';
 
 exports.handler = async function (event) {

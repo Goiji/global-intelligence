@@ -24,6 +24,7 @@ const YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interva
 const FRED_IDS = { ry: 'DFII10', curve: 'T10Y2Y', vix: 'VIXCLS', hy: 'BAMLH0A0HYM2', dollar: 'DTWEXBGS' };
 const { fredSeries, getText } = require('../lib/fred.js');
 const { parseYahoo } = require('../lib/spx-daily.js');
+const { goldMap } = require('../lib/gold-daily.js');
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const sofrBuild = require('./sofr-history.js').__test.build;
 const { loadCot } = require('../lib/cot.js');
@@ -75,7 +76,7 @@ function build(series) {
   for (const k of Object.keys(series)) {
     if (!series[k] || !series[k].length) continue;
     W[k] = weekly(series[k].filter(([d]) => d >= FROM));
-    if (k === 'btc' || k === 'spx') for (const w of W[k].keys()) all.add(w);
+    if (k === 'btc' || k === 'spx') for (const w of W[k].keys()) all.add(w);   // gold never adds weeks of its own
   }
   if (!all.size) throw new Error('no price history');
   const last = [...all].sort().pop();
@@ -86,13 +87,13 @@ function build(series) {
     let lastV = null, lastI = -9;
     const arr = weeks.map((w, i) => {
       if (W[k].has(w)) { lastV = W[k].get(w); lastI = i; return lastV; }
-      return i - lastI <= 2 && k !== 'btc' && k !== 'spx' && k !== 'cot' ? lastV : null;   // holiday weeks carry for up to 2 weeks (not COT: its gaps are deliberate)
+      return i - lastI <= 2 && k !== 'btc' && k !== 'spx' && k !== 'gold' && k !== 'cot' ? lastV : null;   // holiday weeks carry for up to 2 weeks (not COT: its gaps are deliberate)
     });
     const f = arr.findIndex((v) => v != null);
     if (f >= 0) { out[k] = arr; out.from[k] = weeks[f]; }
   }
   // the S&P 500 closes on a few holiday weeks: carry one week so forward returns are not lost
-  if (out.spx) for (let i = 1; i < weeks.length; i++) if (out.spx[i] == null && out.spx[i - 1] != null && i < weeks.length - 1) out.spx[i] = out.spx[i - 1];
+  ['spx', 'gold'].forEach((k) => { if (out[k]) for (let i = 1; i < weeks.length; i++) if (out[k][i] == null && out[k][i - 1] != null && i < weeks.length - 1) out[k][i] = out[k][i - 1]; });
   return out;
 }
 
@@ -110,12 +111,13 @@ async function spxText() {
 
 async function load() {
   const keys = Object.keys(FRED_IDS);
-  const [fred, sofr, btcT, spxT, cot] = await Promise.all([
+  const [fred, sofr, btcT, spxT, cot, goldM] = await Promise.all([
     Promise.all(keys.map((k) => fredSeries(FRED_IDS[k]).catch(() => null))),
     Promise.all([fredSeries('SOFR'), fredSeries('IOER').catch(() => []), fredSeries('IORB')]).catch(() => null),
     getText(BTC_URL).catch(() => null),
     spxText().catch(() => null),
-    loadCot().catch(() => null)
+    loadCot().catch(() => null),
+    goldMap(FROM)
   ]);
   const S = {};
   keys.forEach((k, i) => { if (fred[i] && fred[i].length) S[k] = fred[i]; });
@@ -133,6 +135,7 @@ async function load() {
   }
   if (cot) S.cot = cot.dates.map((d, i) => [d, cot.am13[i]]).filter((r) => r[1] != null);
   if (spxT) { try { S.spx = [...parseYahoo(spxT).entries()]; } catch (e) { /* optional */ } }
+  if (goldM) S.gold = [...goldM.entries()].sort();
   const out = build(S);
   if (out.piCross) out.piCross = out.piCross.map((v) => (v == null || v < 0 ? null : v));
   if (!out.btc && !out.spx) throw new Error('no price history');

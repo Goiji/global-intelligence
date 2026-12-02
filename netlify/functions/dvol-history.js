@@ -57,12 +57,13 @@ async function load(now) {
   }
   const chart = await getJson(`${API}get_tradingview_chart_data?instrument_name=BTC-PERPETUAL&resolution=1D&start_timestamp=${START}&end_timestamp=${now}`);
   const d = align(candles, chart);
-  const spx = await spxOn(d.dates);
-  return spx ? { ...d, spx } : d;
+  const [spx, gold] = await Promise.all([spxOn(d.dates), goldOn(d.dates)]);
+  return { ...d, ...(spx ? { spx } : {}), ...(gold ? { gold } : {}) };
 }
 
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const { spxOn } = require('../lib/spx-daily.js');
+const { goldOn } = require('../lib/gold-daily.js');
 const KV_KEY = 'dvol-history:lastGood';
 
 exports.handler = async function (event) {

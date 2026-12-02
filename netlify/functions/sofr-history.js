@@ -14,6 +14,7 @@ const TTL_S = 6 * 3600;
 const BTC_URL = 'https://api.blockchain.info/charts/market-price?timespan=all&format=json&sampled=false';
 const { fredSeries, getText } = require('../lib/fred.js');
 const { spxOn, carry } = require('../lib/spx-daily.js');
+const { goldOn } = require('../lib/gold-daily.js');
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'sofr-history:lastGood';
 
@@ -44,8 +45,9 @@ function parseBtc(text) {
 async function load() {
   const [s, e, i] = await Promise.all([fredSeries('SOFR'), fredSeries('IOER').catch(() => []), fredSeries('IORB')]);
   const d = build(s, e, i);
-  const [spx, btcText] = await Promise.all([spxOn(d.dates), getText(BTC_URL).catch(() => null)]);
+  const [spx, btcText, gold] = await Promise.all([spxOn(d.dates), getText(BTC_URL).catch(() => null), goldOn(d.dates)]);
   if (spx) d.spx = spx;
+  if (gold) d.gold = gold;
   if (btcText) { try { const b = carry(d.dates, parseBtc(btcText)); if (b.some((v) => v != null)) d.btc = b; } catch (err) { /* BTC optional */ } }
   return d;
 }

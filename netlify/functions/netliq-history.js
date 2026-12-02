@@ -17,6 +17,7 @@ const BTC_FROM = '2013-01-01', SPX_FROM = '2002-11-01';
 const YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d';
 const { fredSeries, getText } = require('../lib/fred.js');
 const { parseYahoo } = require('../lib/spx-daily.js');
+const { goldMap } = require('../lib/gold-daily.js');
 const { netLiqWeekly } = require('../lib/net-liquidity.js');
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'netliq-history:lastGood';
@@ -49,30 +50,33 @@ async function spxText() {
 }
 
 // net-liquidity rows + optional weekly price maps → the payload arrays
-function build(rows, spxW, btcW) {
+function build(rows, spxW, btcW, goldW) {
   if (rows.length < 500) throw new Error('net liquidity: too little history');
-  const weeks = [], nl = [], spx = [], btc = [];
+  const weeks = [], nl = [], spx = [], btc = [], gold = [];
   rows.forEach((r) => {
     const w = weekOf(r.date);
     if (weeks.length && weeks[weeks.length - 1] === w) { nl[nl.length - 1] = r.value; return; }
     weeks.push(w); nl.push(r.value);
     spx.push(spxW && spxW.has(w) ? spxW.get(w) : null);
     btc.push(btcW && btcW.has(w) ? btcW.get(w) : null);
+    gold.push(goldW && goldW.has(w) ? goldW.get(w) : null);
   });
   const d = { weeks, nl, latest: rows[rows.length - 1] };
   if (spx.some((v) => v != null)) d.spx = spx;
   if (btc.some((v) => v != null)) d.btc = btc;
+  if (gold.some((v) => v != null)) d.gold = gold;
   return d;
 }
 
 async function load() {
   const [w, t, r] = await Promise.all([fredSeries('WALCL'), fredSeries('WTREGEN'), fredSeries('RRPONTSYD')]);
   const rows = netLiqWeekly(w, t, r);
-  const [b, s] = await Promise.all([getText(BTC_URL).catch(() => null), spxText().catch(() => null)]);
+  const [b, s, g] = await Promise.all([getText(BTC_URL).catch(() => null), spxText().catch(() => null), goldMap(SPX_FROM)]);
   let spxW = null, btcW = null;
+  const goldW = g ? weeklyLast(g, SPX_FROM) : null;
   if (s) { try { spxW = weeklyLast(parseYahoo(s), SPX_FROM); } catch (e) { /* S&P 500 optional */ } }
   if (b) { try { btcW = weeklyLast(parseBtc(b), BTC_FROM); } catch (e) { /* BTC optional */ } }
-  return build(rows, spxW, btcW);
+  return build(rows, spxW, btcW, goldW);
 }
 
 exports.handler = async function (event) {
