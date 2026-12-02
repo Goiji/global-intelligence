@@ -122,7 +122,7 @@ test('nlRender: now box, chart, table rows, points; turning both assets off leav
   assert.match(el('nlChecks'), /BTC/); assert.match(el('nlChecks'), /S&P 500/);
   assert.ok((el('nlPoints').match(/<li>/g) || []).length >= 5);
   t.view.btc = false; t.view.spx = false; t.nlRender(payload());
-  assert.match(el('nlChecks'), /เปิด S&P 500 หรือ BTC|Turn on/);
+  assert.match(el('nlChecks'), /เปิด S&P 500, BTC หรือทองคำ|Turn on/);
   t.view.btc = true; t.view.spx = true;
 });
 

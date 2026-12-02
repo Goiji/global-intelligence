@@ -46,6 +46,7 @@
     events.forEach(ev => {
       ev.spx = YC_H.map(h => fwd(D.spx, ev.i, h));
       ev.btc = D.btc[ev.i] == null ? null : YC_H.map(h => fwd(D.btc, ev.i, h));
+      ev.gold = !D.gold || D.gold[ev.i] == null ? null : YC_H.map(h => fwd(D.gold, ev.i, h));
       ev.dd = ddAfter(D.spx, ev.i, 104);
     });
     // S&P 500 worst fall within 2 years: after each kind of event vs from any week
@@ -62,9 +63,9 @@
     if(last && !last.ongoing && D.btc[last.b] != null && D.btc[n - 1] != null) now.btcSince = D.btc[n - 1] / D.btc[last.b] - 1;
 
     return { n, first: W[0], last: W[n - 1], recs, eps, events, now,
-      base: { spx: base(D.spx), btc: base(D.btc) },
+      base: { spx: base(D.spx), btc: base(D.btc), gold: D.gold ? base(D.gold) : null },
       dd: { inv: ddMed('inv'), un: ddMed('un'), all: median(ddAll), allBig: share(ddAll, x => x <= -0.2) },
-      groups: { inv: { spx: grp('inv', 'spx'), btc: grp('inv', 'btc') }, un: { spx: grp('un', 'spx'), btc: grp('un', 'btc') } },
+      groups: { inv: { spx: grp('inv', 'spx'), btc: grp('inv', 'btc'), gold: grp('inv', 'gold') }, un: { spx: grp('un', 'spx'), btc: grp('un', 'btc'), gold: grp('un', 'gold') } },
       btcFrom: D.btc.findIndex(v => v != null) };
   }
 
@@ -91,14 +92,17 @@
   const usd = x => x >= 100 ? '$' + Math.round(x).toLocaleString('en-US') : '$' + x.toFixed(x >= 1 ? 2 : 3);
   const hlab = h => h === 13 ? tr('3 เดือน', '3 mo') : h === 26 ? tr('6 เดือน', '6 mo') : h === 52 ? tr('1 ปี', '1 yr') : tr('2 ปี', '2 yrs');
   const mlab = m => m + ' ' + tr('เดือน', m === 1 ? 'month' : 'months');
-  const C = { sp: '#b388ff', spx: '#d4b26a', btc: '#f7931a', inv: '#ff6577', un: '#45d483' };
+  const C = { sp: '#b388ff', spx: '#d4b26a', btc: '#f7931a', gold: '#fff176', inv: '#ff6577', un: '#45d483' };
 
-  const view = { spx: true, btc: true, from2010: false };
+  const view = { spx: true, btc: true, gold: true, from2010: false };
+  const hasGold = () => !!(DATA && DATA.gold && DATA.gold.some(v => v != null));
+  const onG = () => view.gold && hasGold();
   let DATA = null, STATS = null;
 
   function ycRender(D){
     DATA = D; STATS = ycStats(D);
     const S = STATS, el = id => document.getElementById(id), N = S.now;
+    document.querySelectorAll('#ycToggles button[data-k="gold"]').forEach(b => { b.disabled = !hasGold(); b.title = hasGold() ? '' : tr('ยังโหลดข้อมูลทองคำไม่ได้', 'Gold data has not loaded'); b.setAttribute('aria-pressed', String(onG())); });
     if(!el('ycChart')) return;
 
     const ended = S.eps.filter(e => !e.ongoing), hit = ended.filter(e => e.rec), miss = ended.filter(e => !e.rec && !e.waiting);
@@ -144,25 +148,29 @@
         'BTC only overlaps ' + btcEps.length + ' inversions (' + btcEps.map(noRec).join(', ') + '), far too few to conclude anything; treat it as context.'),
       tr('ตัวอย่างน้อย: มี recession แค่ ' + S.recs.length + ' ครั้งในข้อมูล และ recession 2020 มาจากโควิด ไม่ได้มาจากวัฏจักรดอกเบี้ย', 'Small sample: only ' + S.recs.length + ' recessions in the data, and the 2020 one came from COVID, not the rate cycle.')
     ];
+    if(hasGold() && g12('inv', 'gold').n && S.base.gold){
+      pts.push(tr('ทองคำ (มีข้อมูลตั้งแต่ปี 2000) อีก 1 ปี: หลังเริ่มกลับหัว ค่ากลาง ' + pct(g12('inv', 'gold').med, 1) + ' (' + g12('inv', 'gold').n + ' ครั้ง) หลังกลับเป็นบวก ' + pct(g12('un', 'gold').med, 1) + ' (' + g12('un', 'gold').n + ' ครั้ง) เทียบกับซื้อสัปดาห์ไหนก็ได้ ' + pct(b12('gold').med, 1),
+        'Gold (data from 2000) a year later: median ' + pct(g12('inv', 'gold').med, 1) + ' after the curve inverted (' + g12('inv', 'gold').n + ' cases) and ' + pct(g12('un', 'gold').med, 1) + ' after it turned positive (' + g12('un', 'gold').n + ' cases), against ' + pct(b12('gold').med, 1) + ' for any week.'));
+    }
     el('ycPoints').innerHTML = pts.map(s => '<li>' + s + '</li>').join('');
 
-    el('ycNote').innerHTML = tr('ข้อมูลรายสัปดาห์ (ราคาปิดวันสุดท้ายของสัปดาห์) ' + dm(S.first) + ' – ' + dm(S.last) + ' · 10Y−2Y: FRED T10Y2Y (รายวัน ใช้หาวันกลับหัว/กลับเป็นบวก) · Recession: FRED USREC (NBER รายเดือน) · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล · BTC: blockchain.com ตั้งแต่ ส.ค. 2010 · กลับหัวซ้ำภายใน 120 วันนับเป็นรอบเดียวกัน · นับ recession ให้รอบที่ recession เริ่มหลังวันเริ่มกลับหัวและไม่เกิน ' + YC_WIN + ' เดือนหลังกลับเป็นบวก · สัปดาห์ล่าสุดยังไม่จบ ไม่นับเป็นผล · อดีตไม่ได้บอกอนาคต',
-      'Weekly data (last close of each week) ' + dm(S.first) + ' – ' + dm(S.last) + ' · 10Y−2Y: FRED T10Y2Y (daily, used for the inversion and back-above-0 dates) · Recessions: FRED USREC (NBER, monthly) · S&P 500: Yahoo ^GSPC, price only · BTC: blockchain.com, since Aug 2010 · An inversion that returns within 120 days counts as the same one · A recession counts for an inversion when it starts after the inversion began and no later than ' + YC_WIN + ' months after it turned positive · The latest week is unfinished and not used as a result · The past does not predict the future');
+    el('ycNote').innerHTML = tr('ข้อมูลรายสัปดาห์ (ราคาปิดวันสุดท้ายของสัปดาห์) ' + dm(S.first) + ' – ' + dm(S.last) + ' · 10Y−2Y: FRED T10Y2Y (รายวัน ใช้หาวันกลับหัว/กลับเป็นบวก) · Recession: FRED USREC (NBER รายเดือน) · S&P 500: Yahoo ^GSPC ไม่รวมเงินปันผล · BTC: blockchain.com ตั้งแต่ ส.ค. 2010 · ทองคำ: Yahoo GC=F (สัญญาทองล่วงหน้าเดือนใกล้สุด) ตั้งแต่ ส.ค. 2000 · กลับหัวซ้ำภายใน 120 วันนับเป็นรอบเดียวกัน · นับ recession ให้รอบที่ recession เริ่มหลังวันเริ่มกลับหัวและไม่เกิน ' + YC_WIN + ' เดือนหลังกลับเป็นบวก · สัปดาห์ล่าสุดยังไม่จบ ไม่นับเป็นผล · อดีตไม่ได้บอกอนาคต',
+      'Weekly data (last close of each week) ' + dm(S.first) + ' – ' + dm(S.last) + ' · 10Y−2Y: FRED T10Y2Y (daily, used for the inversion and back-above-0 dates) · Recessions: FRED USREC (NBER, monthly) · S&P 500: Yahoo ^GSPC, price only · BTC: blockchain.com, since Aug 2010 · Gold: Yahoo GC=F (front-month gold future), since Aug 2000 · An inversion that returns within 120 days counts as the same one · A recession counts for an inversion when it starts after the inversion began and no later than ' + YC_WIN + ' months after it turned positive · The latest week is unfinished and not used as a result · The past does not predict the future');
 
     ycChart();
   }
 
   function ycEventsTable(){
     const S = STATS, t = document.getElementById('ycEvents'); if(!t) return;
-    const assets = [view.spx && 'spx', view.btc && 'btc'].filter(Boolean);
-    if(!assets.length){ t.innerHTML = '<tbody><tr><td class="hr-why">' + tr('เปิด S&P 500 หรือ BTC ด้านบนเพื่อดูผลตอบแทน', 'Turn on the S&P 500 or BTC above to see returns') + '</td></tr></tbody>'; return; }
-    const name = { spx: 'S&P 500', btc: 'BTC' }, evName = { inv: tr('▼ เริ่มกลับหัว', '▼ Inverts'), un: tr('▲ กลับเป็นบวก', '▲ Back above 0') };
+    const assets = [view.spx && 'spx', view.btc && 'btc', onG() && 'gold'].filter(Boolean);
+    if(!assets.length){ t.innerHTML = '<tbody><tr><td class="hr-why">' + tr('เปิด S&P 500, BTC หรือทองคำ ด้านบนเพื่อดูผลตอบแทน', 'Turn on the S&P 500, BTC or gold above to see returns') + '</td></tr></tbody>'; return; }
+    const name = { spx: 'S&P 500', btc: 'BTC', gold: tr('ทองคำ', 'Gold') }, evName = { inv: tr('▼ เริ่มกลับหัว', '▼ Inverts'), un: tr('▲ กลับเป็นบวก', '▲ Back above 0') };
     const cell = x => '<td class="' + cls(x) + '">' + big(x) + '</td>';
     const sumCell = g => '<td class="' + cls(g.med) + '">' + big(g.med) + '<small>' + pc(g.up) + ' ' + tr('ขึ้น', 'up') + ' · ' + g.n + '</small></td>';
     t.innerHTML = '<thead><tr><th rowspan="2">' + tr('เหตุการณ์', 'Event') + '</th>' + assets.map(a => '<th colspan="4" style="text-align:center;color:' + C[a] + '">' + name[a] + '</th>').join('') + '</tr><tr>'
       + assets.map(() => YC_H.map(h => '<th style="text-align:right;min-width:0">' + hlab(h) + '</th>').join('')).join('') + '</tr></thead><tbody>'
-      + S.events.slice().reverse().filter(ev => view.spx || ev.btc).map(ev => '<tr><td><b style="color:' + C[ev.type] + '">' + evName[ev.type] + '</b><small>' + dm(ev.date) + '</small></td>'
-        + assets.map(a => ev[a] ? ev[a].map(cell).join('') : '<td colspan="4" class="hr-why">' + tr('ยังไม่มี BTC', 'before BTC') + '</td>').join('') + '</tr>').join('')
+      + S.events.slice().reverse().filter(ev => view.spx || ev.btc || (onG() && ev.gold)).map(ev => '<tr><td><b style="color:' + C[ev.type] + '">' + evName[ev.type] + '</b><small>' + dm(ev.date) + '</small></td>'
+        + assets.map(a => ev[a] ? ev[a].map(cell).join('') : '<td colspan="4" class="hr-why">' + (a === 'gold' ? tr('ยังไม่มีข้อมูลทอง', 'before gold data') : tr('ยังไม่มี BTC', 'before BTC')) + '</td>').join('') + '</tr>').join('')
       + ['inv', 'un'].map(k => '<tr class="bt-normal"><td><b>' + tr('ค่ากลาง: ', 'Median: ') + evName[k] + '</b><small>' + tr('% ที่ขึ้น · จำนวนครั้ง', 'share up · cases') + '</small></td>' + assets.map(a => S.groups[k][a].map(sumCell).join('')).join('') + '</tr>').join('')
       + '<tr class="bt-normal"><td><b>' + tr('ซื้อสัปดาห์ไหนก็ได้', 'Any week') + '</b><small>' + tr('ค่ากลาง · % ที่ขึ้น', 'median · share up') + '</small></td>' + assets.map(a => S.base[a].map(sumCell).join('')).join('') + '</tr></tbody>';
   }
@@ -171,13 +179,13 @@
     const D = DATA, S = STATS, box = document.getElementById('ycChart'); if(!box) return;
     const a0 = view.from2010 ? Math.max(0, S.btcFrom) : 0, n = D.weeks.length - a0;
     const sl = arr => arr.slice(a0);
-    const weeks = sl(D.weeks), spread = sl(D.spread), spx = sl(D.spx), btc = sl(D.btc);
+    const weeks = sl(D.weeks), spread = sl(D.spread), spx = sl(D.spx), btc = sl(D.btc), gold = onG() ? sl(D.gold) : null;
     const W = 900, H = 380, L = 46, R = 46, T = 12, B = 22;
     const x = i => L + (W - L - R) * i / (n - 1);
     const smin = Math.min(-1, Math.floor(Math.min.apply(null, spread))), smax = Math.max(1, Math.ceil(Math.max.apply(null, spread)));
     const yS = v => T + (H - T - B) * (smax - v) / (smax - smin);
     const logScale = arr => { const v = arr.filter(z => z != null); const lo = Math.log(Math.min.apply(null, v) * 0.85), hi = Math.log(Math.max.apply(null, v) * 1.08); return z => T + (H - T - B) * (1 - (Math.log(z) - lo) / (hi - lo)); };
-    const yX = logScale(spx), yB = btc.some(v => v != null) ? logScale(btc) : null;
+    const yX = logScale(spx), yB = btc.some(v => v != null) ? logScale(btc) : null, yG = gold && gold.some(v => v != null) ? logScale(gold) : null;
     const loc = i => i - a0;
     const g = [];
     // recessions
@@ -198,6 +206,7 @@
     const kfmt = v => v >= 1000 ? (v / 1000) + 'k' : String(v);
     if(view.spx){ ticks([100, 200, 500, 1000, 2000, 5000], yX, C.spx, L - 4, 'end', kfmt); g.push('<path d="' + path(spx, yX) + '" fill="none" stroke="' + C.spx + '" stroke-width="1.7"/>'); }
     if(view.btc && yB){ const bx = view.spx ? W - R - 4 : L - 4, an = 'end'; ticks([0.1, 1, 10, 100, 1000, 10000, 100000], yB, C.btc, bx, an, v => '$' + (v >= 1000 ? v / 1000 + 'k' : v)); g.push('<path d="' + path(btc, yB) + '" fill="none" stroke="' + C.btc + '" stroke-width="1.6"/>'); }
+    if(yG) g.push('<path d="' + path(gold, yG) + '" fill="none" stroke="' + C.gold + '" stroke-width="1.4"/>');
     // event markers on the zero line
     const z0 = yS(0);
     S.events.forEach(ev => { const i = loc(ev.i); if(i < 0) return; const cx = x(i).toFixed(1);
@@ -208,6 +217,7 @@
     const series = [{ name: '10Y−2Y', color: C.sp, values: spread, y: yS, fmt: sp }];
     if(view.spx) series.push({ name: 'S&P 500', color: C.spx, values: spx, y: yX, fmt: v => v.toLocaleString('en-US', { maximumFractionDigits: 0 }) });
     if(view.btc && yB) series.push({ name: 'BTC', color: C.btc, values: btc, y: yB, fmt: usd });
+    if(yG) series.push({ name: tr('ทองคำ', 'Gold'), color: C.gold, values: gold, y: yG, fmt: usd });
     if(window.btHover) window.btHover(box, { W, H, L, R, T, B, n, x,
       label: i => tr('สัปดาห์ถึง ', 'Week to ') + dm(weeks[i]),
       bands: S.recs.map(r => ({ from: loc(r.a), to: loc(r.b), name: 'Recession ' + dm(r.from) + ' – ' + dm(r.to) })),
@@ -222,6 +232,7 @@
       const k = b.getAttribute('data-k');
       b.setAttribute('aria-pressed', String(!!view[k]));
       b.onclick = () => {
+        if(b.disabled) return;
         view[k] = !view[k]; b.setAttribute('aria-pressed', String(view[k]));
         if(DATA){ ycChart(); ycEventsTable(); }
       };

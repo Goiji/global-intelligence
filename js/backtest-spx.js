@@ -9,15 +9,17 @@
   const ZONES = [[0, 15], [15, 20], [20, 25], [25, 30], [30, 40], [40, Infinity]];
 
   // btc (optional): month-end BTC closes on the same months as d (null before Aug 2010)
-  function btStats(d, crises, btc){
+  // gold (optional): monthly average gold prices on the same months (from fed-cycles, back to 1979)
+  function btStats(d, crises, btc, gold){
     const px = d.spx, va = d.va, vm = d.vm, ur = d.ur, n = px.length;
-    const bc = btc && btc.length === n ? btc : null;
+    const bc = btc && btc.length === n ? btc : null, gc = gold && gold.length === n ? gold : null;
     const y0 = +d.start.slice(0, 4), m0 = +d.start.slice(5, 7);
     const idx = s => (+s.slice(0, 4) - y0) * 12 + (+s.slice(5, 7) - m0);
     const label = i => { const t = y0 * 12 + m0 - 1 + i; return Math.floor(t / 12) + '-' + String(t % 12 + 1).padStart(2, '0'); };
     // the last month is still running, so it never counts as a finished 'later' point
     const fwd = (i, h) => i + h < n - 1 ? px[i + h] / px[i] - 1 : null;
     const fwdB = (i, h) => bc && i + h < n - 1 && bc[i] != null && bc[i + h] != null ? bc[i + h] / bc[i] - 1 : null;
+    const fwdG = (i, h) => gc && i + h < n - 1 && gc[i] != null && gc[i + h] != null ? gc[i + h] / gc[i] - 1 : null;
     const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
     const median = a => { const b = a.slice().sort((x, y) => x - y), k = b.length >> 1; return b.length % 2 ? b[k] : (b[k - 1] + b[k]) / 2; };
     const inCrisis = new Set();
@@ -32,17 +34,18 @@
         drawdown: px[t] / px[p] - 1, vixAvg: mean(va.slice(p, t + 1)), vixMax: Math.max.apply(null, vm.slice(p, t + 1)),
         vixAtPeak: va[p], urStart: ur[p], urMax: ur[uPk], urMaxAt: label(uPk), urLag: uPk - t,
         after6: fwd(t, 6), after12: fwd(t, 12), recovered: rec == null ? null : label(rec), recoverMonths: rec == null ? null : rec - t,
-        btcFall: bc && bc[p] != null && bc[t] != null ? bc[t] / bc[p] - 1 : null, btcAfter12: fwdB(t, 12) };
+        btcFall: bc && bc[p] != null && bc[t] != null ? bc[t] / bc[p] - 1 : null, btcAfter12: fwdB(t, 12),
+        goldFall: gc && gc[p] != null && gc[t] != null ? gc[t] / gc[p] - 1 : null, goldAfter12: fwdG(t, 12) };
     });
     const normal = [], crisis = [];
     for(let i = 0; i < n; i++) (inCrisis.has(i) ? crisis : normal).push(i);
     const f12 = I => I.map(i => fwd(i, 12)).filter(x => x != null);
-    const btcOf = I => { const f = I.map(i => fwdB(i, 12)).filter(x => x != null); return f.length ? { counted: f.length, median12: median(f), up12: f.filter(x => x > 0).length / f.length, worst12: Math.min.apply(null, f), best12: Math.max.apply(null, f) } : null; };
+    const btcOf = (I, fw) => { const f = I.map(i => (fw || fwdB)(i, 12)).filter(x => x != null); return f.length ? { counted: f.length, median12: median(f), up12: f.filter(x => x > 0).length / f.length, worst12: Math.min.apply(null, f), best12: Math.max.apply(null, f) } : null; };
     const summ = I => { const f = f12(I); return { months: I.length, vixAvg: mean(I.map(i => va[i])),
-      urAvg: mean(I.map(i => ur[i]).filter(x => x != null)), after12: f.length ? median(f) : null, up12: f.length ? f.filter(x => x > 0).length / f.length : null, btc: btcOf(I) }; };
+      urAvg: mean(I.map(i => ur[i]).filter(x => x != null)), after12: f.length ? median(f) : null, up12: f.length ? f.filter(x => x > 0).length / f.length : null, btc: btcOf(I), gold: gc ? btcOf(I, fwdG) : null }; };
     const zones = ZONES.map(z => { const I = []; for(let i = 0; i < n; i++) if(va[i] >= z[0] && va[i] < z[1]) I.push(i);
       const f = f12(I); return { lo: z[0], hi: z[1], months: I.length, counted: f.length, median12: median(f), up12: f.filter(x => x > 0).length / f.length,
-        worst12: Math.min.apply(null, f), best12: Math.max.apply(null, f), list: I.map(label), btc: btcOf(I) }; });
+        worst12: Math.min.apply(null, f), best12: Math.max.apply(null, f), list: I.map(label), btc: btcOf(I), gold: gc ? btcOf(I, fwdG) : null }; });
     return { first: label(0), last: label(n - 1), crises: rows, normal: summ(normal), crisis: summ(crisis), zones,
       btcHigh: btcOf(va.map((v, i) => v >= 30 ? i : -1).filter(i => i >= 0)), btcAll: btcOf(va.map((_, i) => i)), btcFrom: bc ? label(bc.findIndex(v => v != null)) : null };
   }
@@ -66,20 +69,21 @@
   }
   window.btToggles = btToggles;
   // the message a returns table shows when every asset is switched off
-  window.btNoAsset = cols => '<tbody><tr><td class="hr-why"' + (cols ? ' colspan="' + cols + '"' : '') + '>' + tr('เปิด S&P 500 หรือ BTC ด้านบนเพื่อดูผลตอบแทน', 'Turn on the S&P 500 or BTC above to see returns') + '</td></tr></tbody>';
+  window.btNoAsset = cols => '<tbody><tr><td class="hr-why"' + (cols ? ' colspan="' + cols + '"' : '') + '>' + tr('เปิด S&P 500, BTC หรือทองคำ ด้านบนเพื่อดูผลตอบแทน', 'Turn on the S&P 500, BTC or gold above to see returns') + '</td></tr></tbody>';
 
-  const view = { spx: true, btc: true };
-  let BTCM = null, S = null, tog = null;
-  const C = { spx: '#d4b26a', btc: '#f7931a' };
-  const on = k => view[k] && (k !== 'btc' || !!BTCM);
+  const view = { spx: true, btc: true, gold: true };
+  let BTCM = null, GOLDM = null, S = null, tog = null;
+  const C = { spx: '#d4b26a', btc: '#f7931a', gold: '#fff176' };
+  const on = k => view[k] && (k !== 'btc' || !!BTCM) && (k !== 'gold' || !!GOLDM);
   const hd = (k, th) => '<th style="color:' + C[k] + '">' + th + '</th>';
 
   function render(){
-    S = btStats(BT_DATA, BT_CRISES, BTCM);
+    S = btStats(BT_DATA, BT_CRISES, BTCM, GOLDM);
     const el = id => document.getElementById(id);
     if(!el('btCrisis')) return;
     if(!tog) tog = btToggles('btToggles', view, () => { btTables(); drawChart(el('btChart'), S); });
     tog.avail('btc', !!BTCM, tr('ยังโหลดข้อมูล BTC ไม่ได้', 'BTC data has not loaded'));
+    tog.avail('gold', !!GOLDM, tr('ยังโหลดข้อมูลทองคำไม่ได้', 'Gold data has not loaded'));
     btTables();
     const top = S.zones[S.zones.length - 1], mid = S.zones[2];
     const lowStart = Math.max.apply(null, S.crises.map(r => r.vixAtPeak));
@@ -99,33 +103,39 @@
     const bcr = S.crises.filter(r => r.btcFall != null);
     if(BTCM && bcr.length) pts.push(tr('BTC มีข้อมูลแค่ ' + bcr.length + ' วิกฤต (' + bcr.map(r => r.th + ' ' + pct(r.btcFall, 0)).join(', ') + ' เทียบ S&P 500 ' + bcr.map(r => pct(r.drawdown, 0)).join(', ') + ')' + (S.btcHigh ? ' ในเดือนที่ VIX เฉลี่ย 30 ขึ้นไป BTC อีก 12 เดือนต่อมา ค่ากลาง ' + pct(S.btcHigh.median12) + ' (' + S.btcHigh.counted + ' เดือน) เทียบทุกเดือน ' + pct(S.btcAll.median12) : '') + ' ตัวอย่างน้อยมาก ดูเป็นข้อมูลประกอบ',
       'BTC only overlaps ' + bcr.length + ' crises (' + bcr.map(r => r.en + ' ' + pct(r.btcFall, 0)).join(', ') + ', against the S&P 500 ' + bcr.map(r => pct(r.drawdown, 0)).join(', ') + ')' + (S.btcHigh ? '. In months with an average VIX of 30 or more, BTC\'s median 12 months later was ' + pct(S.btcHigh.median12) + ' (' + S.btcHigh.counted + ' months) against ' + pct(S.btcAll.median12) + ' for all months' : '') + '. Far too few cases; treat it as context.'));
+    const gcr = S.crises.filter(r => r.goldFall != null);
+    if(GOLDM && gcr.length) pts.push(tr('ทองคำช่วงที่ S&P 500 ลงหนัก: ' + gcr.map(r => r.th + ' ' + pct(r.goldFall, 0)).join(', ') + (S.normal.gold ? ' ส่วนช่วงปกติ อีก 12 เดือนทองคำค่ากลาง ' + pct(S.normal.gold.median12, 1) : ''),
+      'Gold while the S&P 500 fell hard: ' + gcr.map(r => r.en + ' ' + pct(r.goldFall, 0)).join(', ') + (S.normal.gold ? '. In normal months its median 12 months later was ' + pct(S.normal.gold.median12, 1) + '.' : '.')));
     el('btPoints').innerHTML = pts.map(s => '<li>' + s + '</li>').join('');
 
-    el('btNote').innerHTML = tr('ข้อมูลรายเดือน ' + ym(S.first) + ' – ' + ym(S.last) + ' (เดือนล่าสุดยังไม่จบ จึงไม่นับเป็นผล 12 เดือน) · VIX: FRED VIXCLS (เฉลี่ยราคาปิดรายวันในเดือน, "สูงสุด" = ราคาปิดรายวันสูงสุด) · ว่างงาน: FRED UNRATE (ต.ค. 2025 ไม่มีตัวเลข) · S&P 500: ราคาปิดสิ้นเดือน ไม่รวมเงินปันผล · BTC: blockchain.com ราคาปิดวันสุดท้ายของเดือน ตั้งแต่ ส.ค. 2010 (วิกฤตดอทคอมและ 2008 ยังไม่มี BTC) · ยอด/ก้น ใช้ราคาปิดสิ้นเดือน จึงลงน้อยกว่าตัวเลขรายวันเล็กน้อย · เดือนที่ซ้อนกันทำให้ผล 12 เดือนไม่อิสระต่อกัน · อดีตไม่ได้บอกอนาคต',
-      'Monthly data ' + ym(S.first) + ' – ' + ym(S.last) + ' (the latest month is unfinished, so it is not used as a 12-month result) · VIX: FRED VIXCLS (average of daily closes in the month; "high" = highest daily close) · Unemployment: FRED UNRATE (no figure for Oct 2025) · S&P 500: month-end close, price only, no dividends · BTC: blockchain.com, last close of each month, since Aug 2010 (no BTC in the dot-com and 2008 crises) · Peaks and bottoms use month-end closes, so falls look a little smaller than on daily data · Overlapping 12-month windows are not independent · The past does not predict the future');
+    el('btNote').innerHTML = tr('ข้อมูลรายเดือน ' + ym(S.first) + ' – ' + ym(S.last) + ' (เดือนล่าสุดยังไม่จบ จึงไม่นับเป็นผล 12 เดือน) · VIX: FRED VIXCLS (เฉลี่ยราคาปิดรายวันในเดือน, "สูงสุด" = ราคาปิดรายวันสูงสุด) · ว่างงาน: FRED UNRATE (ต.ค. 2025 ไม่มีตัวเลข) · S&P 500: ราคาปิดสิ้นเดือน ไม่รวมเงินปันผล · BTC: blockchain.com ราคาปิดวันสุดท้ายของเดือน ตั้งแต่ ส.ค. 2010 (วิกฤตดอทคอมและ 2008 ยังไม่มี BTC) · ทองคำ: ราคาลอนดอนเฉลี่ยรายเดือน (datahub.io) · ยอด/ก้น ใช้ราคาปิดสิ้นเดือน จึงลงน้อยกว่าตัวเลขรายวันเล็กน้อย · เดือนที่ซ้อนกันทำให้ผล 12 เดือนไม่อิสระต่อกัน · อดีตไม่ได้บอกอนาคต',
+      'Monthly data ' + ym(S.first) + ' – ' + ym(S.last) + ' (the latest month is unfinished, so it is not used as a 12-month result) · VIX: FRED VIXCLS (average of daily closes in the month; "high" = highest daily close) · Unemployment: FRED UNRATE (no figure for Oct 2025) · S&P 500: month-end close, price only, no dividends · BTC: blockchain.com, last close of each month, since Aug 2010 (no BTC in the dot-com and 2008 crises) · Gold: London price, monthly average (datahub.io) · Peaks and bottoms use month-end closes, so falls look a little smaller than on daily data · Overlapping 12-month windows are not independent · The past does not predict the future');
 
     drawChart(el('btChart'), S);
   }
 
   function btTables(){
-    const el = id => document.getElementById(id), sx = on('spx'), bx = on('btc');
+    const el = id => document.getElementById(id), sx = on('spx'), bx = on('btc'), gx = on('gold');
     const nb = '<td class="hr-why">' + tr('ยังไม่มี BTC', 'before BTC') + '</td>';
     el('btCrisis').innerHTML = '<thead><tr><th>' + tr('ช่วง', 'Period') + '</th>' + (sx ? hd('spx', tr('S&P 500 ลงสุด', 'S&P 500 fall')) : '') + '<th>VIX ' + tr('ตอนเริ่ม', 'at start') + '</th><th>VIX ' + tr('เฉลี่ย', 'average') + '</th><th>VIX ' + tr('สูงสุด', 'high') + '</th><th>' + tr('ว่างงาน', 'Unemployment') + '</th>'
       + (sx ? hd('spx', tr('S&P 500 12 เดือนหลังก้น', 'S&P 500 12 months after bottom')) + hd('spx', tr('กลับยอดเดิม', 'Back to peak')) : '')
-      + (bx ? hd('btc', tr('BTC ช่วงเดียวกัน', 'BTC same period') + '<small>' + tr('ยอด→ก้นของ S&P 500', 'S&P 500 peak → bottom') + '</small>') + hd('btc', tr('BTC 12 เดือนหลังก้น', 'BTC 12 months after bottom')) : '') + '</tr></thead><tbody>'
+      + (bx ? hd('btc', tr('BTC ช่วงเดียวกัน', 'BTC same period') + '<small>' + tr('ยอด→ก้นของ S&P 500', 'S&P 500 peak → bottom') + '</small>') + hd('btc', tr('BTC 12 เดือนหลังก้น', 'BTC 12 months after bottom')) : '')
+      + (gx ? hd('gold', tr('ทองคำช่วงเดียวกัน', 'Gold same period') + '<small>' + tr('ยอด→ก้นของ S&P 500', 'S&P 500 peak → bottom') + '</small>') + hd('gold', tr('ทองคำ 12 เดือนหลังก้น', 'Gold 12 months after bottom')) : '') + '</tr></thead><tbody>'
       + S.crises.map(r => '<tr><td><b>' + tr(r.th, r.en) + '</b><small>' + ym(r.peak) + ' → ' + ym(r.trough) + ' · ' + r.months + ' ' + tr('เดือน', 'mo') + '</small></td>'
         + (sx ? '<td class="neg">' + pct(r.drawdown, 1) + '</td>' : '') + '<td>' + r.vixAtPeak.toFixed(1) + '</td><td>' + r.vixAvg.toFixed(1) + '</td><td>' + r.vixMax.toFixed(1) + '</td>'
         + '<td>' + r.urStart.toFixed(1) + '% → ' + r.urMax.toFixed(1) + '%<small>' + tr('สูงสุด ', 'top ') + ym(r.urMaxAt) + '</small></td>'
         + (sx ? '<td class="' + cls(r.after12) + '">' + pct(r.after12, 1) + '</td><td>' + (r.recovered ? r.recoverMonths + ' ' + tr('เดือน', 'mo') + '<small>' + ym(r.recovered) + '</small>' : '–') + '</td>' : '')
-        + (bx ? (r.btcFall == null ? nb + nb : '<td class="' + cls(r.btcFall) + '">' + pct(r.btcFall, 1) + '</td><td class="' + cls(r.btcAfter12) + '">' + pct(r.btcAfter12, 0) + '</td>') : '') + '</tr>').join('')
+        + (bx ? (r.btcFall == null ? nb + nb : '<td class="' + cls(r.btcFall) + '">' + pct(r.btcFall, 1) + '</td><td class="' + cls(r.btcAfter12) + '">' + pct(r.btcAfter12, 0) + '</td>') : '')
+        + (gx ? '<td class="' + cls(r.goldFall) + '">' + pct(r.goldFall, 1) + '</td><td class="' + cls(r.goldAfter12) + '">' + pct(r.goldAfter12, 1) + '</td>' : '') + '</tr>').join('')
       + '<tr class="bt-normal"><td><b>' + tr('ช่วงปกติ (เดือนที่เหลือทั้งหมด)', 'Normal times (all other months)') + '</b><small>' + S.normal.months + ' ' + tr('เดือน', 'months') + '</small></td>' + (sx ? '<td>–</td>' : '') + '<td>–</td><td>' + S.normal.vixAvg.toFixed(1) + '</td><td>–</td><td>' + tr('เฉลี่ย ', 'avg ') + S.normal.urAvg.toFixed(1) + '%</td>'
       + (sx ? '<td class="' + cls(S.normal.after12) + '">' + pct(S.normal.after12, 1) + '<small>' + tr('ค่ากลาง', 'median') + '</small></td><td>–</td>' : '')
-      + (bx ? '<td>–</td><td class="' + cls(S.normal.btc && S.normal.btc.median12) + '">' + (S.normal.btc ? pct(S.normal.btc.median12, 0) + '<small>' + tr('ค่ากลาง ตั้งแต่ ', 'median since ') + S.btcFrom.slice(0, 4) + '</small>' : '–') + '</td>' : '') + '</tr></tbody>';
+      + (bx ? '<td>–</td><td class="' + cls(S.normal.btc && S.normal.btc.median12) + '">' + (S.normal.btc ? pct(S.normal.btc.median12, 0) + '<small>' + tr('ค่ากลาง ตั้งแต่ ', 'median since ') + S.btcFrom.slice(0, 4) + '</small>' : '–') + '</td>' : '')
+      + (gx ? '<td>–</td><td class="' + cls(S.normal.gold && S.normal.gold.median12) + '">' + (S.normal.gold ? pct(S.normal.gold.median12, 1) + '<small>' + tr('ค่ากลาง', 'median') + '</small>' : '–') + '</td>' : '') + '</tr></tbody>';
 
-    if(!sx && !bx){ el('btZones').innerHTML = window.btNoAsset(); return; }
-    const assets = [sx && 'spx', bx && 'btc'].filter(Boolean), name = { spx: 'S&P 500', btc: 'BTC' };
-    const zs = (z, a) => a === 'spx' ? z : z.btc;
-    const cells = g => g ? '<td class="' + cls(g.median12) + '">' + pct(g.median12, a2(g)) + '<small>' + g.counted + ' ' + tr('เดือน', 'mo') + '</small></td><td>' + Math.round(g.up12 * 100) + '%</td><td class="' + cls(g.worst12) + '">' + pct(g.worst12) + '</td><td class="' + cls(g.best12) + '">' + pct(g.best12) + '</td>' : '<td colspan="4" class="hr-why">' + tr('ไม่มีเดือนแบบนี้หลังมี BTC', 'no such month since BTC began') + '</td>';
+    if(!sx && !bx && !gx){ el('btZones').innerHTML = window.btNoAsset(); return; }
+    const assets = [sx && 'spx', bx && 'btc', gx && 'gold'].filter(Boolean), name = { spx: 'S&P 500', btc: 'BTC', gold: tr('ทองคำ', 'Gold') };
+    const zs = (z, a) => a === 'spx' ? z : z[a];
+    const cells = g => g ? '<td class="' + cls(g.median12) + '">' + pct(g.median12, a2(g)) + '<small>' + g.counted + ' ' + tr('เดือน', 'mo') + '</small></td><td>' + Math.round(g.up12 * 100) + '%</td><td class="' + cls(g.worst12) + '">' + pct(g.worst12) + '</td><td class="' + cls(g.best12) + '">' + pct(g.best12) + '</td>' : '<td colspan="4" class="hr-why">' + tr('ไม่มีเดือนแบบนี้ในข้อมูล', 'no such month in the data') + '</td>';
     const a2 = g => Math.abs(g.median12) >= 1 ? 0 : 1;
     el('btZones').innerHTML = '<thead><tr><th rowspan="2">' + tr('VIX เฉลี่ยในเดือนนั้น', 'Month\'s average VIX') + '</th><th rowspan="2">' + tr('จำนวนเดือน', 'Months') + '</th>'
       + assets.map(a => '<th colspan="4" style="text-align:center;color:' + C[a] + '">' + name[a] + (a === 'btc' ? ' <small style="display:inline">' + tr('ตั้งแต่ ', 'since ') + S.btcFrom.slice(0, 4) + '</small>' : '') + '</th>').join('') + '</tr><tr>'
@@ -265,10 +275,10 @@
 
   function drawChart(box, S){
     if(!box) return;
-    const d = BT_DATA, n = d.spx.length, W = 900, H = 300, L = 40, R = 40, T = 10, B = 22, sx = on('spx'), bx = on('btc');
+    const d = BT_DATA, n = d.spx.length, W = 900, H = 300, L = 40, R = 40, T = 10, B = 22, sx = on('spx'), bx = on('btc'), gx = on('gold');
     const x = i => L + (W - L - R) * i / (n - 1);
     const logY = arr => { const v = arr.filter(z => z != null), lo = Math.log(Math.min.apply(null, v) * 0.9), hi = Math.log(Math.max.apply(null, v) * 1.05); return z => T + (H - T - B) * (1 - (Math.log(z) - lo) / (hi - lo)); };
-    const yS = logY(d.spx), yB = BTCM ? logY(BTCM) : null;
+    const yS = logY(d.spx), yB = BTCM ? logY(BTCM) : null, yG = GOLDM ? logY(GOLDM) : null;
     const yV = v => T + (H - T - B) * (1 - Math.min(v, 70) / 70);
     const idx = s => (+s.slice(0, 4) - 1990) * 12 + (+s.slice(5, 7) - 1);
     let g = S.crises.map(r => '<rect x="' + x(idx(r.peak)).toFixed(1) + '" y="' + T + '" width="' + Math.max(3, x(idx(r.trough)) - x(idx(r.peak))).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(255,101,119,.16)"/>').join('');
@@ -281,11 +291,13 @@
     g += '<path d="' + path(d.va, yV) + '" fill="none" stroke="#ff6577" stroke-width="1.2" opacity=".85"/>';
     if(sx) g += '<path d="' + path(d.spx, yS) + '" fill="none" stroke="' + C.spx + '" stroke-width="2"/>';
     if(bx) g += '<path d="' + path(BTCM, yB) + '" fill="none" stroke="' + C.btc + '" stroke-width="1.6"/>';
+    if(gx) g += '<path d="' + path(GOLDM, yG) + '" fill="none" stroke="' + C.gold + '" stroke-width="1.5"/>';
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟ S&P 500, BTC และ VIX ตั้งแต่ 1990', 'S&P 500, BTC and VIX since 1990') + '">' + g + '</svg>';
     const t0 = +d.start.slice(0, 4) * 12 + (+d.start.slice(5, 7)) - 1, lab = i => Math.floor((t0 + i) / 12) + '-' + String((t0 + i) % 12 + 1).padStart(2, '0');
     const series = [];
     if(sx) series.push({ name: 'S&P 500', color: C.spx, values: d.spx, y: yS, fmt: v => v.toLocaleString('en-US', { maximumFractionDigits: 0 }) });
     if(bx) series.push({ name: 'BTC', color: C.btc, values: BTCM, y: yB, fmt: usd });
+    if(gx) series.push({ name: tr('ทองคำ', 'Gold'), color: C.gold, values: GOLDM, y: yG, fmt: usd });
     series.push({ name: tr('VIX (เฉลี่ยเดือน)', 'VIX (month avg)'), color: '#ff6577', values: d.va, y: yV, fmt: v => v.toFixed(1) });
     btHover(box, { W, H, L, R, T, B, n, x,
       label: i => ym(lab(i)),
@@ -303,12 +315,30 @@
   }
   window.btMonthly = btMonthly;   // tests
   let btcStarted = false;
+  // monthly average gold from the Fed first-move data (fed-cycles, same URL as that section so the
+  // browser / CDN serves one copy) → BT_DATA's months
+  function btGoldMonthly(F){
+    const y0 = +BT_DATA.start.slice(0, 4), m0 = +BT_DATA.start.slice(5, 7), n = BT_DATA.spx.length, out = new Array(n).fill(null);
+    (F.months || []).forEach((m, k) => { const i = (+m.slice(0, 4) - y0) * 12 + (+m.slice(5, 7) - m0), v = F.gold && F.gold[k]; if(i >= 0 && i < n && v > 0) out[i] = v; });
+    return out.some(v => v != null) ? out : null;
+  }
+  window.btGoldMonthly = btGoldMonthly;   // tests
+  let goldStarted = false;
+  async function btGoldLoad(){
+    if(goldStarted) return; goldStarted = true;
+    try{
+      const r = await fetch('/.netlify/functions/fed-cycles?v=2');
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      GOLDM = btGoldMonthly(await r.json()); if(GOLDM) render();
+    }catch(e){ goldStarted = false; }
+  }
   window.btSpxActivate = async function(){
+    btGoldLoad();
     if(btcStarted || typeof window.btHashLoad !== 'function') return; btcStarted = true;
     try{ BTCM = btMonthly(await window.btHashLoad()); if(BTCM) render(); }
     catch(e){ btcStarted = false; }
   };
-  window.__btTest = { render, view, setBtc: D => { BTCM = D ? btMonthly(D) : null; } };
+  window.__btTest = { render, view, setBtc: D => { BTCM = D ? btMonthly(D) : null; }, setGold: F => { GOLDM = F ? btGoldMonthly(F) : null; } };
 
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
 })();
