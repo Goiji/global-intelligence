@@ -94,7 +94,7 @@ function build({ ff, y2, rec, tgt, spx, btc, gold, now, moves }) {
   const months = monthsBetween(FROM, end > thisMonth ? thisMonth : end);
   const col = (m) => (m ? months.map((k) => (m.has(k) ? m.get(k) : null)) : null);
   let events = LIST.slice(), target = null;
-  if (tgt && tgt.length > 100) {
+  if (tgt && tgt.length > 1 && tgt[0][0] <= '2009-01-31') {
     const fm = firstMoves(changes(tgt.filter(([d]) => d >= RANGE_FROM)), -1);
     events = events.concat(fm); target = tgt[tgt.length - 1][1];
   } else events = events.concat(FALLBACK);
