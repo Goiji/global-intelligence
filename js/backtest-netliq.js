@@ -44,7 +44,7 @@
   async function nlLoad(){
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try{
-      const r = await fetch('/.netlify/functions/netliq-history?v=2', { signal: ctrl.signal });
+      const r = await fetch('/.netlify/functions/netliq-history?v=g1', { signal: ctrl.signal });
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if(!d || !Array.isArray(d.weeks) || d.weeks.length < 500 || !Array.isArray(d.nl) || d.nl.length !== d.weeks.length) throw new Error('bad payload');

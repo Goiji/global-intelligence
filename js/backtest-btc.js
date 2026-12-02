@@ -101,7 +101,7 @@
   }
   async function bdvLoad(){
     try{
-      const d = await bdvGet('/.netlify/functions/dvol-history');
+      const d = await bdvGet('/.netlify/functions/dvol-history?v=g1');
       if(d && d.dates && d.dates.length >= 400 && d.dvol.length === d.dates.length && d.btc.length === d.dates.length) return d;
       throw new Error('bad payload');
     }catch(e){

@@ -72,7 +72,7 @@
   async function ycLoad(){
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try{
-      const r = await fetch('/.netlify/functions/yield-curve', { signal: ctrl.signal });
+      const r = await fetch('/.netlify/functions/yield-curve?v=g1', { signal: ctrl.signal });
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if(!d || !d.weeks || d.weeks.length < 1000 || d.spread.length !== d.weeks.length || d.spx.length !== d.weeks.length) throw new Error('bad payload');

@@ -53,7 +53,7 @@
   async function sfLoad(){
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try{
-      const r = await fetch('/.netlify/functions/sofr-history', { signal: ctrl.signal });
+      const r = await fetch('/.netlify/functions/sofr-history?v=g1', { signal: ctrl.signal });
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if(!d || !d.dates || d.dates.length < 500 || d.spread.length !== d.dates.length) throw new Error('bad payload');

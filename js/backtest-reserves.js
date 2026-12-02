@@ -60,7 +60,7 @@
   async function rsLoad(){
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try{
-      const r = await fetch('/.netlify/functions/reserves-history', { signal: ctrl.signal });
+      const r = await fetch('/.netlify/functions/reserves-history?v=g1', { signal: ctrl.signal });
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if(!d || !Array.isArray(d.res) || d.res.length < 300) throw new Error('bad payload');

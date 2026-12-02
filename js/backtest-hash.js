@@ -85,7 +85,7 @@
   }
   async function hrLoad(){
     try{
-      const d = await hrGet('/.netlify/functions/hash-history');
+      const d = await hrGet('/.netlify/functions/hash-history?v=g1');
       if(d && d.dates && d.dates.length >= 1000 && d.hash.length === d.dates.length && d.btc.length === d.dates.length) return d;
       throw new Error('bad payload');
     }catch(e){
