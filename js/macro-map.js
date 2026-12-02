@@ -115,7 +115,7 @@
     product(){
       const p = it('mm', 'productivity'); if(!p || !num(p.value)) return null;
       const score = -0.6 * clamp((p.value - 1.5) / 1.5);
-      return { v: sgn(p.value) + '%', s: tr('ผลผลิตต่อชั่วโมง YoY', 'Output per hour YoY') + ' · ' + quarterOf(p.date), score, src: 'BLS via FRED OPHNFB', d: p.date, cad: 'quarterly',
+      return { v: sgn(p.value) + '%', s: tr('ผลผลิต/ชั่วโมง YoY', 'Output/hour YoY') + ' · ' + quarterOf(p.date), score, src: 'BLS via FRED OPHNFB', d: p.date, cad: 'quarterly',
         th: p.value > 2 ? 'ผลิตภาพโตดี ช่วยให้เศรษฐกิจโตได้โดยเงินเฟ้อไม่เร่ง' : p.value < 1 ? 'ผลิตภาพโตช้า ต้นทุนแรงงานต่อหน่วยกดดันราคา' : 'ผลิตภาพโตใกล้ค่าเฉลี่ยระยะยาว (~1.5%)',
         en: p.value > 2 ? 'Strong productivity lets the economy grow without faster inflation.' : p.value < 1 ? 'Weak productivity, so labour costs press on prices.' : 'Near its long-run average (~1.5%).' };
     },
@@ -360,7 +360,7 @@
     const c10 = chg30(S('us10y')); put('us10y', c10, 0.05, bp);
     const ry = it('ex', 'ry10'); put('real', ry && ry.change1m, 0.05, bp);
     put('usd', chg30(S('dollar'), true), 0.75, (v) => sgn(v) + '%');
-    const nl = it('mm', 'netLiq'); put('liq', nl && nl.change1m, 40, (v) => sgn(v, 0) + (EN ? ' bn' : ' พันล้าน$'));
+    const nl = it('mm', 'netLiq'); put('liq', nl && nl.change1m, 40, (v) => (v < 0 ? '−$' : v > 0 ? '+$' : '$') + Math.abs(v).toFixed(0) + (EN ? ' bn' : ' พันล้าน'));
     const hy = it('mm', 'hy'); put('credit', hy && hy.change1m, 0.1, bp);
     put('ndx', chg30(S('nasdaq100'), true), 1.5, (v) => sgn(v) + '%');
     put('btc', D.btc && D.btc.pct, 4, (v) => sgn(v) + '%');
@@ -493,7 +493,7 @@
   function drawStatic(){
     const notes = [
       ['คะแนน "เฟดเอียงไปทางไหน" เป็นการถ่วงน้ำหนักแบบง่ายของเรา (เงินเฟ้อและแรงงานหนักสุด) ไม่ใช่โมเดลของเฟด และไม่ใช่คำทำนายการประชุมครั้งหน้า', 'The tilt score is our own simple weighting (inflation and jobs count most). It is not the Fed\'s model and not a forecast of the next meeting.'],
-      ['ข้อมูลเศรษฐกิจออกช้า: Core PCE และการใช้จ่ายช้า ~1 เดือน ผลิตภาพและหนี้รัฐบาลเป็นรายไตรมาส ขณะที่ยีลด์ ดอลลาร์ BTC และทองเป็นรายวันหรือสด', 'Economic data lag: core PCE and spending run ~1 month behind, productivity and federal debt are quarterly, while yields, the dollar, BTC and gold are daily or live.'],
+      ['ข้อมูลเศรษฐกิจออกช้า: Core PCE และการใช้จ่ายช้า ~1 เดือน ผลิตภาพเป็นรายไตรมาส ขณะที่หนี้รัฐบาล ยีลด์ ดอลลาร์ ราคาน้ำมัน BTC และทองเป็นรายวันหรือสด', 'Economic data lag: core PCE and spending run ~1 month behind, productivity is quarterly, while federal debt, yields, the dollar, oil, BTC and gold are daily or live.'],
       ['ความสัมพันธ์ "ไม่แน่นอน" (ป้ายแดง) คือที่ประวัติศาสตร์ให้ผลสวนทางกันบ่อย เช่น ทองขึ้นพร้อมดอกเบี้ยแท้จริงสูงในปี 2023–25 หรือ BTC ที่ร่วงในวิกฤตปี 2020 แต่ขึ้นในวิกฤตธนาคารปี 2023', '"Unreliable" links (red tag) are ones history has broken often, e.g. gold rising with high real yields in 2023–25, or BTC crashing in the 2020 panic but rallying in the 2023 bank scare.'],
       ['% ความเข้ากันของฉากทัศน์ดูแค่ทิศทาง 30 วันล่าสุด หลายฉากทัศน์อาจเกิดพร้อมกัน และตลาดมักเคลื่อนไหวก่อนข้อมูลจริง', 'The scenario fit only checks the direction of the last 30 days. Several scenarios can overlap, and markets usually move before the data do.'],
       ['พันธบัตรระยะยาว (ราคา) ประมาณจากยีลด์ 10 ปี × duration ~8 ปี ส่วน "สภาพคล่องสุทธิ" = งบดุลเฟด − บัญชีกระทรวงการคลัง (TGA) − Reverse Repo เป็นตัวชี้วัดที่นักวิเคราะห์นิยมใช้ ไม่ใช่ตัวเลขทางการ', 'Long Treasuries (price) are estimated from the 10-year yield × ~8-year duration. "Net liquidity" = Fed balance sheet − Treasury General Account − reverse repo, a popular analyst gauge, not an official figure.'],
@@ -502,8 +502,8 @@
     ];
     if($('mmNotes')) $('mmNotes').innerHTML = notes.map((n) => `<li>${esc(tr(n[0], n[1]))}</li>`).join('');
     if($('mmSrc')) $('mmSrc').textContent = tr(
-      'FRED (ธนาคารกลางสหรัฐฯ สาขาเซนต์หลุยส์): ดอกเบี้ยเฟด, Core PCE, อัตราว่างงาน, การบริโภคจริง (PCEC96), ผลิตภาพ (OPHNFB), เงินเฟ้อคาดการณ์ 5y5y (T5YIFR), ยีลด์ 2/10 ปี, ยีลด์แท้จริง (DFII10), ส่วนต่างหุ้นกู้ high-yield (ICE BofA), งบดุลเฟด/TGA/Reverse Repo, หนี้รัฐบาล, WTI, Nasdaq-100 · Cboe: OVX, ยีลด์/ดัชนีระหว่างวัน · ECB (ผ่าน Frankfurter): สูตร DXY · Kalshi (KXFEDDECISION) และ Polymarket: โอกาสผลประชุมเฟด · Binance: BTC และ PAXG (ตัวแทนราคาทอง) อัปเดตทุก 1 นาที ข้อมูลอื่นทุก 10 นาที',
-      'FRED (St. Louis Fed): fed funds, core PCE, unemployment, real spending (PCEC96), productivity (OPHNFB), 5y5y inflation expectations (T5YIFR), 2/10-year yields, real yield (DFII10), high-yield spread (ICE BofA), Fed balance sheet / TGA / reverse repo, federal debt, WTI, Nasdaq-100 · Cboe: OVX, intraday yields and indices · ECB (via Frankfurter): DXY formula · Kalshi (KXFEDDECISION) and Polymarket: FOMC odds · Binance: BTC and PAXG (gold proxy), refreshed every minute; everything else every 10 minutes.');
+      'FRED (ธนาคารกลางสหรัฐฯ สาขาเซนต์หลุยส์): ดอกเบี้ยเฟด, Core PCE, อัตราว่างงาน, การบริโภคจริง (PCEC96), ผลิตภาพ (OPHNFB), เงินเฟ้อคาดการณ์ 5y5y (T5YIFR), ยีลด์ 2/10 ปี, ยีลด์แท้จริง (DFII10), ส่วนต่างหุ้นกู้ high-yield (ICE BofA), งบดุลเฟด/TGA/Reverse Repo, Nasdaq-100 · กระทรวงการคลังสหรัฐฯ (Debt to the Penny): หนี้รัฐบาลรายวัน · NYMEX ผ่าน Yahoo Finance: ราคาน้ำมัน WTI ล่วงหน้า (CL=F) · Cboe: OVX, ยีลด์/ดัชนีระหว่างวัน · ECB (ผ่าน Frankfurter): สูตร DXY · Kalshi (KXFEDDECISION) และ Polymarket: โอกาสผลประชุมเฟด · Binance: BTC และ PAXG (ตัวแทนราคาทอง) อัปเดตทุก 1 นาที ข้อมูลอื่นทุก 10 นาที',
+      'FRED (St. Louis Fed): fed funds, core PCE, unemployment, real spending (PCEC96), productivity (OPHNFB), 5y5y inflation expectations (T5YIFR), 2/10-year yields, real yield (DFII10), high-yield spread (ICE BofA), Fed balance sheet / TGA / reverse repo, Nasdaq-100 · US Treasury (Debt to the Penny): daily federal debt · NYMEX via Yahoo Finance: WTI futures (CL=F) · Cboe: OVX, intraday yields and indices · ECB (via Frankfurter): DXY formula · Kalshi (KXFEDDECISION) and Polymarket: FOMC odds · Binance: BTC and PAXG (gold proxy), refreshed every minute; everything else every 10 minutes.');
   }
 
   // ── fetching (only once the tab is opened) ─────────────────────────────────────────────────
@@ -521,7 +521,8 @@
       jobs.push(getJson('/.netlify/functions/fred-data').then((j) => { D.fred = j; }).catch(() => {}));
       jobs.push(getJson('/.netlify/functions/markets').then((j) => { D.mk = j; }).catch(() => {}));
       jobs.push(getJson('/.netlify/functions/econ-extra').then((j) => { D.ex = j; }).catch(() => {}));
-      jobs.push(getJson('/.netlify/functions/macro-map').then((j) => { D.mm = j; }).catch(() => {}));
+      // ?v= changes whenever the payload's sources change, so the edge never serves a copy built by older code
+      jobs.push(getJson('/.netlify/functions/macro-map?v=2').then((j) => { D.mm = j; }).catch(() => {}));
     }
     jobs.push(getJson('/.netlify/functions/fed-odds', 10000).then((j) => { D.odds = j; }).catch(() => {}).then(() => { D.oddsTried = true; }));
     const k = (sym) => getJson('https://api.binance.com/api/v3/klines?symbol=' + sym + '&interval=1d&limit=31', 8000).then(klinePct);
