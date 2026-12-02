@@ -1,0 +1,204 @@
+// FOMC voters card (Macro Map tab): the 12 voters as an arc of dots, coloured by each member's
+// latest stance on the next meeting, or by how they actually voted at the last one.
+// Data lives in js/fomc-data.js (hand-edited after each meeting).
+(function(){
+  const DATA = window.FOMC_DATA;
+  if(!DATA) return;
+  const tr = window.tr || ((th) => th);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const loc = () => (window.GI_LOCALE || 'th-TH') + '-u-ca-gregory';
+  const fmtDay = (iso, withYear) => { try{ return new Date(iso + 'T12:00:00Z').toLocaleDateString(loc(), withYear ? { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' }); }catch(e){ return iso; } };
+  const fmtMon = (iso) => { try{ return new Date(iso + 'T12:00:00Z').toLocaleDateString(loc(), { month: 'short', timeZone: 'UTC' }); }catch(e){ return iso.slice(5, 7); } };
+
+  // code → lean (-2 … +2), colour, label
+  const CODES = {
+    cut50: { v: -2, c: '#2b8fd6', th: 'ลด 0.50%', en: 'Cut 0.50%' },
+    cut25: { v: -1, c: '#4cc9f0', th: 'ลด 0.25%', en: 'Cut 0.25%' },
+    hold: { v: 0, c: '#8e9bb5', th: 'คงดอกเบี้ย', en: 'Hold' },
+    holdHawk: { v: 0.25, c: '#8e9bb5', ring: '#ff9f5a', th: 'คงไว้ แต่ค้านถ้อยคำที่ส่อว่าจะลด', en: 'Hold, but objected to wording hinting at cuts' },
+    hike25: { v: 1, c: '#ff9f5a', th: 'ขึ้น 0.25%', en: 'Hike 0.25%' },
+    hike50: { v: 2, c: '#ff6577', th: 'ขึ้น 0.50%', en: 'Hike 0.50%' }
+  };
+  const ROLE_ORDER = { chair: 0, ny: 1, gov: 2, bank: 3 };
+
+  // a stance lean → how it is drawn
+  function stanceLook(lean){
+    if(lean == null) return { c: null, soft: false, th: 'ยังไม่บอก', en: 'Not said' };
+    const code = lean >= 1.5 ? 'hike50' : lean > 0 ? 'hike25' : lean <= -1.5 ? 'cut50' : lean < 0 ? 'cut25' : 'hold';
+    const soft = Math.abs(lean) > 0 && Math.abs(lean) < 1;
+    const k = CODES[code];
+    return { c: k.c, soft, th: soft ? (lean > 0 ? 'เอียงไปทางขึ้น' : 'เอียงไปทางลด') : k.th, en: soft ? (lean > 0 ? 'Leaning hike' : 'Leaning cut') : k.en };
+  }
+
+  // how one member voted at one meeting; null = not on the committee yet
+  function memberVote(meeting, m){
+    if(m.from && meeting.date < m.from) return null;
+    return (meeting.dissents && meeting.dissents[m.id]) || meeting.decision;
+  }
+  const lastMeeting = () => DATA.MEETINGS[DATA.MEETINGS.length - 1];
+
+  // value used for ordering / the needle in each mode
+  function valueOf(m, mode){
+    if(mode === 'vote'){ const v = memberVote(lastMeeting(), m); return v ? CODES[v].v : null; }
+    return m.stance ? m.stance.lean : null;
+  }
+  // dove (left) → hawk (right); "not said" sits just right of hold, then role order
+  function sortMembers(mode){
+    const key = (m) => { const v = valueOf(m, mode); return v == null ? 0.1 : v; };
+    return DATA.MEMBERS.slice().sort((a, b) => key(a) - key(b) || ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.name.localeCompare(b.name));
+  }
+  function summary(mode){
+    const known = DATA.MEMBERS.map((m) => valueOf(m, mode)).filter((v) => v != null);
+    const avg = known.length ? known.reduce((s, v) => s + v, 0) / known.length : 0;
+    const count = (f) => DATA.MEMBERS.filter((m) => { const v = valueOf(m, mode); return f(v); }).length;
+    return {
+      avg, known: known.length,
+      hike: count((v) => v != null && v >= 1), leanHike: count((v) => v != null && v > 0 && v < 1),
+      hold: count((v) => v === 0), leanCut: count((v) => v != null && v < 0 && v > -1),
+      cut: count((v) => v != null && v <= -1), unknown: count((v) => v == null)
+    };
+  }
+
+  let mode = 'stance';
+  try{ if(localStorage.getItem('gi-fv-mode') === 'vote') mode = 'vote'; }catch(e){}
+
+  function dotStyle(m){
+    if(mode === 'vote'){
+      const v = memberVote(lastMeeting(), m); const k = v && CODES[v];
+      return k ? { fill: k.c, stroke: k.ring || k.c, dash: false, alpha: 1 } : { fill: 'none', stroke: '#5d6a8a', dash: true, alpha: 1 };
+    }
+    const s = stanceLook(m.stance && m.stance.lean);
+    if(!s.c) return { fill: 'none', stroke: '#6b7899', dash: true, alpha: 1 };
+    return { fill: s.c, stroke: s.c, dash: false, alpha: s.soft ? 0.32 : 1 };
+  }
+
+  function arcSvg(list, sm){
+    const W = 360, H = 216, cx = 180, cy = 190, R = 128;
+    const n = list.length;
+    const pt = (a, r) => [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr('กรรมการ FOMC 12 คน เรียงจากฝั่งลดดอกเบี้ยไปฝั่งขึ้น', '12 FOMC voters ordered from cut side to hike side'))}">`;
+    // soft track: blue on the left, orange on the right
+    s += '<defs><linearGradient id="fvTrack" x1="0" x2="1"><stop offset="0" stop-color="#4cc9f0"/><stop offset=".5" stop-color="#2a3654"/><stop offset="1" stop-color="#ff9f5a"/></linearGradient></defs>';
+    const [x0, y0] = pt(Math.PI, R), [x1, y1] = pt(0, R);
+    s += `<path d="M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1}" fill="none" stroke="url(#fvTrack)" stroke-width="3" opacity=".35"/>`;
+    // needle = average of the members with a known view
+    if(sm.known){
+      const a = Math.PI / 2 - Math.max(-1, Math.min(1, sm.avg / 2)) * (Math.PI / 2);
+      const [nx, ny] = pt(a, R - 44);
+      s += `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#eef3ff" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#eef3ff"/>`;
+    }
+    list.forEach((m, i) => {
+      const a = Math.PI - (i + 0.5) * (Math.PI / n);
+      const [x, y] = pt(a, R);
+      const st = dotStyle(m), r = m.role === 'chair' ? 15 : 12;
+      const glow = st.fill !== 'none' && st.alpha === 1 ? ` filter="drop-shadow(0 0 6px ${st.fill}88)"` : '';
+      s += `<g class="fv-dot" data-fv="${m.id}"><title>${esc(m.name)} · ${esc(tr(m.th, m.en))}</title>`;
+      if(m.role === 'chair') s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r + 5}" fill="none" stroke="#d4b26a" stroke-width="1.5"/>`;
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${st.fill}" fill-opacity="${st.alpha}" stroke="${st.stroke}" stroke-width="${st.dash ? 1.6 : 2}"${st.dash ? ' stroke-dasharray="3 3"' : ''}${glow}/>`;
+      const mid = Math.abs(Math.cos(a)) < 0.45;   // stagger the crowded top labels so they don't touch
+      const [lx, ly] = pt(a, R + (m.role === 'chair' ? 30 : 26) + (mid && i % 2 ? 16 : 0));
+      const anchor = Math.cos(a) > 0.35 ? 'start' : Math.cos(a) < -0.35 ? 'end' : 'middle';
+      s += `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anchor}" class="fv-lbl">${esc(m.name.split(' ').pop())}</text></g>`;
+    });
+    s += `<text x="${cx - R}" y="${cy + 22}" text-anchor="middle" class="fv-side cool">${esc(tr('← ลดดอกเบี้ย', '← cut'))}</text>`;
+    s += `<text x="${cx + R}" y="${cy + 22}" text-anchor="middle" class="fv-side hot">${esc(tr('ขึ้นดอกเบี้ย →', 'hike →'))}</text>`;
+    return s + '</svg>';
+  }
+
+  function headline(sm){
+    if(mode === 'vote'){
+      const lm = lastMeeting(), k = CODES[lm.decision];
+      const against = Object.keys(lm.dissents || {}).length;
+      return { big: tr(k.th, k.en), sub: tr('ผลโหวต ' + fmtDay(lm.date) + ': ' + (12 - against) + ' ต่อ ' + against, 'Vote on ' + fmtDay(lm.date) + ': ' + (12 - against) + '–' + against), tone: k.v > 0 ? 'hot' : k.v < 0 ? 'cool' : '' };
+    }
+    const dir = sm.avg >= 0.5 ? ['เอียงไปทางขึ้นดอกเบี้ย', 'Leaning toward a hike', 'hot'] : sm.avg <= -0.5 ? ['เอียงไปทางลดดอกเบี้ย', 'Leaning toward a cut', 'cool'] : ['ส่วนใหญ่อยากคงไว้', 'Mostly for a hold', ''];
+    return { big: tr(dir[0], dir[1]), sub: tr('ก่อนประชุม ' + fmtDay(DATA.nextMeeting), 'Ahead of ' + fmtDay(DATA.nextMeeting)), tone: dir[2] };
+  }
+
+  function countsHtml(sm){
+    const items = mode === 'vote'
+      ? [[sm.hike, '#ff9f5a', 'อยากขึ้น', 'wanted a hike'], [sm.hold + sm.leanHike, '#8e9bb5', 'คงดอกเบี้ย', 'hold'], [sm.cut, '#4cc9f0', 'อยากลด', 'wanted a cut']]
+      : [[sm.hike, '#ff9f5a', 'อยากขึ้น', 'want a hike'], [sm.leanHike, 'soft', 'เอียงไปทางขึ้น', 'leaning hike'], [sm.hold, '#8e9bb5', 'คงไว้', 'hold'], [sm.leanCut + sm.cut, '#4cc9f0', 'ลด / เอียงลด', 'cut / leaning cut'], [sm.unknown, 'none', 'ยังไม่บอก', 'not said']];
+    return items.filter((x) => x[0] > 0).map(([n, c, th, en]) => `<span class="fv-cnt"><i style="${c === 'none' ? 'border:1.5px dashed #6b7899' : c === 'soft' ? 'background:#ff9f5a55;border:1.5px solid #ff9f5a' : 'background:' + c}"></i><b>${n}</b> ${esc(tr(th, en))}</span>`).join('');
+  }
+
+  function historyHtml(m){
+    return DATA.MEETINGS.map((mt) => {
+      const v = memberVote(mt, m);
+      if(!v) return `<i class="fv-h na" title="${esc(fmtDay(mt.date) + ': ' + tr('ยังไม่ได้อยู่ในคณะกรรมการ', 'not on the committee yet'))}"></i>`;
+      const k = CODES[v], dis = !!(mt.dissents && mt.dissents[m.id]);
+      return `<i class="fv-h${dis ? ' dis' : ''}" style="background:${k.c}${k.ring ? ';box-shadow:inset 0 0 0 2px ' + k.ring : ''}" title="${esc(fmtDay(mt.date) + ': ' + tr(k.th, k.en) + (dis ? tr(' (โหวตค้าน)', ' (dissent)') : ''))}"></i>`;
+    }).join('');
+  }
+
+  function rowHtml(m){
+    let tagC, tagTxt, note = '', link = null;
+    if(mode === 'vote'){
+      const lm = lastMeeting(), v = memberVote(lm, m), k = v && CODES[v];
+      const dis = !!(lm.dissents && lm.dissents[m.id]);
+      tagC = k ? k.c : null; tagTxt = k ? tr(k.th, k.en) : '—';
+      note = dis ? tr('โหวตค้านเสียงส่วนใหญ่', 'Dissented') : tr('โหวตตามเสียงส่วนใหญ่', 'Voted with the majority');
+      link = DATA.statementUrl(lm.date);
+    }else{
+      const s = stanceLook(m.stance && m.stance.lean);
+      tagC = s.c; tagTxt = tr(s.th, s.en);
+      if(m.stance){ note = tr(m.stance.th, m.stance.en) + (m.stance.date ? ' · ' + fmtDay(m.stance.date) : ''); link = m.stance.url; }
+    }
+    const st = dotStyle(m);
+    const tagStyle = tagC ? `color:${tagC};border-color:${tagC}66;background:${tagC}1a` : 'color:#8e9bb5;border-color:#3a4a74;border-style:dashed';
+    return `<div class="fv-row" data-fv="${m.id}">`
+      + `<span class="fv-sw${m.role === 'chair' ? ' chair' : ''}" style="${st.fill === 'none' ? 'border:1.5px dashed #6b7899' : `background:${st.alpha === 1 ? st.fill : st.fill + '55'};border:2px solid ${st.stroke}`}"></span>`
+      + `<div class="fv-who"><b>${esc(m.name)}</b><span class="fv-role">${esc(tr(m.th, m.en))}</span>`
+      + `<span class="fv-note">${esc(note)}${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener">${esc(tr('ที่มา ↗', 'source ↗'))}</a>` : ''}</span></div>`
+      + `<span class="fv-tag" style="${tagStyle}">${esc(tagTxt)}</span>`
+      + `<span class="fv-hist">${historyHtml(m)}</span></div>`;
+  }
+
+  function render(){
+    const arc = $('fvArc'), listEl = $('fvList');
+    if(!arc || !listEl) return;
+    const list = sortMembers(mode), sm = summary(mode), hl = headline(sm);
+    arc.innerHTML = arcSvg(list, sm)
+      + `<div class="fv-center"><div class="fv-big ${hl.tone}">${esc(hl.big)}</div><div class="fv-sub">${esc(hl.sub)}</div></div>`
+      + `<div class="fv-counts">${countsHtml(sm)}</div>`;
+    const head = `<div class="fv-row fv-hrow"><span></span><span class="fv-hlbl">${esc(tr('กรรมการ (เรียงตามทิศทาง)', 'Member (ordered by direction)'))}</span><span class="fv-hlbl">${esc(mode === 'vote' ? tr('โหวต ' + fmtDay(lastMeeting().date), 'Voted ' + fmtDay(lastMeeting().date)) : tr('ท่าทีล่าสุด', 'Latest view'))}</span>`
+      + `<span class="fv-hist fv-hlbl">${DATA.MEETINGS.map((mt) => `<i title="${esc(fmtDay(mt.date, true) + ' · ' + mt.range)}">${esc(fmtMon(mt.date))}</i>`).join('')}</span></div>`;
+    listEl.innerHTML = head + list.slice().reverse().map(rowHtml).join('');
+    document.querySelectorAll('#fvModes button').forEach((b) => {
+      const on = b.getAttribute('data-mode') === mode;
+      b.className = on ? 'on' : ''; b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const foot = $('fvFoot');
+    if(foot){
+      const mn = DATA.minutes;
+      foot.innerHTML = (mn ? `<div>📝 ${esc(tr(mn.th, mn.en))} <a href="${esc(mn.url)}" target="_blank" rel="noopener">${esc(tr('ที่มา ↗', 'source ↗'))}</a></div>` : '')
+        + `<div class="muted">${esc(mode === 'stance'
+          ? tr('ท่าทีล่าสุด = เราสรุปจากคำพูดหรือโหวตล่าสุดของแต่ละคน ไม่ใช่ผลโหวตจริง · จุดสีอ่อน = แค่เอียง ยังไม่พูดชัด · จุดเส้นประ = ยังไม่บอก', 'Latest view = our read of each member\'s latest remarks or vote, not an actual vote · faded dot = leaning only · dashed dot = has not said')
+          : tr('ผลโหวตจริงจากแถลงการณ์ Fed', 'Actual votes from the Fed statement'))}`
+        + ` · ${esc(tr('ช่องสี่เหลี่ยมเล็ก = ผลโหวตแต่ละครั้งปีนี้ ' + fmtMon(DATA.MEETINGS[0].date) + '→' + fmtMon(lastMeeting().date) + ' (ขอบขาว = โหวตค้าน)', 'Small squares = each vote this year, ' + fmtMon(DATA.MEETINGS[0].date) + '→' + fmtMon(lastMeeting().date) + ' (white edge = dissent)'))}`
+        + ` · ${esc(tr('ข้อมูล ณ ', 'As of '))}${esc(fmtDay(DATA.asOf, true))}</div>`;
+    }
+  }
+
+  function setMode(m){
+    mode = m === 'vote' ? 'vote' : 'stance';
+    try{ localStorage.setItem('gi-fv-mode', mode); }catch(e){}
+    render();
+  }
+  function hilite(id, on){
+    document.querySelectorAll('#fomcCard [data-fv="' + id + '"]').forEach((el) => { if(el.classList) el.classList[on ? 'add' : 'remove']('hl'); });
+  }
+  const card = $('fomcCard');
+  if(card && card.addEventListener){
+    card.addEventListener('click', (ev) => {
+      const b = ev.target && ev.target.closest ? ev.target.closest('#fvModes button') : null;
+      if(b) setMode(b.getAttribute('data-mode'));
+    });
+    card.addEventListener('mouseover', (ev) => { const r = ev.target && ev.target.closest ? ev.target.closest('[data-fv]') : null; if(r) hilite(r.getAttribute('data-fv'), true); });
+    card.addEventListener('mouseout', (ev) => { const r = ev.target && ev.target.closest ? ev.target.closest('[data-fv]') : null; if(r) hilite(r.getAttribute('data-fv'), false); });
+  }
+
+  render();
+  window.FV = { CODES, memberVote, sortMembers, summary, stanceLook, setMode, render, get mode(){ return mode; } };
+})();

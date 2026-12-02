@@ -2301,6 +2301,44 @@ window.setHeaderStamp();
   @media(max-width:800px){#macroTab .mm-chain{grid-template-columns:minmax(0,1fr)}#macroTab .mm-chain .to{transform:rotate(90deg);height:24px}#macroTab .mm-flow{grid-template-columns:minmax(0,1fr)}}
   @media(max-width:560px){#macroTab .mm-tiltwrap{grid-template-columns:1fr}#macroTab .mm-dial{max-width:240px;margin:0 auto}#macroTab .mm-title{font-size:24px}#macroTab .mm-lk{height:92px}}
   @media(max-width:700px){#macroTab .mm-hero{grid-template-columns:minmax(0,1fr)}#macroTab .mm-big{font-size:24px}}
+  #macroTab .fv-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  #macroTab .fv-top h2{margin:0}
+  #macroTab .fv-modes{display:inline-flex;background:#0e1628;border:1px solid #27345a;border-radius:99px;padding:3px}
+  #macroTab .fv-modes button{background:none;border:0;color:#8e9bb5;font:inherit;font-size:13px;font-weight:700;padding:6px 14px;border-radius:99px;cursor:pointer}
+  #macroTab .fv-modes button.on{background:#27345a;color:#eef3ff}
+  #macroTab .fv-wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px;margin-top:14px;align-items:start}
+  #macroTab .fv-arc{position:sticky;top:120px;background:linear-gradient(160deg,#172140,#0f172b 70%);border:1px solid #27345a;border-radius:18px;padding:12px 12px 14px}
+  #macroTab .fv-arc svg{display:block;width:100%;height:auto;overflow:visible}
+  #macroTab .fv-lbl{font-size:10.5px;fill:#b7c2da;font-weight:600}
+  #macroTab .fv-side{font-size:10px;font-weight:700} #macroTab .fv-side.hot{fill:var(--hot)} #macroTab .fv-side.cool{fill:var(--cool)}
+  #macroTab .fv-dot{transition:opacity .15s} #macroTab .fv-dot.hl circle{stroke:#fff;stroke-width:3}
+  #macroTab .fv-center{text-align:center;margin-top:4px}
+  #macroTab .fv-big{font-size:20px;font-weight:800;color:var(--text)} #macroTab .fv-big.hot{color:var(--hot)} #macroTab .fv-big.cool{color:var(--cool)}
+  #macroTab .fv-sub{font-size:12px;color:var(--muted);margin-top:2px}
+  #macroTab .fv-counts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;margin-top:10px;font-size:12px;color:#b7c2da}
+  #macroTab .fv-cnt{display:inline-flex;align-items:center;gap:5px} #macroTab .fv-cnt i{width:10px;height:10px;border-radius:50%;display:inline-block;box-sizing:border-box}
+  #macroTab .fv-cnt b{color:var(--text)}
+  #macroTab .fv-list{display:flex;flex-direction:column;gap:6px}
+  #macroTab .fv-row{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:#111a31;border:1px solid #232f4d;border-radius:12px;padding:8px 10px;transition:border-color .15s}
+  #macroTab .fv-row.hl{border-color:#5d6a8a}
+  #macroTab .fv-hrow{background:none;border:0;padding:0 10px 2px}
+  #macroTab .fv-hlbl{font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+  #macroTab .fv-sw{width:14px;height:14px;border-radius:50%;box-sizing:border-box}
+  #macroTab .fv-who{min-width:0;display:flex;flex-direction:column;gap:1px;font-size:13.5px}
+  #macroTab .fv-role{font-size:11.5px;color:var(--muted)}
+  #macroTab .fv-note{font-size:11.5px;color:#b7c2da}
+  #macroTab .fv-note a{color:#8fb8ff;white-space:nowrap}
+  #macroTab .fv-sw.chair{box-shadow:0 0 0 3px #0f172b,0 0 0 4.5px #d4b26a}
+  #macroTab .fv-tag{font-size:12px;font-weight:700;border:1px solid;border-radius:99px;padding:3px 9px;white-space:nowrap}
+  #macroTab .fv-hist{display:inline-grid;grid-auto-flow:column;grid-auto-columns:14px;gap:5px}
+  #macroTab .fv-hist i{width:14px;height:14px;border-radius:4px;display:block;box-sizing:border-box}
+  #macroTab .fv-hist i.dis{outline:2px solid #eef3ff;outline-offset:-2px}
+  #macroTab .fv-hist i.na{border:1px dashed #3a4a74}
+  #macroTab .fv-hrow .fv-hist i{width:14px;height:auto;font-style:normal;font-size:8px;text-align:center;color:var(--muted);white-space:nowrap;display:flex;justify-content:center;letter-spacing:-.03em}
+  #macroTab .fv-foot{margin-top:12px;font-size:12.5px;line-height:1.6;color:#b7c2da;display:flex;flex-direction:column;gap:4px}
+  #macroTab .fv-foot a{color:#8fb8ff}
+  @media(max-width:900px){#macroTab .fv-wrap{grid-template-columns:minmax(0,1fr)}#macroTab .fv-arc{position:relative;top:auto}}
+  @media(max-width:560px){#macroTab .fv-row{grid-template-columns:12px minmax(0,1fr) auto;row-gap:6px}#macroTab .fv-hist{grid-column:2 / -1}#macroTab .fv-hrow .fv-hist{display:none}#macroTab .fv-hrow{grid-template-columns:12px minmax(0,1fr) auto}#macroTab .fv-tag{font-size:11px;padding:2px 7px}}
 </style>
 <div class="wrap">
 <main class="grid">
@@ -2332,6 +2370,34 @@ window.setHeaderStamp();
 </div>
 <div class="mm-k" style="margin-top:22px" data-en="What bettors expect from the Fed (real-money prediction markets)">ตลาดพนันคาดว่าเฟดจะทำอะไร (เงินจริงในตลาดคาดการณ์)</div>
 <div class="mm-odds" id="mmOdds"><div class="mm-tile mm-sub" data-en="Loading odds…">กำลังโหลดโอกาส…</div></div>
+</section>
+
+<section class="card full" id="fomcCard">
+<div class="fv-top">
+<h2>🗳️ <span data-en="How each Fed voter leans">กรรมการ Fed แต่ละคนเอียงไปทางไหน</span> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้อ่านยังไง" data-en-aria="How to read this card" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+    <div class="i18n-th">
+    <p><b>คืออะไร:</b> FOMC คือกลุ่มคนใน Fed ที่โหวตขึ้นหรือลดดอกเบี้ย · ปีนี้มีสิทธิ์โหวต 12 คน · บอร์ดผู้ว่าการ 7 คน (รวมประธาน Fed) · ประธาน Fed นิวยอร์ก โหวตทุกปี · ประธาน Fed สาขาอื่นอีก 4 คน ผลัดกันทุกปี</p>
+    <p><b>อ่านภาพ:</b> 1 จุด = 1 คน · ซ้ายสุด = อยากลดดอกเบี้ยที่สุด · ขวาสุด = อยากขึ้นที่สุด · เข็มกลาง = ค่าเฉลี่ยของคนที่แสดงความเห็นแล้ว · จุดมีวงทอง = ประธาน Fed</p>
+    <p><b>สองแบบ:</b> ท่าทีล่าสุด = เราสรุปจากคำพูดหรือโหวตล่าสุดของแต่ละคน ก่อนประชุมครั้งหน้า · โหวตจริง = ผลโหวตตามแถลงการณ์ Fed ครั้งล่าสุด</p>
+    <p><b>ทำไมสำคัญ:</b> ถ้าหลายคนเริ่มโหวตค้านไปทางเดียวกัน มักแปลว่าดอกเบี้ยกำลังจะเปลี่ยนทิศ · ประธาน Fed มักเป็นเสียงชี้ขาด</p>
+    </div>
+    <div class="i18n-en" lang="en">
+    <p><b>What it is:</b> the FOMC is the group inside the Fed that votes rates up or down · 12 people vote this year · 7 governors (including the Fed chair) · the New York Fed president, who votes every year · 4 other regional Fed presidents, who take turns each year</p>
+    <p><b>How to read it:</b> 1 dot = 1 person · far left = most keen to cut · far right = most keen to hike · the needle = average of those who have spoken · gold ring = Fed chair</p>
+    <p><b>Two views:</b> latest view = our read of each member's latest remarks or vote ahead of the next meeting · actual vote = how they voted per the latest Fed statement</p>
+    <p><b>Why it matters:</b> when several members start dissenting the same way, rates are often about to change direction · the chair usually has the deciding say</p>
+    </div>
+  </div></div></h2>
+<div class="fv-modes" id="fvModes" role="tablist">
+  <button type="button" data-mode="stance" class="on" aria-selected="true"><span data-en="Latest view">ท่าทีล่าสุด</span></button>
+  <button type="button" data-mode="vote" aria-selected="false"><span data-en="Last actual vote">โหวตจริงครั้งล่าสุด</span></button>
+</div>
+</div>
+<div class="fv-wrap">
+  <div class="fv-arc" id="fvArc"></div>
+  <div class="fv-list" id="fvList"></div>
+</div>
+<div class="fv-foot" id="fvFoot"></div>
 </section>
 
 <section class="card full">
@@ -2369,6 +2435,8 @@ window.setHeaderStamp();
 </main>
 </div>
 <script src="js/macro-map.js?v=6c025b2287"></script>
+<script src="js/fomc-data.js?v=9fe4142b37"></script>
+<script src="js/fomc-votes.js?v=1bfa86c133"></script>
 </section>
 
 <section id="btcTab" class="tabpage">
