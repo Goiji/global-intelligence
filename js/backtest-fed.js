@@ -167,8 +167,21 @@
       pts.push(tr('S&P 500 อีก 12 เดือน: หลังขึ้นดอกครั้งแรก ' + f(G.hike[h]) + ' · หลังลดดอกครั้งแรกที่ไม่มี recession ' + f(G.cutNo[h]) + ' · ที่มี recession ' + f(G.cutRec[h]) + ' · เทียบกับซื้อเดือนไหนก็ได้ ' + pct(b.med, 1) + ' (บวก ' + Math.round(b.up / b.n * 100) + '% ของเดือน)',
         'S&P 500 12 months on: after a first hike ' + f(G.hike[h]) + ' · after a first cut with no recession ' + f(G.cutNo[h]) + ' · with a recession ' + f(G.cutRec[h]) + ' · against any month ' + pct(b.med, 1) + ' (up in ' + Math.round(b.up / b.n * 100) + '% of months).'));
     }
-    pts.push(tr('สิ่งที่ตัดสินคือ "ลดเพราะอะไร" ไม่ใช่ "ลดหรือไม่" ลดดอกตอนเศรษฐกิจยังดีหุ้นมักไปต่อ แต่ถ้าลดเพราะเศรษฐกิจกำลังพัง หุ้นมักลงต่ออีกพักใหญ่ วันลดดอกครั้งแรกจึงไม่ใช่ก้น และวันขึ้นดอกครั้งแรกก็ไม่ใช่ยอด',
-      'What matters is why the Fed cuts, not whether it cuts. Cuts while the economy is still growing tend to be followed by gains; cuts into a recession tend to be followed by more selling. The first cut is not the bottom, and the first hike is not the top.'));
+    if(has('spx')){
+      // is the recession split visible in the numbers? say what the data shows, not what the post found
+      const G = S.groups.spx, gap = G.cutNo[h].med != null && G.cutRec[h].med != null ? (G.cutNo[h].med - G.cutRec[h].med) * 100 : null;
+      const bad = S.ev.filter(e => e.type === 'cut' && e.r.spx[h] != null && e.r.spx[h] <= -0.05);
+      const badTxt = bad.map(e => e.month.slice(0, 4) + ' ' + pct(e.r.spx[h], 0)).join(' · ');
+      const allRec = bad.length && bad.every(e => e.rec === true);
+      if(gap != null && gap >= 5) pts.push(tr('สิ่งที่ตัดสินคือ "ลดเพราะอะไร": ลดดอกตอนเศรษฐกิจยังโต ค่ากลางดีกว่ารอบที่มี recession ' + Math.round(gap) + ' จุด วันลดดอกครั้งแรกจึงไม่ใช่ก้นเสมอไป',
+        'What matters is why the Fed cuts: cuts while the economy keeps growing beat cuts with a recession by ' + Math.round(gap) + ' points at the median. The first cut is not always the bottom.'));
+      else if(bad.length) pts.push(tr('ค่ากลางของลดดอกสองแบบต่างกันไม่มาก แต่รอบที่หุ้นลงหนักหลังลดดอกครั้งแรก (' + badTxt + ')' + (allRec ? ' มาพร้อม recession ทุกรอบ' : '') + ' วันลดดอกครั้งแรกจึงไม่ใช่ก้นเสมอไป',
+        'The two kinds of cut have similar medians, but the cycles where stocks fell hard after the first cut (' + badTxt + ')' + (allRec ? ' all came with a recession' : '') + '. The first cut is not always the bottom.'));
+      const hb = S.ev.filter(e => e.type === 'hike' && e.r.spx[h] != null), hUp = hb.filter(e => e.r.spx[h] > 0).length;
+      const lower = G.hike[h].med != null && G.hike[h].med < S.base.spx[h].med;
+      if(hb.length) pts.push(tr('ขึ้นดอกครั้งแรกก็ไม่ใช่ยอดเสมอไป: อีก 12 เดือน S&P 500 ยังสูงกว่าเดิม ' + hUp + ' จาก ' + hb.length + ' รอบ' + (lower ? ' แต่ค่ากลางต่ำกว่าการซื้อเดือนไหนก็ได้' : ''),
+        'The first hike is not always the top either: 12 months later the S&P 500 was higher in ' + hUp + ' of ' + hb.length + ' cycles' + (lower ? ', though the median trails buying in any month.' : '.')));
+    }
     if(has('gold')){
       const G = S.groups.gold, b = S.base.gold[h];
       pts.push(tr('ทองคำอีก 12 เดือน: หลังขึ้นดอกครั้งแรก ค่ากลาง ' + pct(G.hike[h].med, 1) + ' · หลังลดดอกครั้งแรก ' + pct(G.cut[h].med, 1) + ' (มี recession ' + pct(G.cutRec[h].med, 1) + ') · ทุกเดือน ' + pct(b.med, 1),
