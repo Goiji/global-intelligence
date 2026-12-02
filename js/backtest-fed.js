@@ -44,7 +44,7 @@
   async function fcLoad(){
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try{
-      const r = await fetch('/.netlify/functions/fed-cycles?v=1', { signal: ctrl.signal });
+      const r = await fetch('/.netlify/functions/fed-cycles?v=2', { signal: ctrl.signal });
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if(!d || !Array.isArray(d.months) || d.months.length < 400 || !Array.isArray(d.ff) || !Array.isArray(d.events) || d.events.length < 10) throw new Error('bad payload');
@@ -109,7 +109,7 @@
       + as.map(k => '<th style="color:' + C[k] + '">' + NAME[k] + (k === 'btc' ? '<small>' + tr('ตั้งแต่ ', 'since ') + STATS.from.btc.slice(0, 4) + '</small>' : '') + '</th>').join('') + '</tr></thead><tbody>'
       + row(tr('▲ ขึ้นดอกเบี้ยครั้งแรกของรอบ', '▲ First hike of a cycle'), tr('Fed เริ่มขึ้นดอกเบี้ย', 'the Fed starts raising rates'), 'hike')
       + row(tr('▼ ลดดอกครั้งแรก ไม่มี recession', '▼ First cut, no recession'), tr('ลดเพื่อประคองเศรษฐกิจที่ยังโตอยู่', 'cutting while the economy keeps growing'), 'cutNo')
-      + row(tr('▼ ลดดอกครั้งแรก มี recession', '▼ First cut, with recession'), tr('เศรษฐกิจถดถอยตามมาภายใน ' + FC_REC + ' เดือน', 'a recession came within ' + FC_REC + ' months'), 'cutRec')
+      + row(tr('▼ ลดดอกครั้งแรก มี recession', '▼ First cut, with recession'), tr('เศรษฐกิจถดถอยอยู่แล้ว หรือถดถอยตามมาภายใน ' + FC_REC + ' เดือน', 'a recession under way or within ' + FC_REC + ' months'), 'cutRec')
       + row(tr('▼ ลดดอกครั้งแรก ทั้งหมด', '▼ Every first cut'), tr('รวมสองแบบด้านบน', 'both kinds above'), 'cut')
       + row(tr('ทุกเดือน (ไว้เทียบ)', 'Every month (to compare)'), tr('ซื้อเดือนไหนก็ได้ตั้งแต่ปี 1980', 'buying in any month since 1980'), null, true) + '</tbody>';
   }
