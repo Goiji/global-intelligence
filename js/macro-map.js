@@ -208,7 +208,8 @@
       const isFed = n.id === 'fed';
       const col = isFed ? 'var(--accent,#d4b26a)' : toneColor(r && r.score);
       const val = isFed ? (fedRangeText() || '—') : (r ? r.v : '—');
-      const sub = isFed ? (tiltInfo ? tiltLabel(tiltInfo.tilt) : '') : (r ? r.s : tr('ไม่มีข้อมูล', 'no data'));
+      const stale = !isFed && isStale(r);
+      const sub = isFed ? (tiltInfo ? tiltLabel(tiltInfo.tilt) : '') : stale ? '⚠ ' + tr('ค้างตั้งแต่ ', 'Stale since ') + dateOf(r.d) : (r ? r.s : tr('ไม่มีข้อมูล', 'no data'));
       const sc = r && num(r.score) ? r.score : null;
       const badge = isFed || sc == null ? '' : sc > 0.25 ? '▲' : sc < -0.25 ? '▼' : '●';
       const x0 = n.x - n.w / 2, y0 = n.y - n.h / 2, pad = isFed ? 20 : 18;
@@ -219,7 +220,7 @@
         + `<text class="nl" x="${x0 + pad}" y="${y0 + (isFed ? 28 : 25)}">${ICON[n.id] || ''} ${esc(tr(n.th, n.en))}</text>`
         + (badge ? `<text class="badge" x="${x0 + n.w - 14}" y="${y0 + 24}" text-anchor="end" fill="${col}">${badge}</text>` : '')
         + `<text class="nv" x="${x0 + pad}" y="${n.y + (isFed ? 16 : 11)}"${vcol ? ` style="fill:${vcol}"` : ''}>${esc(val)}</text>`
-        + `<text class="ns" x="${x0 + pad}" y="${y0 + n.h - (isFed ? 16 : 13)}"${isFed ? ' style="fill:#d4b26a;font-weight:700"' : ''}>${esc(String(sub).length > 29 ? String(sub).slice(0, 28) + '…' : sub)}</text></g>`;
+        + `<text class="ns" x="${x0 + pad}" y="${y0 + n.h - (isFed ? 16 : 13)}"${isFed ? ' style="fill:#d4b26a;font-weight:700"' : stale ? ' style="fill:#f5b942;font-weight:700"' : ''}>${esc(String(sub).length > 29 ? String(sub).slice(0, 28) + '…' : sub)}</text></g>`;
     });
     h += '</svg>';
     map.innerHTML = h;
@@ -253,7 +254,16 @@
     let when = per ? (r.cad === 'quarterly' ? quarterOf(r.d) : monthOf(r.d)) : dateOf(r.d);
     if(r.cad === 'live' && r.t){ try{ when = new Date(r.t).toLocaleString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }catch(e){} }
     const c = CAD[r.cad];
-    return tr('ข้อมูลล่าสุด: ', 'Latest data: ') + when + (c ? ' · ' + tr(c[0], c[1]) : '');
+    return tr('ข้อมูลล่าสุด: ', 'Latest data: ') + when + (c ? ' · ' + tr(c[0], c[1]) : '')
+      + (isStale(r) ? ' · ⚠ ' + tr('ตัวเลขนี้ค้างนานกว่าปกติ แหล่งข้อมูลอาจหยุดอัปเดต', 'older than usual, the source may have stopped updating') : '');
+  }
+  // A box is "stale" when its latest figure is older than its source normally allows (weekends and
+  // release lags included), e.g. a source stopped publishing or our fetch fell back to an old copy.
+  const MAX_AGE_DAYS = { live: 4, daily: 6, weekly: 12, monthly: 100, quarterly: 230 };
+  function isStale(r, now){
+    if(!r || !r.d || !MAX_AGE_DAYS[r.cad]) return false;
+    const t = Date.parse(r.d + 'T00:00:00Z');
+    return isFinite(t) && ((now || Date.now()) - t) / 864e5 > MAX_AGE_DAYS[r.cad];
   }
   function quarterOf(iso){ const m = /^(\d{4})-(\d{2})/.exec(iso || ''); return m ? 'Q' + (Math.floor((+m[2] - 1) / 3) + 1) + ' ' + m[1] : iso; }
   function fedRangeText(){
@@ -544,5 +554,5 @@
 
   drawStatic();
   renderAll();
-  window.MM = { NODES, EDGES, SCEN, ROWS, READ, D, chg30, riseFromLow, oddsSummary, klinePct, computeTilt, matchScore, actuals, renderAll, tiltLabel };
+  window.MM = { isStale, NODES, EDGES, SCEN, ROWS, READ, D, chg30, riseFromLow, oddsSummary, klinePct, computeTilt, matchScore, actuals, renderAll, tiltLabel };
 })();
