@@ -174,3 +174,17 @@ test('page: each map box says how fresh its number is and how often it changes',
   });
   assert.match(src, /ข้อมูลล่าสุด: /);
 });
+
+test('page: a box is flagged stale only when its figure is older than its source normally allows', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const now = Date.parse('2026-12-02T02:00:00Z');
+  const st = (d, cad) => sb.MM.isStale({ d, cad }, now);
+  assert.equal(st('2026-11-28', 'daily'), false);      // a weekend plus a day of lag is normal
+  assert.equal(st('2026-11-24', 'daily'), true);       // the old FRED oil copy would have been flagged
+  assert.equal(st('2026-11-27', 'live'), true);
+  assert.equal(st('2026-10-01', 'monthly'), false);    // October PCE is the newest until late December
+  assert.equal(st('2026-07-01', 'monthly'), true);
+  assert.equal(st('2026-07-01', 'quarterly'), false);  // Q3 productivity stays newest until early February
+  assert.equal(st('2026-04-01', 'quarterly'), true);   // the old GFDEBTN copy (Q2) would have been flagged
+  assert.equal(sb.MM.isStale(null), false);
+});
