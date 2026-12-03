@@ -3280,6 +3280,25 @@
       return parts.length ? '<br><span class="cal-fc">' + tr('ตลาดคาด: ', 'Forecast: ') + parts.join(' · ') + '</span>' : '';
     }catch(err){ return ''; }
   }
+  // แถวในปฏิทินที่มีการ์ดตัวเลขบนหน้านี้ → กดแล้วเลื่อนไปการ์ดนั้น (แถวที่ไม่มีการ์ด เช่น GDP/JOLTS กดไม่ได้)
+  const CAL_CARD = { cpi:'cpiYoy', jobs:'nfp', ppi:'ppiHead', claims:'claims', pce:'corePce', fomc:'fedRange',
+    retail:'retailSales', ismMfg:'ismMfg', ismSvc:'ismSvc' };
+  function calTarget(key){ const id = CAL_CARD[key]; const n = id && el(id); return n && n.closest && n.closest('.metric') ? id : ''; }
+  (function(){
+    const box = el('calList'); if(!box || !box.addEventListener) return;
+    const go = function(e){
+      const t = e.target && e.target.closest ? e.target.closest('.cal-item[data-go]') : null; if(!t) return;
+      if(e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+      const n = el(t.dataset.go), card = n && n.closest ? n.closest('.metric') : null; if(!card) return;
+      e.preventDefault();
+      const tab = card.closest && card.closest('.tabpage');
+      if(tab && !tab.classList.contains('active')){ const b = document.querySelector('.tabbtn[data-tab="' + tab.id + '"]'); if(b) b.click(); }
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+      setTimeout(function(){ card.classList.remove('flash'); }, 1600);
+    };
+    box.addEventListener('click', go); box.addEventListener('keydown', go);
+  })();
   function renderCalendar(events){
     const box = el('calList');
     if(!box) return;
@@ -3294,9 +3313,10 @@
       const dayTh = new Date(Date.UTC(+p.year, +p.month - 1, +p.day)).getUTCDay();
       const diffDays = Math.round((Date.UTC(+p.year, +p.month - 1, +p.day) - Date.UTC(+today.year, +today.month - 1, +today.day)) / 86400000);
       const when = diffDays <= 0 ? tr('วันนี้', 'Today') : diffDays === 1 ? tr('พรุ่งนี้', 'Tomorrow') : tr('อีก ' + diffDays + ' วัน', 'In ' + diffDays + ' days');
-      return '<div class="cal-item' + (CAL_HIGH[e.key] ? ' hi' : '') + '">'
+      const go = calTarget(e.key);
+      return '<div class="cal-item' + (CAL_HIGH[e.key] ? ' hi' : '') + (go ? ' go" data-go="' + go + '" role="button" tabindex="0" title="' + esc(tr('กดเพื่อไปที่การ์ดตัวเลขนี้', 'Go to this number\'s card')) : '') + '">'
         + '<div class="cal-date"><b>' + esc(+p.day) + '</b><span>' + esc(TH_MONTHS[+p.month - 1]) + '</span></div>'
-        + '<div class="cal-name">' + esc(L[0]) + '<small>' + esc(TH_DOW[dayTh] + ' ' + (e.at ? p.hour + ':' + p.minute + TIME_SUFFIX : '') + (L[1] ? ' · ' + L[1] : '')) + calForecast(e) + '</small></div>'
+        + '<div class="cal-name">' + esc(L[0]) + (go ? '<span class="cal-go" aria-hidden="true">›</span>' : '') + '<small>' + esc(TH_DOW[dayTh] + ' ' + (e.at ? p.hour + ':' + p.minute + TIME_SUFFIX : '') + (L[1] ? ' · ' + L[1] : '')) + calForecast(e) + '</small></div>'
         + '<div class="cal-when' + (diffDays <= 1 ? ' soon' : '') + '">' + esc(when) + '</div>'
         + '</div>';
     }).join('');

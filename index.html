@@ -901,6 +901,9 @@ body{margin:0}
   .cal-list{display:flex;flex-direction:column}
   .cal-item{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line-soft)}
   .cal-item:last-child{border-bottom:0}
+  .cal-item.go{cursor:pointer;border-radius:10px;transition:background .2s}
+  .cal-item.go:hover,.cal-item.go:focus-visible{background:rgba(212,178,106,.06);outline:none}
+  .cal-go{margin-left:6px;color:var(--accent-hi);opacity:.7;font-weight:400}
   .cal-date{text-align:center;border:1px solid var(--line);border-radius:12px;padding:6px 0;line-height:1.15}
   .cal-date b{display:block;font-size:20px;color:#f6f1e6}
   .cal-date span{font-size:10px;color:var(--muted);letter-spacing:.08em}
@@ -1728,7 +1731,7 @@ window.setHeaderStamp = function(){
 };
 window.setHeaderStamp();
 </script>
-<script src="js/overview.js?v=bf8ca5d6ab"></script>
+<script src="js/overview.js?v=a3f940b099"></script>
 <script src="js/allocation.js?v=a3fd52247a"></script>
 <script src="js/credit-spreads.js?v=12bb577450"></script>
 
