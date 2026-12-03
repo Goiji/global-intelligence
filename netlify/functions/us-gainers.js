@@ -62,7 +62,7 @@ const UNIVERSE = [
   ['JD', 'JD.com'], ['NU', 'Nu Holdings'], ['ON', 'ON Semi'], ['MCHP', 'Microchip'], ['NXPI', 'NXP'],
   ['MPWR', 'Monolithic Power'], ['TER', 'Teradyne'], ['ENPH', 'Enphase'], ['FSLR', 'First Solar'],
   ['OKLO', 'Oklo'], ['SMR', 'NuScale'], ['IONQ', 'IonQ'], ['RGTI', 'Rigetti'], ['QBTS', 'D-Wave'],
-  ['ASTS', 'AST SpaceMobile'], ['RKLB', 'Rocket Lab'], ['SPCX', 'SpaceX'], ['CIEN', 'Ciena'],
+  ['ASTS', 'AST SpaceMobile'], ['RKLB', 'Rocket Lab'], ['SPCX', 'SpaceX'], ['ANT', 'Anthropic'], ['CIEN', 'Ciena'],
   ['COHR', 'Coherent'], ['LITE', 'Lumentum'], ['CLS', 'Celestica'], ['ALAB', 'Astera Labs'],
   ['CRDO', 'Credo'], ['NTAP', 'NetApp'], ['HPE', 'HPE'], ['HPQ', 'HP'], ['ANF', 'Abercrombie'],
   ['ELV', 'Elevance'], ['CI', 'Cigna'], ['CVS', 'CVS'], ['HUM', 'Humana'], ['REGN', 'Regeneron'],

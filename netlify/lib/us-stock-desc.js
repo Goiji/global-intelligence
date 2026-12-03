@@ -175,6 +175,7 @@ module.exports = {
   ASTS: ['ดาวเทียมเชื่อมสัญญาณมือถือตรง', 'Satellites that connect straight to phones'],
   RKLB: ['จรวดขนาดเล็กและชิ้นส่วนดาวเทียม', 'Small rockets and satellite parts'],
   SPCX: ['จรวด Falcon และอินเทอร์เน็ตดาวเทียม Starlink', 'Falcon rockets and Starlink satellite internet'],
+  ANT: ['บริษัทผู้สร้าง AI ชื่อ Claude', 'Maker of the Claude AI models'],
   CIEN: ['อุปกรณ์เครือข่ายไฟเบอร์ออปติก', 'Fibre-optic network equipment'],
   COHR: ['เลเซอร์และชิ้นส่วนออปติกสำหรับดาต้าเซ็นเตอร์', 'Lasers and optics for data centres'],
   LITE: ['ชิ้นส่วนออปติกสำหรับเครือข่าย AI', 'Optical parts for AI networks'],
