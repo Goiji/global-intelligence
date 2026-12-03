@@ -51,6 +51,15 @@ test('GEX: put-heavy book is negative gamma at spot, zero gamma sits above, hedg
   assert.ok(g.curve.length > 100);
 });
 
+test('GEX: put wall stays at the biggest put strike after price falls below it', () => {
+  const now = NOW, exp = now + 20 * 86400000, F = 56500, yrs = (exp - now) / (365.25 * 86400000);
+  const opt = (strike, type, oi) => ({ strike, type, oi, F, iv: 0.6, T: yrs, expiry: exp, code: 'X' });
+  const opts = [opt(58000, 'P', 13000), opt(56000, 'P', 4000), opt(55000, 'P', 3000), opt(60000, 'C', 9000), opt(62000, 'C', 2000)];
+  const g = T.computeGex(opts, 56500);
+  assert.equal(g.putWall, 58000);
+  assert.equal(g.callWall, 60000);
+});
+
 test('GEX: call-heavy book is positive gamma, dealers hedge against the move', () => {
   const g = T.compute(book({ callOi: 450, putOi: 200 }), NOW).gex;
   assert.ok(g.total > 0);
