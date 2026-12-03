@@ -2952,10 +2952,12 @@ window.setHeaderStamp();
           • ราคาอยู่ <b>เหนือ</b> เส้นนี้ → dealer ขายตอนขึ้น ซื้อตอนลง → ราคามักแกว่งในกรอบ<br>
           • ราคาอยู่ <b>ใต้</b> เส้นนี้ → dealer ขายตามตอนลง ซื้อตามตอนขึ้น → ราคามักวิ่งแรง</p>
           <p><b>🟢 Call wall = เพดาน</b><br>
-          • ราคา (strike) เหนือราคาปัจจุบันที่ call กองหนาที่สุด<br>
+          • ราคา (strike) ที่ call กองหนาที่สุด (คิดจาก gamma)<br>
+          • ถ้าราคาทะลุขึ้นไปเหนือเส้นนี้แล้ว แปลว่าเพดานถูกทะลุ<br>
           • ราคาขึ้นไปใกล้แล้วมักชะลอหรือเด้งลง → มองเป็นแนวต้าน</p>
           <p><b>🔴 Put wall = พื้น</b><br>
-          • ราคา (strike) ใต้ราคาปัจจุบันที่ put กองหนาที่สุด<br>
+          • ราคา (strike) ที่ put กองหนาที่สุด (คิดจาก gamma)<br>
+          • ถ้าราคาหลุดลงมาใต้เส้นนี้แล้ว แปลว่าพื้นแตก ราคามักลงต่อได้ง่ายขึ้น<br>
           • ราคาลงมาใกล้แล้วมักชะลอหรือเด้งขึ้น → มองเป็นแนวรับ</p>
           <p><b>⚪ Max pain = จุดที่คนซื้อ option เจ็บสุด</b><br>
           • ถ้า option หมดอายุที่ราคานี้ คนซื้อ option ขาดทุนรวมมากที่สุด<br>
@@ -2979,10 +2981,12 @@ window.setHeaderStamp();
           • Price <b>above</b> it → dealers sell rallies and buy dips → price tends to stay in a range<br>
           • Price <b>below</b> it → dealers sell into falls and buy into rallies → price tends to move hard</p>
           <p><b>🟢 Call wall = the ceiling</b><br>
-          • The strike above price with the most calls stacked<br>
+          • The strike with the most calls stacked (by gamma)<br>
+          • If price is already above it, the ceiling has been broken<br>
           • Price often stalls or turns down near it → read as resistance</p>
           <p><b>🔴 Put wall = the floor</b><br>
-          • The strike below price with the most puts stacked<br>
+          • The strike with the most puts stacked (by gamma)<br>
+          • If price is already below it, the floor has broken and price can fall further more easily<br>
           • Price often stalls or bounces near it → read as support</p>
           <p><b>⚪ Max pain = where option buyers hurt most</b><br>
           • If options expire at this price, option buyers lose the most in total<br>

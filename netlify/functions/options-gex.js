@@ -267,9 +267,11 @@ function computeGex(options, spot) {
     return { move: mv, price: Math.round(spot * (1 + mv)), btc: Math.round(btc), usd: Math.round(btc * spot * (1 + mv)) };
   });
 
-  // walls: the strike above spot with the most call gamma, and below spot with the most put gamma
-  const cw = byStrike.filter((r) => r.k >= spot).reduce((a, r) => (!a || r.call > a.call ? r : a), null);
-  const pw = byStrike.filter((r) => r.k <= spot).reduce((a, r) => (!a || r.put < a.put ? r : a), null);
+  // walls (SpotGamma convention): the strike with the most call gamma and the one with the most put gamma,
+  // wherever spot is. Limiting them to one side of spot made the put wall slide down with price after a
+  // drop (spot 56.5k: shown 56k although 58k held far more put gamma), so a broken floor never showed.
+  const cw = byStrike.reduce((a, r) => (!a || r.call > a.call ? r : a), null);
+  const pw = byStrike.reduce((a, r) => (!a || r.put < a.put ? r : a), null);
 
   // how much of today's gamma each expiry carries (top 6)
   const byExp = new Map();
