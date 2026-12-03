@@ -661,6 +661,22 @@
   }
 
   // ---------- 4) Strategy ----------
+  // mNAV = มูลค่าบริษัท ÷ มูลค่า BTC ที่ถือ · โซน: ต่ำกว่า 1 ถูก · 1–2 ปกติ · 2 ขึ้นไปแพง
+  function mnavZone(m){
+    const x = m.toFixed(2) + '×';
+    if(m < 1) return { zone: 'cheap',
+      tile: tr('🟢 ถูก: หุ้นถูกกว่า BTC ที่บริษัทถือ', '🟢 Cheap: shares worth less than its BTC'),
+      point: tr('mNAV ' + x + ' หุ้นถูกกว่า BTC ที่บริษัทถือ ซื้อหุ้นเท่ากับได้ BTC ลดราคา แต่บริษัทออกหุ้นมาซื้อ BTC เพิ่มไม่คุ้มแล้ว แรงซื้อจาก Strategy จะลดลง และถ้าต้องหาเงินจ่ายหนี้ อาจต้องขาย BTC',
+        'mNAV ' + x + ': the shares are worth less than the BTC held, so buying them gets you BTC at a discount, but issuing shares to buy BTC no longer pays, so Strategy\'s buying slows, and if it needs cash for its debt it may have to sell BTC.') };
+    if(m < 2) return { zone: 'normal',
+      tile: tr('🟡 ปกติ: แพงกว่า BTC ที่ถือไม่มาก', '🟡 Normal: a modest premium over its BTC'),
+      point: tr('mNAV ' + x + ' ราคาหุ้นสูงกว่า BTC ที่ถืออยู่บ้าง ยังไม่แพงเกินไป บริษัทยังออกหุ้นมาซื้อ BTC เพิ่มได้คุ้ม',
+        'mNAV ' + x + ': the shares carry a modest premium over the BTC held, not stretched, and issuing shares to buy more BTC still pays.') };
+    return { zone: 'rich',
+      tile: tr('🔴 แพง: จ่ายเกิน BTC ที่ได้เท่าตัวขึ้นไป', '🔴 Expensive: paying 2× or more for its BTC'),
+      point: tr('mNAV ' + x + ' หุ้นแพงกว่า BTC ที่ถือเท่าตัวขึ้นไป บริษัทออกหุ้นมาซื้อ BTC ได้คุ้มมาก แต่คนซื้อหุ้นตอนนี้จ่ายเกินของจริง ถ้าตลาดหมดความนิยม หุ้นจะร่วงแรงกว่า BTC',
+        'mNAV ' + x + ': the shares cost twice or more the BTC held; issuing shares to buy BTC pays very well, but buyers now overpay, and if the hype fades the shares fall harder than BTC.') };
+  }
   function mstrSummary(){
     const T = S.T; if(!T) return;
     const s = T.strategy, P = livePrice() || (s.value && s.holdings ? s.value / s.holdings : null), now = Date.now();
@@ -672,7 +688,7 @@
     el('ocMstrTiles').innerHTML = tile(tr('BTC ที่ถือ', 'BTC held'), btcN(s.holdings), (s.pctSupply != null ? s.pctSupply.toFixed(2) + tr('% ของ BTC ทั้งหมด · ', '% of all BTC · ') : '') + tr('มูลค่า ', 'worth ') + usdShort(value), C.lth)
       + tile(tr('ต้นทุนเฉลี่ย', 'Average cost'), usd(avg), tr('จ่ายไปรวม ', 'Paid in total ') + usdShort(s.cost), C.rp)
       + tile(tr('กำไร/ขาดทุน (ยังไม่ขาย)', 'Unrealised profit/loss'), '<span class="' + cls(pnl) + '">' + (pnl > 0 ? '+' : '') + usdShort(pnl) + '</span>', '<b class="' + cls(pnl) + '">' + pct(P / avg - 1) + '</b> ' + tr('เทียบต้นทุน', 'vs cost'))
-      + tile('mNAV', s.mnav != null ? s.mnav.toFixed(2) + '×' : '–', s.mnav == null ? '' : s.mnav < 1 ? tr('หุ้นถูกกว่า BTC ที่บริษัทถือ', 'shares worth less than its BTC') : tr('หุ้นแพงกว่า BTC ที่บริษัทถือ', 'shares worth more than its BTC'));
+      + tile('mNAV', s.mnav != null ? s.mnav.toFixed(2) + '×' : '–', s.mnav == null ? '' : mnavZone(s.mnav).tile);
     const pts = [];
     pts.push(P < avg
       ? tr('BTC ต้องขึ้นอีก ' + pct(avg / P - 1) + ' ไปที่ ' + usd(avg) + ' พอร์ตของ Strategy ถึงจะกลับมาเท่าทุน', 'BTC has to rise ' + pct(avg / P - 1) + ' to ' + usd(avg) + ' for Strategy\'s stack to break even.')
@@ -680,9 +696,7 @@
     if(st.lastBuy) pts.push(tr('ซื้อล่าสุด ' + dLong(Date.parse(st.lastBuy.date)) + ' จำนวน ' + btcN(st.lastBuy.btc) + ' BTC' + (st.lastBuy.usd ? ' เฉลี่ย ' + usd(st.lastBuy.usd / st.lastBuy.btc) + '/BTC' : '') + ' · 30 วันล่าสุดซื้อรวม ' + btcN(st.bought30) + ' BTC · 90 วัน ' + btcN(st.bought90) + ' BTC',
       'Latest buy ' + dLong(Date.parse(st.lastBuy.date)) + ': ' + btcN(st.lastBuy.btc) + ' BTC' + (st.lastBuy.usd ? ' at ' + usd(st.lastBuy.usd / st.lastBuy.btc) + '/BTC' : '') + ' · bought ' + btcN(st.bought30) + ' BTC in the last 30 days, ' + btcN(st.bought90) + ' in 90 days.'));
     if(st.sells365) pts.push(tr('ในรอบ 12 เดือน Strategy ขาย BTC ' + st.sells365 + ' ครั้ง รวม ' + btcN(st.sold365) + ' BTC (ดูรายการด้านล่าง)', 'In the last 12 months Strategy sold BTC ' + st.sells365 + ' times, ' + btcN(st.sold365) + ' BTC in total (see the list below).'));
-    if(s.mnav != null) pts.push(s.mnav < 1
-      ? tr('mNAV ' + s.mnav.toFixed(2) + ' คือตลาดให้ราคาหุ้นต่ำกว่า BTC ที่บริษัทถือ การออกหุ้นใหม่มาซื้อ BTC จะลดมูลค่าต่อหุ้น จึงซื้อเพิ่มได้ยากขึ้น', 'An mNAV of ' + s.mnav.toFixed(2) + ' means the market values the shares below the BTC held, so issuing shares to buy more BTC dilutes holders and gets harder.')
-      : tr('mNAV ' + s.mnav.toFixed(2) + ' คือตลาดให้ราคาหุ้นสูงกว่า BTC ที่ถือ บริษัทยังออกหุ้นมาซื้อ BTC เพิ่มได้คุ้ม', 'An mNAV of ' + s.mnav.toFixed(2) + ' means the shares are valued above the BTC held, so issuing shares to buy more BTC still adds BTC per share.'));
+    if(s.mnav != null) pts.push(mnavZone(s.mnav).point);
     el('ocMstrPoints').innerHTML = pts.map(x => '<li>' + x + '</li>').join('');
     el('ocMstrTx').innerHTML = '<thead><tr><th>' + tr('วันที่', 'Date') + '</th><th>' + tr('รายการ', 'Type') + '</th><th>BTC</th><th>' + tr('ราคาเฉลี่ย', 'Avg price') + '</th><th>' + tr('ถือรวม', 'Holdings') + '</th><th></th></tr></thead><tbody>'
       + T.tx.slice(-8).reverse().map(t => '<tr><td>' + dLong(Date.parse(t.date)) + '</td><td class="' + (t.type === 'buy' ? 'oc-up' : 'oc-dn') + '">' + (t.type === 'buy' ? tr('ซื้อ', 'Buy') : tr('ขาย', 'Sell')) + '</td><td>' + btcN(t.btc) + '</td><td>' + (t.usd ? usd(t.usd / t.btc) : '–') + '</td><td>' + btcN(t.balance) + '</td><td>'
@@ -793,5 +807,5 @@
     if(document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
 
-  window.__oc = { cotShapeRaw, cotPrep, cotHits, cotChg, cotPublish, COT_PCT, piCycle, piZone, sma, ocBuildPrice, ocShapeTreasury, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, shareBelow, ocChart, S, renderAll };   // tests
+  window.__oc = { cotShapeRaw, cotPrep, cotHits, cotChg, cotPublish, COT_PCT, piCycle, piZone, sma, ocBuildPrice, ocShapeTreasury, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, mnavZone, shareBelow, ocChart, S, renderAll };   // tests
 })();

@@ -3293,12 +3293,20 @@ window.setHeaderStamp();
         <div class="i18n-th">
         <p><b>Strategy</b> (ชื่อเดิม MicroStrategy นำโดย Michael Saylor) เป็นบริษัทจดทะเบียนที่ถือ BTC มากที่สุดในโลก ซื้อด้วยเงินจากการออกหุ้นและหุ้นกู้</p>
         <p><b>ต้นทุนเฉลี่ย</b> = เงินที่จ่ายซื้อทั้งหมด ÷ จำนวน BTC · <b>กำไร/ขาดทุน</b> คิดจากราคา BTC ตอนนี้ (ยังไม่ได้ขายจริง)</p>
-        <p><b>mNAV</b> = มูลค่าบริษัทในตลาดหุ้น ÷ มูลค่า BTC ที่ถือ · ต่ำกว่า 1 = หุ้นถูกกว่า BTC ที่บริษัทมี ทำให้การออกหุ้นมาซื้อ BTC เพิ่มยากขึ้น</p>
+        <p><b>mNAV คืออะไร:</b> มูลค่าบริษัทในตลาดหุ้น ÷ มูลค่า BTC ที่บริษัทถือ · บอกว่าคนซื้อหุ้นจ่ายแพงกว่า BTC ที่อยู่ข้างในกี่เท่า · เช่น 1.5× = จ่าย 150 บาท ได้ BTC มูลค่า 100 บาท</p>
+        <p><b>ถูกหรือแพง:</b> 🟢 ต่ำกว่า 1 = หุ้นถูกกว่า BTC ที่บริษัทถือ (ได้ BTC ลดราคา) · 🟡 1–2 = ราคาปกติ แพงกว่า BTC ไม่มาก · 🔴 2 ขึ้นไป = หุ้นแพง จ่ายเกิน BTC ที่ได้จริงเท่าตัวขึ้นไป (ปลายปี 2024 เคยขึ้นไปราว 3 เท่า)</p>
+        <p><b>mNAV สูงดียังไง:</b> บริษัทออกหุ้นใหม่ขายแพง แล้วเอาเงินไปซื้อ BTC ได้มากกว่าที่เสียไป · BTC ต่อหุ้นเพิ่มขึ้น คนถือหุ้นเดิมได้ประโยชน์ · Strategy ซื้อ BTC ได้เยอะ เป็นแรงซื้อก้อนใหญ่ในตลาด</p>
+        <p><b>mNAV สูงเสียยังไง:</b> คนซื้อหุ้นตอนนี้จ่ายแพงกว่า BTC จริง · ถ้าตลาดหมดความนิยม ส่วนที่จ่ายเกินหายได้เร็ว หุ้นจะร่วงแรงกว่า BTC</p>
+        <p><b>mNAV ต่ำกว่า 1 หมายความว่า:</b> ซื้อหุ้นแล้วได้ BTC ถูกกว่าซื้อเอง · แต่บริษัทออกหุ้นมาซื้อ BTC เพิ่มไม่คุ้ม แรงซื้อ BTC จาก Strategy จะลดลง · ถ้าต้องหาเงินจ่ายดอกเบี้ยหรือหนี้ อาจต้องขาย BTC ออกมา</p>
         </div>
         <div class="i18n-en" lang="en">
         <p><b>Strategy</b> (formerly MicroStrategy, led by Michael Saylor) is the listed company holding the most BTC, bought with money raised from shares and debt.</p>
         <p><b>Average cost</b> = total paid ÷ BTC held · <b>profit/loss</b> uses today's BTC price (not realised).</p>
-        <p><b>mNAV</b> = the company's stock-market value ÷ the value of its BTC · below 1 = the shares are worth less than the BTC it holds, which makes issuing shares to buy more BTC harder.</p>
+        <p><b>What mNAV is:</b> the company's stock-market value ÷ the value of the BTC it holds · how many times more share buyers pay than the BTC inside · e.g. 1.5× = pay $150, get $100 of BTC</p>
+        <p><b>Cheap or expensive:</b> 🟢 below 1 = shares worth less than its BTC (BTC at a discount) · 🟡 1–2 = normal, a modest premium over its BTC · 🔴 2 and up = expensive, paying double or more for the BTC you get (it reached about 3× in late 2024)</p>
+        <p><b>Why a high mNAV helps:</b> the company sells new shares at a high price and buys more BTC than it gives away · BTC per share goes up, which helps existing holders · Strategy can buy a lot of BTC, a big source of buying in the market</p>
+        <p><b>Why a high mNAV hurts:</b> buyers now pay more than the BTC is worth · if the hype fades the extra can vanish fast and the shares fall harder than BTC</p>
+        <p><b>What below 1 means:</b> buying the shares gets you BTC cheaper than buying it yourself · but issuing shares to buy BTC no longer pays, so Strategy's BTC buying slows · if it needs cash for interest or debt, it may have to sell BTC</p>
         </div>
       </div></div></h2>
       <div class="oc-asof" id="ocMstrAsOf"></div>
@@ -3384,7 +3392,7 @@ window.setHeaderStamp();
   #btcTab .oc-table small{color:var(--muted);font-size:11px}
 </style>
 
-<script src="js/btc-onchain.js?v=2cdea577ed"></script>
+<script src="js/btc-onchain.js?v=8def27cbbe"></script>
 
 </section>
 

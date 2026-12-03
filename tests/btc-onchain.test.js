@@ -256,3 +256,14 @@ test('btc-treasury handler: a list one filing behind the total is cached briefly
   assert.equal(treasury.__test.current([{ btc: 21454, balance: 21454 }, { btc: 457, balance: 851305 }], 852500), false);
   assert.equal(treasury.__test.current([{ btc: 21454, balance: 21454 }, { btc: 1195, balance: 852500 }], 852500), true);
 });
+
+test('btc-onchain: mNAV zones read cheap below 1, normal 1–2, expensive from 2', async () => {
+  const sb = await page();
+  const { mnavZone } = sb.__oc;
+  assert.equal(mnavZone(0.82).zone, 'cheap');
+  assert.equal(mnavZone(1).zone, 'normal');
+  assert.equal(mnavZone(1.99).zone, 'normal');
+  assert.equal(mnavZone(2).zone, 'rich');
+  assert.match(mnavZone(0.82).point, /0\.82×/);
+  assert.match(mnavZone(2.5).tile, /🔴/);
+});
