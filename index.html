@@ -379,9 +379,12 @@ body{margin:0}
   #btcTab .gex-lv-days{margin:8px 0 6px;}
   /* grid items default to min-width:auto, so the 560px-wide levels chart below widened every BTC card on phones */
   #btcTab .grid > *{min-width:0;}
-  #btcTab .gex-levels{position:relative; overflow-x:auto;}
-  #btcTab .gex-levels svg{display:block; width:100%; height:auto; min-width:560px;}
+  #btcTab .gex-levels{position:relative; overflow:hidden;}
+  #btcTab .gex-levels svg{display:block; width:100%; height:auto;}
   #btcTab .gex-levels text{font-family:inherit;}
+  #btcTab .gex-levels{cursor:grab; touch-action:pan-y; user-select:none; -webkit-user-select:none;}
+  #btcTab .gex-levels.grab{cursor:grabbing;}
+  #btcTab .gex-lv-hint{font-size:11px; margin:2px 0 0;}
   #btcTab .gex-lv-note{font-size:11.5px; line-height:1.6; margin:6px 0 0;}
   #btcTab .gx{border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:rgba(255,255,255,.025); min-width:0;}
   #btcTab .gx.zg{border-color:rgba(244,201,93,.45); background:rgba(244,201,93,.06);}
@@ -3017,9 +3020,10 @@ window.setHeaderStamp();
       <div class="gex-meaning" id="gexMeaning" data-en="Loading…">กำลังโหลด…</div>
       <div class="model-note" data-en="⚙️ Model, not a ledger: options from Deribit, OKX, Bybit and Binance (not IBIT or CME), and it assumes dealers are long calls and short puts. Read the figures as rough size and direction.">⚙️ เป็นแบบจำลอง ไม่ใช่สถานะจริง: นับ option จาก Deribit, OKX, Bybit และ Binance (ไม่รวม IBIT และ CME) และสมมติว่า dealer ถือ call ยาว/put สั้น ตัวเลขจึงบอกได้แค่ขนาดและทิศทางคร่าว ๆ</div>
       <h3 class="gex-sub" data-en="BTC price against the option levels">ราคา BTC เทียบกับระดับจาก option</h3>
-      <div class="liq-ranges gex-lv-days" id="gexLvDays" role="group" aria-label="ช่วงเวลา" data-en-aria="Period"><button type="button" data-days="60" data-en="60 days">60 วัน</button><button type="button" data-days="120" class="on" data-en="120 days">120 วัน</button><button type="button" data-days="180" data-en="180 days">180 วัน</button></div>
+      <div class="liq-ranges gex-lv-days" id="gexLvDays" role="group" aria-label="ช่วงเวลา" data-en-aria="Period"><button type="button" data-days="60" data-en="60 days">60 วัน</button><button type="button" data-days="120" class="on" data-en="120 days">120 วัน</button><button type="button" data-days="180" data-en="180 days">180 วัน</button><button type="button" class="gex-lv-reset" data-en="Reset view">กลับค่าเริ่มต้น</button></div>
       <div class="gex-levels" id="gexLevels"><p class="muted" data-en="Loading…">กำลังโหลด…</p></div>
       <div class="gex-legend" id="gexLvLegend"><span><i class="ln" style="border-color:#45d483"></i>Call wall</span><span><i class="ln" style="border-color:#ff6577"></i>Put wall</span><span><i class="ln dash" style="border-color:#f4c95d"></i><span data-en="Zero gamma (flip)">Zero gamma (จุดเปลี่ยน)</span></span><span><i class="ln dash" style="border-color:#b8c0d4"></i>Max pain</span><span id="gexLvHist" hidden><i class="ln" style="border-color:rgba(184,192,212,.45)"></i><span data-en="Faint steps = each day's saved levels">เส้นจาง = ระดับที่บันทึกไว้แต่ละวัน</span></span></div>
+      <p class="muted gex-lv-hint" data-en="Drag to move the chart · scroll or pinch to zoom · double-click or “Reset view” to go back">ลากเพื่อเลื่อนกราฟ · scroll หรือถ่างนิ้วเพื่อซูม · ดับเบิลคลิกหรือกด “กลับค่าเริ่มต้น” เพื่อกลับมาเหมือนเดิม</p>
       <p class="muted gex-lv-note" id="gexLvNote"></p>
       <div class="gex-cols"><span data-en="GEX by strike ($ per 1% move)">GEX แยกตาม strike ($ ต่อราคาขยับ 1%)</span><span data-en="If price were here: total GEX">ถ้าราคาอยู่ตรงนี้: GEX รวม</span></div>
       <div class="gex-wrap" id="gexWrap"><div class="gex-svg" id="gexChart"></div><div class="liq-hover" id="gexHover" hidden></div></div>
@@ -3338,7 +3342,7 @@ window.setHeaderStamp();
 
 </div>
 
-<script src="js/btc.js?v=dc883c73fd"></script>
+<script src="js/btc.js?v=659b0f5156"></script>
 <script src="js/btc-lsr.js?v=6bbbb3950f"></script>
 <script src="js/btc-vprofile.js?v=80245575d5"></script>
 

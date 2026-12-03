@@ -1343,13 +1343,22 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   }
   // ราคา BTC รายวัน (Deribit perp) กับเส้นระดับจาก option: call wall, put wall, zero gamma, max pain
   // เส้นจางแบบขั้นบันได = ระดับที่บันทึกไว้แต่ละวัน (เริ่มเก็บ 29 พ.ย. 2026) ไว้ดูย้อนหลังว่าราคาเคารพระดับไหม
+  // เลื่อน/ซูมได้: ลากซ้ายขวา = เลื่อนเวลา, ลากขึ้นลง = เลื่อนราคา, scroll/pinch = ซูม, ดับเบิลคลิก = กลับค่าเริ่มต้น
   let gexLvDays = 120;
+  const gexLvView = { off: 0, n: null, yShift: 0, yZoom: 1 };
+  function gexLvReset(){ gexLvView.off = 0; gexLvView.n = null; gexLvView.yShift = 0; gexLvView.yZoom = 1; }
   function renderGexLevels(){
     const d = gexState.data, box = el('gexLevels'); if(!box || !d) return;
     const C = d.candles || [];
     if(C.length < 10){ box.innerHTML = '<p class="muted">' + tr('ยังโหลดราคาย้อนหลังไม่ได้', 'Price history has not loaded') + '</p>'; return; }
-    const cs = C.slice(-gexLvDays), g = d.gex, mp = g.maxPain || {};
-    const W = 900, H = 330, L = 10, R = 168, T = 12, B = 24, n = cs.length, pw = (W - L - R) / n;
+    const tot = C.length, v = gexLvView;
+    v.n = Math.max(15, Math.min(tot, Math.round(v.n || gexLvDays)));
+    v.off = Math.max(0, Math.min(tot - v.n, v.off));
+    const off = Math.round(v.off), cs = C.slice(tot - off - v.n, tot - off), g = d.gex, mp = g.maxPain || {};
+    // วาดตามความกว้างจริงของกล่อง ตัวหนังสือจึงไม่เล็กลงบนมือถือ และไม่ต้องเลื่อนกล่องซ้ายขวา
+    const W = Math.max(320, Math.round(box.clientWidth || 900)), narrow = W < 600;
+    const H = narrow ? 300 : 330, L = 10, R = narrow ? 150 : 168, T = 12, B = 24, n = cs.length, pw = (W - L - R) / n;
+    const tagX = W - R + (narrow ? 42 : 52), tagW = R - (narrow ? 44 : 54);
     const lv = [
       { k: 'cw', v: g.callWall, c: '#45d483', name: 'Call wall' },
       { k: 'mp', v: mp.all, c: '#b8c0d4', name: 'Max pain', dash: '2 4' },
@@ -1359,13 +1368,18 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     let lo = Infinity, hi = -Infinity;
     cs.forEach(c => { lo = Math.min(lo, c[3]); hi = Math.max(hi, c[2]); });
     lv.forEach(x => { lo = Math.min(lo, x.v); hi = Math.max(hi, x.v); });
-    const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+    // ขอบบน-ล่างเผื่อไว้ 10% ราคาและเส้นจะไม่ชนขอบ แล้วค่อยใช้การซูม/เลื่อนแกนราคาของผู้ใช้
+    const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+    { const mid = (lo + hi) / 2 + v.yShift * (hi - lo), half = (hi - lo) / 2 / v.yZoom; lo = mid - half; hi = mid + half; }
+    gexLvView.geo = { W, L, R, T, B, H, pw, span: hi - lo };
     const y = v => T + (hi - v) / (hi - lo) * (H - T - B), x = i => L + pw * (i + 0.5);
     const s = [];
+    s.push('<defs><clipPath id="gexLvClip"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath></defs>');
     const raw = (hi - lo) / 6, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw) || raw;
-    for(let p = Math.ceil(lo / step) * step; p <= hi; p += step) s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + '" stroke="rgba(255,255,255,.06)"/><text x="' + (W - R + 6) + '" y="' + (y(p) + 3.5).toFixed(1) + '" fill="#6f7a92" font-size="10">' + Math.round(p).toLocaleString('en-US') + '</text>');
+    for(let p = Math.ceil(lo / step) * step; p <= hi; p += step) if(y(p) <= H - B) s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + '" stroke="rgba(255,255,255,.06)"/><text x="' + (W - R + 6) + '" y="' + (y(p) + 3.5).toFixed(1) + '" fill="#6f7a92" font-size="10">' + Math.round(p).toLocaleString('en-US') + '</text>');
     let lastM = '';
     cs.forEach((c, i) => { const m = new Date(c[0]).toISOString().slice(0, 7); if(m !== lastM){ if(lastM) s.push('<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="#6f7a92" font-size="10" text-anchor="middle">' + new Date(c[0]).toLocaleDateString(window.GI_LOCALE || 'th-TH', { month: 'short' }) + '</text>'); lastM = m; } });
+    s.push('<g clip-path="url(#gexLvClip)">');
     // saved daily levels (step lines), only on the days they exist
     const hist = (d.daily || []).filter(r => r && r.d), dayIx = new Map(cs.map((c, i) => [new Date(c[0]).toISOString().slice(0, 10), i]));
     const steps = { cw: '#45d483', pw: '#ff6577', zg: '#f4c95d', mp: '#b8c0d4' };
@@ -1383,22 +1397,60 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       const y1 = y(Math.max(c[1], c[4])), y2 = y(Math.min(c[1], c[4]));
       s.push('<rect x="' + (x(i) - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '" fill="' + col + '" fill-opacity=".8"/>');
     });
-    // today's levels across the chart, labels in the right gutter (nudged apart when close)
-    const tags = lv.map(x2 => ({ ...x2, ty: y(x2.v) })).sort((a, b) => a.ty - b.ty);
+    // today's levels across the chart, labels in the right gutter (nudged apart when close; kept inside the plot)
+    const tags = lv.map(x2 => ({ ...x2, ty: Math.max(T + 8, Math.min(H - B - 8, y(x2.v))) })).sort((a, b) => a.ty - b.ty);
     for(let i = 1; i < tags.length; i++) if(tags[i].ty - tags[i - 1].ty < 17) tags[i].ty = tags[i - 1].ty + 17;
-    tags.forEach(t => {
-      s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t.v).toFixed(1) + '" y2="' + y(t.v).toFixed(1) + '" stroke="' + t.c + '" stroke-width="1.4"' + (t.dash ? ' stroke-dasharray="' + t.dash + '"' : '') + '/>');
-      s.push('<rect x="' + (W - R + 52) + '" y="' + (t.ty - 8).toFixed(1) + '" width="' + (R - 54) + '" height="16" rx="4" fill="#0a0e17" stroke="' + t.c + '" stroke-width=".8"/><text x="' + (W - R + 57) + '" y="' + (t.ty + 4).toFixed(1) + '" fill="' + t.c + '" font-size="10.5" font-weight="700">' + t.name + ' ' + Math.round(t.v).toLocaleString('en-US') + '</text>');
-    });
-    const last = cs[cs.length - 1][4];
+    for(let i = tags.length - 1; i >= 0; i--){ const max = i === tags.length - 1 ? H - B - 8 : tags[i + 1].ty - 17; if(tags[i].ty > max) tags[i].ty = max; }
+    tags.forEach(t => s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t.v).toFixed(1) + '" y2="' + y(t.v).toFixed(1) + '" stroke="' + t.c + '" stroke-width="1.4"' + (t.dash ? ' stroke-dasharray="' + t.dash + '"' : '') + '/>'));
+    const last = C[tot - 1][4];
     s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(last).toFixed(1) + '" y2="' + y(last).toFixed(1) + '" stroke="#ece6d8" stroke-opacity=".5" stroke-dasharray="1 3"/>');
-    box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('ราคา BTC รายวัน กับ call wall, put wall, zero gamma และ max pain', 'Daily BTC price with call wall, put wall, zero gamma and max pain') + '">' + s.join('') + '</svg>';
+    s.push('</g>');
+    tags.forEach(t => {
+      s.push('<rect x="' + tagX + '" y="' + (t.ty - 8).toFixed(1) + '" width="' + tagW + '" height="16" rx="4" fill="#0a0e17" stroke="' + t.c + '" stroke-width=".8"/><text x="' + (tagX + 5) + '" y="' + (t.ty + 4).toFixed(1) + '" fill="' + t.c + '" font-size="' + (narrow ? 9.5 : 10.5) + '" font-weight="700">' + t.name + ' ' + Math.round(t.v).toLocaleString('en-US') + '</text>');
+    });
+    box.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('ราคา BTC รายวัน กับ call wall, put wall, zero gamma และ max pain', 'Daily BTC price with call wall, put wall, zero gamma and max pain') + '">' + s.join('') + '</svg>';
     const hEl = el('gexLvHist'); if(hEl) hEl.hidden = !histDays;
     const note = el('gexLvNote');
     if(note) note.textContent = tr('แท่งเทียน: BTC-PERPETUAL รายวันจาก Deribit · เส้นคือระดับล่าสุดตอนนี้ · Max pain = ราคาที่ถ้า option หมดอายุตรงนั้น คนถือ option ได้เงินคืนน้อยสุด (รวมทุกวันหมดอายุ' + (mp.next && isNum(mp.next.k) ? ', ชุดใกล้สุด ' + mp.next.code + ' อยู่ที่ ' + fmtPx(mp.next.k) : '') + ') · Call/Put wall ในการ์ดนี้ใช้ gamma ไม่ใช่ open interest จึงมักอยู่ใกล้ราคามากกว่าเว็บที่ใช้ OI · เริ่มบันทึกระดับทุกวันตั้งแต่ 29 พ.ย. 2026 (ตอนนี้มี ' + hist.length + ' วัน) · วันที่ 29 พ.ย. คิดจาก Deribit อย่างเดียว ตั้งแต่ 30 พ.ย. 2026 คิดจากทุกกระดานรวมกัน พอครบหลายเดือนจะทำ backtest ได้ว่าราคาเคารพระดับพวกนี้แค่ไหน',
       'Candles: Deribit BTC-PERPETUAL daily · lines are the levels right now · Max pain = the price at which expiring options would pay holders the least (all expiries' + (mp.next && isNum(mp.next.k) ? '; next expiry ' + mp.next.code + ': ' + fmtPx(mp.next.k) : '') + ') · Call/put walls here use gamma, not open interest, so they tend to sit closer to price than on sites that use OI · Levels are saved daily since 29 Nov 2026 (' + hist.length + ' days so far; 29 Nov is Deribit only, from 30 Nov 2026 all exchanges together); after a few months they can be backtested.');
   }
-  (function(){ const b = el('gexLvDays'); if(!b || !b.querySelectorAll) return; b.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { gexLvDays = +btn.dataset.days; b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === btn)); renderGexLevels(); })); })();
+  (function(){ const b = el('gexLvDays'); if(!b || !b.querySelectorAll) return; b.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { if(btn.dataset.days) gexLvDays = +btn.dataset.days; gexLvReset(); b.querySelectorAll('button[data-days]').forEach(x => x.classList.toggle('on', x.dataset.days === String(gexLvDays))); renderGexLevels(); })); })();
+  // ลาก/ซูมกราฟราคา (เมาส์, ทัชแพด, นิ้ว)
+  (function(){
+    const box = el('gexLevels'); if(!box || !box.addEventListener) return;
+    const v = gexLvView, pts = new Map();
+    let last = null, pinch = null, raf = 0;
+    const draw = () => { if(!raf) raf = requestAnimationFrame(() => { raf = 0; renderGexLevels(); }); };
+    const scale = () => 1;
+    function zoomDays(f){ const n0 = v.n || gexLvDays; v.n = Math.round(n0 * f); if(v.n === n0) v.n += f > 1 ? 1 : -1; draw(); }
+    function pan(dx, dy){
+      const gm = v.geo; if(!gm) return;
+      const k = scale();
+      v.off += dx * k / gm.pw;
+      v.yShift += dy * k / (gm.H - gm.T - gm.B) / v.yZoom;
+      draw();
+    }
+    box.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { box.setPointerCapture(e.pointerId); } catch(_){} if(pts.size === 1) last = { x: e.clientX, y: e.clientY, off: v.off }; if(pts.size === 2){ const [a, c] = [...pts.values()]; pinch = { d: Math.hypot(a.x - c.x, a.y - c.y) || 1, n: v.n }; } box.classList.add('grab'); });
+    box.addEventListener('pointermove', (e) => {
+      if(!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if(pts.size === 2 && pinch){ const [a, c] = [...pts.values()]; const dd = Math.hypot(a.x - c.x, a.y - c.y) || 1; v.n = Math.round(pinch.n * pinch.d / dd); draw(); return; }
+      if(!last) return;
+      const dx = e.clientX - last.x, dy = e.clientY - last.y; last.x = e.clientX; last.y = e.clientY;
+      pan(dx, e.pointerType === 'touch' ? 0 : dy);
+    });
+    const up = (e) => { pts.delete(e.pointerId); if(pts.size < 2) pinch = null; if(!pts.size){ last = null; box.classList.remove('grab'); } else { const p = [...pts.values()][0]; last = { x: p.x, y: p.y }; } };
+    box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+    box.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if(e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)){ pan(-(e.deltaX || e.deltaY), 0); return; }
+      zoomDays(e.deltaY > 0 ? 1.12 : 1 / 1.12);
+    }, { passive: false });
+    box.addEventListener('dblclick', () => { gexLvReset(); renderGexLevels(); });
+    let lastW = 0;
+    if(typeof ResizeObserver === 'function') new ResizeObserver(() => { const w = box.clientWidth; if(w && w !== lastW){ lastW = w; renderGexLevels(); } }).observe(box);
+    else window.addEventListener('resize', () => renderGexLevels());
+  })();
 
   // แกนราคาแนวตั้ง ใช้ร่วมกันทั้ง GEX และ volume profile
   function priceAxis(lo, hi, T, H){
