@@ -73,6 +73,7 @@
       : '<li class="z ac-none">' + esc(!(st && st.at)
           ? tr('กำลังจำสถานะของตัวชี้วัดทุกตัวบนเครื่องนี้ (ราว 1 นาทีหลังเปิดหน้า) · ครั้งหน้าที่เปิดเว็บ ถ้ามีตัวไหนเปลี่ยนจะขึ้นที่นี่', 'Remembering every indicator\'s state on this device (about a minute after the page opens) · next time you open the site, anything that changed shows up here')
           : tr('ยังไม่มีตัวชี้วัดไหนเปลี่ยนสถานะใน 7 วันที่ผ่านมา', 'No indicator has changed state in the last 7 days')) + '</li>';
+    renderNews();
     const since = el('alertsSince');
     if(since) since.textContent = st && st.firstAt ? tr('เริ่มจำบนเครื่องนี้ ', 'Watching on this device since ') + new Date(st.firstAt).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short' }) : '';
     const btn = el('alertsNotify');
@@ -83,12 +84,33 @@
     }
   }
 
+  // 🆕 อัปเดตเว็บ (js/site-news.js) · แสดง 6 รายการล่าสุดในรอบ 30 วัน · ที่ปล่อยหลังกดดูกระดิ่งครั้งล่าสุดนับเป็น "ใหม่"
+  // คนที่ไม่เคยกดกระดิ่งเลย นับใหม่เฉพาะรอบ 7 วัน (ไม่ให้ตัวเลขพุ่งตอนเข้าเว็บครั้งแรก)
+  const NEWS_DAYS = 30, NEWS_MAX = 6, NEWS_FRESH_MS = 7 * 86400000;
+  function news(){
+    const now = Date.now();
+    return (window.GI_NEWS || []).map((n) => Object.assign({ t: Date.parse(n.at) }, n))
+      .filter((n) => isFinite(n.t) && n.t <= now + 3600000 && now - n.t < NEWS_DAYS * 86400000)
+      .sort((a, b) => b.t - a.t).slice(0, NEWS_MAX);
+  }
+  function newsIsNew(n, since){ const s = since == null ? seenAt() : since; return s ? n.t > s : Date.now() - n.t < NEWS_FRESH_MS; }
+  let markSince = null; // ตอนเปิดกล่อง: เวลาที่เคยดูครั้งก่อน เพื่อยังติดป้าย "ใหม่" ให้เห็นในรอบที่เปิดนี้
+  function renderNews(){
+    const box = el('alertsNews'), ul = el('alertsNewsList');
+    if(!box || !ul) return;
+    const list = news();
+    box.hidden = !list.length;
+    ul.innerHTML = list.map((n) => '<li class="n' + (newsIsNew(n, markSince) ? ' new' : '') + '"' + (n.go ? ' data-go="' + esc(n.go) + '" tabindex="0" role="link"' : '') + '>'
+      + '<span class="ac-mk">•</span><span class="ac-body"><span class="ac-ft">' + esc(tr(n.th, n.en || n.th)) + '</span></span>'
+      + '<span class="ac-t">' + esc(ago(n.t)) + '</span></li>').join('');
+  }
+
   // ตัวเลขบนกระดิ่ง = รายการที่ยังไม่ได้กดดู (ใหม่กว่าครั้งล่าสุดที่เปิดรายการ)
   function seenAt(){ try{ return Number(localStorage.getItem(KEY + ':seen')) || 0; }catch(e){ return 0; } }
   function badge(log){
     const b = el('alertsBadge'), bell = el('alertsBell');
     if(!b) return;
-    const n = (log || []).filter((c) => c.t > seenAt()).length;
+    const n = (log || []).filter((c) => c.t > seenAt()).length + news().filter((n) => newsIsNew(n)).length;
     b.hidden = !n;
     b.textContent = n > 9 ? '9+' : String(n);
     if(bell) bell.setAttribute('aria-label', tr('สิ่งที่เปลี่ยนไป', 'What changed') + (n ? ' · ' + tr('ใหม่ ' + n + ' รายการ', n + ' new') : ''));
@@ -99,9 +121,10 @@
     card.hidden = !open;
     if(bell) bell.setAttribute('aria-expanded', open ? 'true' : 'false');
     if(open){
+      markSince = seenAt();
       try{ localStorage.setItem(KEY + ':seen', String(Date.now())); }catch(e){}
       render(load());
-    }
+    } else markSince = null;
   }
 
   function notifyOn(){
@@ -185,5 +208,5 @@
   })();
 
   render(load());
-  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge };
+  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge, news, newsIsNew };
 })();
