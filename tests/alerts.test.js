@@ -32,8 +32,8 @@ test('missing indicators keep their old state; the overall tilt is only compared
   assert.equal(b.tilt.btc, 'ow1', 'partial load does not overwrite the tilt');
 });
 
-test('card markup: hidden until there is something, Thai and English explainer, script loaded before the tilt table', () => {
-  assert.match(HTML, /<section class="card full" id="alertsCard" hidden>/);
+test('card markup: always shown (empty state explains itself), Thai and English explainer, script loaded before the tilt table', () => {
+  assert.match(HTML, /<section class="card full" id="alertsCard">/);
   assert.match(HTML, /id="alertsList"/);
   assert.match(HTML, /id="alertsNotify" hidden/);
   assert.ok(HTML.indexOf('js/alerts.js') < HTML.indexOf('js/allocation.js'));
