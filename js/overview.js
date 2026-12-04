@@ -2867,11 +2867,38 @@
       : v >= 1.8 ? extraVerdict('🟢', 'สอดคล้องกับเป้า 2% ของ Fed ไม่ต้องตึงเพิ่ม', 'Consistent with the Fed\'s 2% goal: no need to tighten')
       : extraVerdict('🔵', 'ต่ำ ตลาดกังวลเศรษฐกิจชะลอ', 'Low: market worried about a slowdown');
   }
+  function gdpVerdict(v){
+    return v >= 2 ? extraVerdict('🟢', 'โตดี', 'Growing well')
+      : v >= 0 ? extraVerdict('🟡', 'โตช้า', 'Slow growth')
+      : extraVerdict('🔴', 'เศรษฐกิจหดตัว', 'The economy shrank');
+  }
+  function joltsVerdict(perUnemployed){
+    return perUnemployed >= 1.2 ? extraVerdict('🟢', 'หางานง่าย ตลาดแรงงานแข็ง', 'Easy to find work: strong job market')
+      : perUnemployed >= 0.9 ? extraVerdict('🟡', 'งานกับคนหางานพอๆ กัน', 'Jobs and job seekers roughly balanced')
+      : extraVerdict('🔴', 'งานหายาก ตลาดแรงงานอ่อน', 'Jobs are scarce: weak job market');
+  }
+  function sahmVerdict(v){
+    const p = Math.round(v * 100) / 100;
+    return p >= 0.5 ? extraVerdict('🔴', 'สัญญาณถดถอยทำงานแล้ว', 'Recession signal has triggered')
+      : p >= 0.3 ? extraVerdict('🟡', 'เริ่มเตือน คนว่างงานเพิ่มเร็วขึ้น', 'Early warning: unemployment rising faster')
+      : extraVerdict('🟢', 'ปกติ', 'Normal');
+  }
+  function umichVerdict(v){
+    return v >= 80 ? extraVerdict('🟢', 'คนมั่นใจ', 'Confident')
+      : v >= 60 ? extraVerdict('🟡', 'กังวลบ้าง', 'Somewhat worried')
+      : extraVerdict('🔴', 'กังวลมาก มักใช้จ่ายระวังขึ้น', 'Very worried: tends to spend more carefully');
+  }
+  // "Q3 2026" จากวันแรกของไตรมาส
+  function quarterLabel(date){
+    const m = /^(\d{4})-(\d{2})/.exec(String(date || ''));
+    return m ? 'Q' + (Math.floor((+m[2] - 1) / 3) + 1) + ' ' + m[1] : String(date || '');
+  }
   // ผลเทียบค่าคาด เป็นข้อความเท่านั้น (ไม่กำหนดสี)
   function surpriseWord(dev, near){
     return near ? tr('ตรงคาด', 'in line') : dev > 0 ? tr('สูงกว่าคาด', 'above forecast') : tr('ต่ำกว่าคาด', 'below forecast');
   }
-  window.extraVerdicts = { homeSales: homeSalesVerdict, mortgage: mortgageVerdict, retail: retailVerdict, ism: ismVerdict, breakeven: breakevenVerdict };   // tests
+  window.extraVerdicts = { homeSales: homeSalesVerdict, mortgage: mortgageVerdict, retail: retailVerdict, ism: ismVerdict, breakeven: breakevenVerdict,
+    gdp: gdpVerdict, jolts: joltsVerdict, sahm: sahmVerdict, umich: umichVerdict, quarterLabel: quarterLabel };   // tests
 
   // Real Yield 10 ปี (DFII10) — เกณฑ์เดียว ใช้ทั้งสีการ์ดและกล่องวิเคราะห์ · ทิศทาง 1 เดือนสำคัญกว่าระดับ
   var RY_FAST = 0.25, RY_HIGH = 2, RY_LOW = 1;   // จุด % (0.25 = 25 bp)
@@ -2961,6 +2988,53 @@
       el(row[2]).innerHTML = bv.dot + ' ' + bv.label + tr(' · ปิด ', ' · close ') + esc(thDay(b.date));
       setSpark(row[1], b, { upIsBad:true, dec:2 });
     });
+    // ── GDP (รายไตรมาส) ──
+    const gd = EXTRA && EXTRA.gdp;
+    if(gd && isValidNum(gd.value)){
+      const gv = gdpVerdict(gd.value);
+      setExtraNum('gdp', esc(signedPct(gd.value, 1)) + '%');
+      toneNum('gdp', gv.accent);
+      const bits = [gv.dot + ' ' + gv.label, esc(quarterLabel(gd.date))];
+      if(gd.prev && isValidNum(gd.prev.value)) bits.push(tr('ไตรมาสก่อน ', 'prev quarter ') + esc(signedPct(gd.prev.value, 1)) + '%');
+      el('gdpInfo').innerHTML = bits.join(' · ');
+      setSpark('spGdp', gd, { dec:1, cap: tr('8 ไตรมาส', '8 quarters') });
+    }
+    // ── ตำแหน่งงานว่าง JOLTS ──
+    const jo = EXTRA && EXTRA.jolts;
+    if(jo && isValidNum(jo.value)){
+      const per = isValidNum(jo.perUnemployed) ? jo.perUnemployed : null;
+      setExtraNum('jolts', esc((jo.value / 1000).toFixed(2)) + 'M');
+      const bits = [];
+      if(per != null){ const jv = joltsVerdict(per); toneNum('jolts', jv.accent); bits.push(jv.dot + ' ' + jv.label); }
+      bits.push(tr('เดือน ', '') + months(jo.date));
+      if(per != null) bits.push(tr('ต่อคนว่างงาน 1 คน ', 'per unemployed person ') + '<b>' + per.toFixed(2) + '</b>');
+      if(jo.prev && isValidNum(jo.prev.value)) bits.push(tr('เดือนก่อน ', 'prev ') + esc((jo.prev.value / 1000).toFixed(2)) + 'M');
+      el('joltsInfo').innerHTML = bits.join(' · ');
+      if(jo.hist) setSpark('spJolts', { hist: jo.hist.map(p => [p[0], p[1] / 1000]) }, { dec:2 });
+    }
+    // ── Sahm Rule (คำนวณจากอัตราว่างงาน) ──
+    const sa = EXTRA && EXTRA.sahm;
+    if(sa && isValidNum(sa.value)){
+      const sv = sahmVerdict(sa.value);
+      setExtraNum('sahm', esc(sa.value.toFixed(2)));
+      toneNum('sahm', sv.accent);
+      const bits = [sv.dot + ' ' + sv.label, tr('เดือน ', '') + months(sa.date)];
+      if(isValidNum(sa.avg3) && isValidNum(sa.low12)) bits.push(tr('ว่างงานเฉลี่ย 3 เดือน ', '3-month avg unemployment ') + sa.avg3.toFixed(2) + '%' + tr(' · ต่ำสุดใน 12 เดือนก่อน ', ' · lowest in the prior 12 months ') + sa.low12.toFixed(2) + '%');
+      if(sa.prev && isValidNum(sa.prev.value)) bits.push(tr('เดือนก่อน ', 'prev ') + sa.prev.value.toFixed(2));
+      el('sahmInfo').innerHTML = bits.join(' · ');
+      setSpark('spSahm', sa, { upIsBad:true, dec:2 });
+    }
+    // ── ความเชื่อมั่นผู้บริโภค UMich ──
+    const um = EXTRA && EXTRA.umich;
+    if(um && isValidNum(um.value)){
+      const uv = umichVerdict(um.value);
+      setExtraNum('umich', esc(um.value.toFixed(1)));
+      toneNum('umich', uv.accent);
+      const bits = [uv.dot + ' ' + uv.label, tr('เดือน ', '') + months(um.date)];
+      if(um.prev && isValidNum(um.prev.value)) bits.push(tr('เดือนก่อน ', 'prev ') + esc(um.prev.value.toFixed(1)));
+      el('umichInfo').innerHTML = bits.join(' · ');
+      setSpark('spUmich', um, { dec:1 });
+    }
     // ── Real Yield 10 ปี (รายวัน) · สีจาก realYieldVerdict() ตัวเดียวกับกล่องวิเคราะห์ ──
     const ry = EXTRA && EXTRA.ry10;
     if(ry && isValidNum(ry.value)){
@@ -2976,8 +3050,8 @@
     const note = el('econExtraNote');
     if(note && EXTRA){
       const errs = EXTRA.__errors ? Object.keys(EXTRA.__errors) : [];
-      note.textContent = tr('ที่มา: ยอดขายบ้าน NAR · ดอกเบี้ยบ้าน Freddie Mac · ค้าปลีก Census · Breakeven และ Real Yield ผ่าน FRED · ISM และค่าคาดจาก Investing.com · กราฟเล็ก = ย้อนหลัง 12 เดือน',
-        'Sources: home sales NAR · mortgage rates Freddie Mac · retail sales Census · breakevens and real yield via FRED · ISM and forecasts from Investing.com · mini charts = last 12 months');
+      note.textContent = tr('ที่มา: ยอดขายบ้าน NAR · ดอกเบี้ยบ้าน Freddie Mac · ค้าปลีก Census · Breakeven และ Real Yield ผ่าน FRED · ISM และค่าคาดจาก Investing.com · GDP (BEA), JOLTS และอัตราว่างงานสำหรับ Sahm Rule (BLS), ความเชื่อมั่นผู้บริโภค (มหาวิทยาลัยมิชิแกน) ผ่าน FRED · กราฟเล็ก = ย้อนหลัง 12 เดือน (GDP 8 ไตรมาส)',
+        'Sources: home sales NAR · mortgage rates Freddie Mac · retail sales Census · breakevens and real yield via FRED · ISM and forecasts from Investing.com · GDP (BEA), JOLTS and the unemployment rate behind the Sahm rule (BLS), consumer sentiment (University of Michigan) via FRED · mini charts = last 12 months (GDP: 8 quarters)');
       const warn = el('econExtraWarn');
       if(warn) warn.textContent = errs.length ? tr('⚠️ ยังดึงไม่ได้: ', '⚠️ Not available right now: ') + errs.join(', ') : '';
     }
@@ -2990,7 +3064,7 @@
       const j = await r.json();
       if(!j || !j.items) throw new Error((j && j.error) || 'HTTP ' + r.status);
       EXTRA = Object.assign({}, j.items, { __errors: j.errors || null });
-      try{ giPub('extra', { ry10: EXTRA.ry10, be10: EXTRA.be10, ism: extraView('ismMfg') }); }catch(e){}
+      try{ giPub('extra', { ry10: EXTRA.ry10, be10: EXTRA.be10, ism: extraView('ismMfg'), gdp: EXTRA.gdp, jolts: EXTRA.jolts, sahm: EXTRA.sahm, umich: EXTRA.umich }); }catch(e){}
       const nextIn = (isValidNum(j.ttl) && j.ttl > 0) ? Math.min(j.ttl * 1000, EXTRA_POLL_MS) : EXTRA_POLL_MS;
       extraNextAt = Date.now() + Math.max(nextIn, 60 * 1000);
     }catch(e){
@@ -3280,9 +3354,9 @@
       return parts.length ? '<br><span class="cal-fc">' + tr('ตลาดคาด: ', 'Forecast: ') + parts.join(' · ') + '</span>' : '';
     }catch(err){ return ''; }
   }
-  // แถวในปฏิทินที่มีการ์ดตัวเลขบนหน้านี้ → กดแล้วเลื่อนไปการ์ดนั้น (แถวที่ไม่มีการ์ด เช่น GDP/JOLTS กดไม่ได้)
+  // แถวในปฏิทินที่มีการ์ดตัวเลขบนหน้านี้ → กดแล้วเลื่อนไปการ์ดนั้น (แถวที่ไม่มีการ์ดกดไม่ได้)
   const CAL_CARD = { cpi:'cpiYoy', jobs:'nfp', ppi:'ppiHead', claims:'claims', pce:'corePce', fomc:'fedRange',
-    retail:'retailSales', ismMfg:'ismMfg', ismSvc:'ismSvc' };
+    retail:'retailSales', ismMfg:'ismMfg', ismSvc:'ismSvc', gdp:'gdp', jolts:'jolts' };
   function calTarget(key){ const id = CAL_CARD[key]; const n = id && el(id); return n && n.closest && n.closest('.metric') ? id : ''; }
   (function(){
     const box = el('calList'); if(!box || !box.addEventListener) return;
@@ -3372,11 +3446,12 @@
   // มาแปะกับรอบถัดไป · พอตัวเลขจริงออก รายการนี้จะเลื่อนไปรอบหน้าเอง และการ์ดวิเคราะห์จะเทียบ "จริง vs คาด" ให้
   var CAL_EVENTS = [];
   const NEXT_CAL_KEY = { cpi:'cpi', coreCpi:'cpi', ppi:'ppi', unrate:'jobs', nfp:'jobs', fed:'fomc', claims:'claims', pce:'pce',
-    retail:'retail', homeSales:'homeSales', ismMfg:'ismMfg', ismSvc:'ismSvc', mort30:'mort', mort15:'mort' };
+    retail:'retail', homeSales:'homeSales', ismMfg:'ismMfg', ismSvc:'ismSvc', mort30:'mort', mort15:'mort',
+    gdp:'gdp', jolts:'jolts', sahm:'jobs' };
   // เวลาประกาศปกติ (นิวยอร์ก) — ใช้เมื่อมีแค่วันที่จาก Investing.com ไม่มีในปฏิทิน
   const NEXT_DEFAULT_ET = { retail:[8, 30], homeSales:[10, 0], ismMfg:[10, 0], ismSvc:[10, 0], mort30:[12, 0], mort15:[12, 0] };
   // ตัวที่ตลาดไม่มีค่าคาด → ไม่ต้องเขียน "ยังไม่มีค่าคาด"
-  const NO_FORECAST_KEYS = { mort30:1, mort15:1 };
+  const NO_FORECAST_KEYS = { mort30:1, mort15:1, gdp:1, jolts:1, sahm:1 };
   // วันที่จาก Investing.com เชื่อได้กว่าวันที่ที่คำนวณจากกฎ (ISM) ถ้าสองแหล่งไม่ตรงกัน
   const PREFER_UPCOMING_DATE = { ismMfg:1, ismSvc:1 };
   // เวลานิวยอร์ก hh:mm ของวันที่ date → ISO UTC (EDT = UTC−4 / EST = UTC−5)
@@ -3499,7 +3574,8 @@
   }
   function renderNextReleases(){
     [['nextFed','fed'], ['nextCpi','cpi'], ['nextPpi','ppi'], ['nextUnrate','unrate'], ['nextNfp','nfp'], ['nextClaims','claims'], ['nextPce','pce'],
-     ['nextHomeSales','homeSales'], ['nextMort30','mort30'], ['nextMort15','mort15'], ['nextRetail','retail'], ['nextIsmMfg','ismMfg'], ['nextIsmSvc','ismSvc']].forEach(([id, key]) => {
+     ['nextHomeSales','homeSales'], ['nextMort30','mort30'], ['nextMort15','mort15'], ['nextRetail','retail'], ['nextIsmMfg','ismMfg'], ['nextIsmSvc','ismSvc'],
+     ['nextGdp','gdp'], ['nextJolts','jolts'], ['nextSahm','sahm']].forEach(([id, key]) => {
       const node = el(id);
       if(!node) return;
       const h = nextReleaseHtml(key);
