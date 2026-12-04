@@ -1102,6 +1102,16 @@ body{margin:0}
 <div><div class="eyebrow">GLOBAL INTELLIGENCE</div><div class="title">Daily World Dashboard</div><div class="sub" id="newsSub" data-en="Daily snapshot of global risk, markets and the US economy">สรุปความเสี่ยงโลก ตลาด และเศรษฐกิจสหรัฐฯ ประจำวัน</div></div>
 <div class="date"><span data-en="Last updated">อัปเดตล่าสุด</span><br><b id="today"></b></div>
 </header>
+<nav class="btc-subnav" id="ovSubnav" aria-label="ส่วนต่าง ๆ ในหน้าภาพรวม" data-en-aria="Sections in the Overview tab">
+  <button type="button" data-sec="pulseCard" data-en="Market pulse">ภาวะตลาด</button>
+  <button type="button" data-sec="pricesCard" data-en="Prices">ราคา</button>
+  <button type="button" data-sec="ovUs" data-en="US markets">ตลาดสหรัฐฯ</button>
+  <button type="button" data-sec="creditCard" data-en="Bond spreads">หุ้นกู้</button>
+  <button type="button" data-sec="ovFed" data-en="Fed &amp; economy">Fed &amp; เศรษฐกิจ</button>
+  <button type="button" data-sec="ovCal" data-en="Calendar">ปฏิทิน</button>
+  <button type="button" data-sec="ovBrief" data-en="Morning brief">สรุปเช้านี้</button>
+  <button type="button" data-sec="allocCard" data-en="Asset tilt">น้ำหนักสินทรัพย์</button>
+</nav>
 
 <main class="grid">
 <section class="card full pulse" id="pulseCard">
@@ -1157,7 +1167,7 @@ body{margin:0}
 <details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div id="livePricesNote" class="muted" data-en="Gold price tracks PAXG (a token backed by physical gold)">ราคาทองอ้างอิง PAXG (โทเคนที่หนุนด้วยทองคำจริง)</div></details>
 </section>
 
-<section class="card full">
+<section class="card full" id="ovUs">
 <h2>📈 <span data-en="US Markets">ตลาดสหรัฐฯ</span> <span class="h-en" data-en="Latest prices">US Markets · ราคาล่าสุด</span></h2>
 <div class="mkt-grid" id="mktGrid">
   <div class="metric mkt"><div class="name"><span data-en="S&P 500 index">หุ้น S&amp;P 500</span> <div class="tip"><button type="button" class="tip-btn" aria-label="S&amp;P 500 คืออะไร" data-en-aria="What is the S&amp;P 500?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
@@ -1451,7 +1461,7 @@ body{margin:0}
 </section>
 
 
-<section class="card full">
+<section class="card full" id="ovFed">
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
   <h2 style="margin-bottom:0;">🏦 <span data-en="Fed Rates & US Economy">ดอกเบี้ย Fed & เศรษฐกิจสหรัฐฯ</span> <span class="h-en i18n-th">US Macro</span></h2>
   <div style="display:flex; align-items:center; gap:10px; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:8px 14px;">
@@ -1763,12 +1773,12 @@ body{margin:0}
 </div>
 </section>
 
-<section class="card full">
+<section class="card full" id="ovCal">
 <h2>🗓️ <span data-en="Economic Calendar">ปฏิทินเศรษฐกิจ</span> <span class="h-en" data-en="Bangkok time (GMT+7)">Economic Calendar · เวลาไทย</span></h2>
 <div class="cal-list" id="calList"><div class="muted" style="font-size:12px;" data-en="Loading…">กำลังโหลด…</div></div>
 </section>
 
-<section class="card full">
+<section class="card full" id="ovBrief">
 <h2>📋 <span data-en="Morning Brief">สรุปเช้านี้</span> <span class="h-en i18n-th">Morning Brief</span></h2>
 <div class="brief" id="aiBrief" data-en="Analysing the latest news…">กำลังวิเคราะห์ข่าวล่าสุด…</div>
 </section>
@@ -1841,7 +1851,7 @@ window.setHeaderStamp = function(){
 };
 window.setHeaderStamp();
 </script>
-<script src="js/overview.js?v=70cd5b3e89"></script>
+<script src="js/overview.js?v=5267e496f9"></script>
 <script src="js/site-news.js?v=469401ceb5"></script>
 <script src="js/alerts.js?v=55a97756ba"></script>
 <script src="js/allocation.js?v=83e58288a8"></script>
@@ -3593,8 +3603,8 @@ window.setHeaderStamp();
 
 <script>
 // แถบลัดในแท็บ Bitcoin: กดแล้วเลื่อนไปส่วนนั้น และไฮไลต์ส่วนที่กำลังอ่านอยู่
-// the Backtest tab uses the same bar (#btSubnav); each bar only reacts while its tab is showing
-['btcSubnav', 'btSubnav'].forEach(function(navId){
+// the Backtest tab (#btSubnav) and Overview (#ovSubnav) use the same bar; each bar only reacts while its tab is showing
+['btcSubnav', 'btSubnav', 'ovSubnav'].forEach(function(navId){
   const nav = document.getElementById(navId);
   if(!nav || !nav.querySelectorAll) return;
   const bar = document.querySelector('.tabbar');
