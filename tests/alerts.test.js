@@ -32,10 +32,26 @@ test('missing indicators keep their old state; the overall tilt is only compared
   assert.equal(b.tilt.btc, 'ow1', 'partial load does not overwrite the tilt');
 });
 
-test('card markup: always shown (empty state explains itself), Thai and English explainer, script loaded before the tilt table', () => {
-  assert.match(HTML, /<section class="card full" id="alertsCard">/);
-  assert.match(HTML, /id="alertsList"/);
-  assert.match(HTML, /id="alertsNotify" hidden/);
+test('bell in the tab bar next to the language switch opens the list; the list lives in the bar so every tab has it', () => {
+  const nav = HTML.slice(HTML.indexOf('<nav class="tabbar">'), HTML.indexOf('</nav>'));
+  assert.match(nav, /id="alertsBell"[^>]*aria-controls="alertsCard"/);
+  assert.match(nav, /id="alertsBadge" hidden/);
+  assert.match(nav, /<section class="card al-pop" id="alertsCard" hidden/, 'closed until the bell is pressed');
+  assert.ok(nav.indexOf('id="alertsBell"') < nav.indexOf('class="lang-toggle"'), 'bell sits just before the language switch');
+  assert.match(nav, /id="alertsList"/);
+  assert.match(nav, /id="alertsNotify" hidden/);
   assert.ok(HTML.indexOf('js/alerts.js') < HTML.indexOf('js/allocation.js'));
-  assert.ok(HTML.indexOf('id="alertsCard"') < HTML.indexOf('id="pricesCard"'), 'near the top of the Overview tab');
+});
+
+test('badge counts only items newer than the last time the list was opened', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  const now = Date.now();
+  sb.localStorage.setItem(A.KEY + ':seen', String(now - 60000));
+  A.badge([{ t: now - 1000 }, { t: now - 2000 }, { t: now - 120000 }]);
+  const b = sb.document.getElementById('alertsBadge');
+  assert.equal(b.hidden, false);
+  assert.equal(b.textContent, '2');
+  A.badge([{ t: now - 120000 }]);
+  assert.equal(b.hidden, true);
 });

@@ -1,4 +1,4 @@
-// 🔔 สิ่งที่เปลี่ยนไป (Signal changes) — บอกว่าตัวชี้วัดไหนเปลี่ยนสถานะตั้งแต่ครั้งก่อนที่เปิดเว็บ
+// 🔔 สิ่งที่เปลี่ยนไป (Signal changes) — กระดิ่งบนแถบเมนู บอกว่าตัวชี้วัดไหนเปลี่ยนสถานะตั้งแต่ครั้งก่อนที่เปิดเว็บ
 // ใช้ผลของตารางน้ำหนักสินทรัพย์ (js/allocation.js → window.giAlertsSeen(res)) จึงครอบคลุมทุกตัวชี้วัดใน RULES เอง
 // ไม่มีเซิร์ฟเวอร์ส่งแจ้งเตือน: เทียบกับสถานะที่จำไว้ในเบราว์เซอร์นี้ (localStorage) ทุกครั้งที่เปิด
 // และถ้าเปิดแจ้งเตือนไว้ ระหว่างที่หน้าเว็บยังเปิดอยู่ (แม้อยู่แท็บอื่น) จะเด้งแจ้งเตือนของเบราว์เซอร์เมื่อมีอะไรเปลี่ยน
@@ -64,7 +64,7 @@
     const card = el('alertsCard'), list = el('alertsList');
     if(!card || !list) return;
     const log = ((st && st.log) || []).filter((c) => Date.now() - c.t < KEEP_MS);
-    card.hidden = false;
+    badge(log);
     list.innerHTML = log.length ? log.map((c) => '<li class="' + (c.dir > 0 ? 'g' : c.dir < 0 ? 'r' : 'z') + '">'
       + '<span class="ac-mk">' + (c.dir > 0 ? '▲' : c.dir < 0 ? '▼' : '•') + '</span><span class="ac-body">'
       + '<button type="button" class="ac-go" data-go="' + esc(c.go) + '">' + esc(c.name) + '</button> <small>' + esc(COL[c.col] || '') + (c.txt ? ' · ' + esc(c.txt) : '') + '</small>'
@@ -80,6 +80,27 @@
       const ok = typeof Notification !== 'undefined';
       btn.hidden = !ok;
       btn.textContent = notifyOn() ? tr('🔕 ปิดแจ้งเตือนบนเครื่องนี้', '🔕 Turn off notifications here') : tr('🔔 เปิดแจ้งเตือนบนเครื่องนี้', '🔔 Notify me on this device');
+    }
+  }
+
+  // ตัวเลขบนกระดิ่ง = รายการที่ยังไม่ได้กดดู (ใหม่กว่าครั้งล่าสุดที่เปิดรายการ)
+  function seenAt(){ try{ return Number(localStorage.getItem(KEY + ':seen')) || 0; }catch(e){ return 0; } }
+  function badge(log){
+    const b = el('alertsBadge'), bell = el('alertsBell');
+    if(!b) return;
+    const n = (log || []).filter((c) => c.t > seenAt()).length;
+    b.hidden = !n;
+    b.textContent = n > 9 ? '9+' : String(n);
+    if(bell) bell.setAttribute('aria-label', tr('สิ่งที่เปลี่ยนไป', 'What changed') + (n ? ' · ' + tr('ใหม่ ' + n + ' รายการ', n + ' new') : ''));
+  }
+  function setOpen(open){
+    const card = el('alertsCard'), bell = el('alertsBell');
+    if(!card) return;
+    card.hidden = !open;
+    if(bell) bell.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(open){
+      try{ localStorage.setItem(KEY + ':seen', String(Date.now())); }catch(e){}
+      render(load());
     }
   }
 
@@ -119,6 +140,16 @@
 
   (function(){
     const card = el('alertsCard'); if(!card || !card.addEventListener) return;
+    const bell = el('alertsBell');
+    if(bell) bell.addEventListener('click', function(e){ e.stopPropagation(); setOpen(card.hidden); });
+    // กดที่อื่นนอกกล่อง หรือกด Esc → ปิด
+    document.addEventListener('click', function(e){
+      if(card.hidden) return;
+      const t = e.target;
+      if(t && (card.contains(t) || (bell && bell.contains(t)))) return;
+      setOpen(false);
+    });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !card.hidden){ setOpen(false); if(bell) bell.focus(); } });
     card.addEventListener('click', async function(e){
       const t = e.target;
       if(t && t.id === 'alertsClear'){ const st = load() || {}; st.log = []; save(st); render(st); return; }
@@ -134,6 +165,7 @@
       const go = t && t.closest ? t.closest('.ac-go') : null;
       if(!go) return;
       const n = el(go.dataset.go); if(!n) return;
+      setOpen(false);
       const page = n.closest ? n.closest('.tabpage') : null;
       if(page && !page.classList.contains('active')){ const b = document.querySelector('.tabbtn[data-tab="' + page.id + '"]'); if(b) b.click(); }
       setTimeout(function(){
@@ -145,5 +177,5 @@
   })();
 
   render(load());
-  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY };
+  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge };
 })();
