@@ -232,20 +232,22 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   // ถ้าผู้ใช้เปิดช่องกรอกเองอยู่ จะไม่ทับค่าที่พิมพ์
   function applySharedValuation(){
     const g = window.giBtcSignals || {};
+    const costDay = isNum(g.asOf) ? new Date(g.asOf).toLocaleDateString(window.GI_LANG === 'en' ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
+    const costTh = costDay ? ' · ต้นทุน ณ ' + costDay : '', costEn = costDay ? ' · cost as of ' + costDay : '';
     if(isNum(g.mvrv) && !el('mManualRow').dataset.user){
       mNum.value = g.mvrv.toFixed(2); markReal(mNum); mRange.value = Math.max(0.8, Math.min(4.5, g.mvrv));
       setBadge('mAuto', true, Date.now());
-      el('mUpdated').textContent = tr('ราคาสด ÷ ต้นทุนเฉลี่ยทั้งตลาด (ชุดเดียวกับการ์ดต้นทุนด้านล่าง)', 'Live price ÷ market cost basis (same data as the cost card below)');
+      el('mUpdated').textContent = tr('ราคาสด ÷ ต้นทุนเฉลี่ยทั้งตลาด (ชุดเดียวกับการ์ดต้นทุนด้านล่าง)' + costTh, 'Live price ÷ market cost basis (same data as the cost card below)' + costEn);
     }
     if(isNum(g.mvrvZ) && !el('zManualRow').dataset.user){
       zNum.value = g.mvrvZ.toFixed(2); markReal(zNum); zRange.value = Math.max(-2, Math.min(9, g.mvrvZ));
       setBadge('zAuto', true, Date.now());
-      el('zUpdated').textContent = tr('คำนวณจากราคาสดกับต้นทุนเฉลี่ยชุดเดียวกับ MVRV (÷ ส่วนเบี่ยงเบนของมูลค่าตลาดตลอดประวัติ)', 'Computed from the live price and the same cost basis as MVRV (÷ the all-time spread of market cap)');
+      el('zUpdated').textContent = tr('คำนวณจากราคาสดกับต้นทุนเฉลี่ยชุดเดียวกับ MVRV (÷ ส่วนเบี่ยงเบนของมูลค่าตลาดตลอดประวัติ)' + costTh, 'Computed from the live price and the same cost basis as MVRV (÷ the all-time spread of market cap)' + costEn);
     }
     if(isNum(g.nupl) && !el('nuplManualRow').dataset.user){
       nuplNum.value = g.nupl.toFixed(3); markReal(nuplNum); nuplRange.value = Math.max(-0.5, Math.min(1, g.nupl));
       setBadge('nuplAuto', true, Date.now());
-      el('nuplUpdated').textContent = tr('= 1 − 1/MVRV (ข้อมูลชุดเดียวกับ MVRV)', '= 1 − 1/MVRV (same data as MVRV)');
+      el('nuplUpdated').textContent = tr('= 1 − 1/MVRV จากราคาสด (ข้อมูลชุดเดียวกับ MVRV)' + costTh, '= 1 − 1/MVRV from the live price (same data as MVRV)' + costEn);
     }
   }
   window.addEventListener('gi-btc-signals', () => { applySharedValuation(); recompute(); });
