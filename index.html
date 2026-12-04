@@ -671,6 +671,14 @@ body{margin:0}
   #alertsCard .ac-go{background:none;border:0;padding:0;color:var(--accent,#d4b26a);font:inherit;font-weight:700;cursor:pointer;text-align:left}
   #alertsCard .ac-list li.ac-none{display:block;color:var(--sub);border-bottom:0}
   #alertsCard .ac-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  /* จอกว้าง: ย้ายไปช่องว่างด้านขวาของหน้า (ลอยตามตอนเลื่อน) · จอแคบอยู่บนสุดของแท็บเหมือนเดิม */
+  @media (min-width:1720px){
+    #alertsCard{position:fixed;top:calc(var(--tabbar-h,60px) + 24px);right:20px;width:calc((100vw - 1180px) / 2 - 36px);max-width:420px;max-height:calc(100vh - var(--tabbar-h,60px) - 48px);overflow-y:auto;margin:0;z-index:50}
+    #alertsCard .al-top{flex-wrap:wrap}
+    #alertsCard .al-top .h-en{display:block;margin-top:4px}
+    #alertsCard .ac-list li{grid-template-columns:18px minmax(0,1fr)}
+    #alertsCard .ac-t{grid-column:2}
+  }
   #alertsCard .ac-bar button{background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--text);font:inherit;font-size:12px;padding:5px 12px;cursor:pointer}
   .al-summary .al-sum{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 9px;border-radius:999px;margin-right:4px;vertical-align:1px}
   .al-summary .al-sum.g{color:var(--good);background:rgba(90,196,146,.12)}
