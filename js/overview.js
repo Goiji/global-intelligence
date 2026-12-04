@@ -137,7 +137,8 @@
       return text;
     }
     try{
-      const r = await fetchWithTimeout('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=en|th' + (TRANSLATE_EMAIL ? '&email=' + encodeURIComponent(TRANSLATE_EMAIL) : ''), 6000);
+      // MyMemory's email parameter is `de` (it ignored the old `email=`, so every visitor used the small anonymous per-IP quota and hit 429)
+      const r = await fetchWithTimeout('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=en|th' + (TRANSLATE_EMAIL ? '&de=' + encodeURIComponent(TRANSLATE_EMAIL) : ''), 6000);
       const j = await r.json();
       const t = j && j.responseData && j.responseData.translatedText;
       if(!t){
@@ -1389,7 +1390,8 @@
       unrate: num(live.unrate, CONSENSUS.unrate),
       nfp: num(live.nfp, CONSENSUS.nfp),
       fedHi: num(liveFedHi, CONSENSUS.fed.hi),
-      fedLo: num(liveFedLo, CONSENSUS.fed.lo),
+      // ค่าสดมีแต่ขอบบน → ขอบล่าง = ขอบบน − 0.25 (ห้ามเอาขอบล่างที่ฝังไว้ของรอบเก่ามาปน เช่น 3.50–4.00%)
+      fedLo: isValidNum(liveFedLo) ? liveFedLo : isValidNum(liveFedHi) ? liveFedHi - 0.25 : CONSENSUS.fed.lo,
       // ค่า "ตามจริง" ของรอบล่าสุดจาก Investing.com — ใช้ตรวจว่า consensus ตรงรอบกับตัวเลขบนการ์ด
       actuals: live.actuals || null,
       // แต่ละช่องมาจากไหน — 'baked' = ค่าสำรองที่ฝังไว้ (เป็นของรอบประกาศ ณ CONSENSUS.asOf เท่านั้น)
@@ -1505,10 +1507,11 @@
       : macroV('🔴', 'สูง ตลาดแรงงานอ่อนแรง', 'High: weak labour market')
   };
   window.macroVerdicts = macroVerdicts;   // tests
-  function setMacroZone(id, v){
+  // month: the data month (e.g. '2026-11-01') shown after the label, so jobs cards say which month they are
+  function setMacroZone(id, v, month){
     toneNum(id, v ? v.accent : null);
     const z = el(id + 'Zone');
-    if(z) z.textContent = v ? v.dot + ' ' + v.label : '';
+    if(z) z.textContent = v ? v.dot + ' ' + v.label + (month ? ' · ' + tr('เดือน ', '') + thMonth(month) : '') : '';
   }
 
   function renderFedAnalysis(data, failReason){
@@ -1560,7 +1563,10 @@
       }else{
         body += since ? tr(' — ยังไม่ขยับตั้งแต่ ', ' — unchanged since ') + esc(thMonth(since)) : '';
         if(meetings != null) body += tr(' (ผ่านการประชุม FOMC มาแล้ว ' + meetings + ' ครั้ง)', ' (' + meetings + ' FOMC meeting' + (meetings === 1 ? '' : 's') + ' since)');
-        if(isValidNum(d.upper.prevValue)) body += tr(' · ก่อนหน้านั้น ', ' · before that ') + d.upper.prevValue.toFixed(2) + '%';
+        if(isValidNum(d.upper.prevValue)){
+          const pLo = isValidNum(d.lower.prevValue) ? d.lower.prevValue : d.upper.prevValue - 0.25;
+          body += tr(' · กรอบก่อนหน้า ', ' · previous range ') + pLo.toFixed(2) + '–' + d.upper.prevValue.toFixed(2) + '%';
+        }
       }
       // ค่าที่ฝังไว้เป็นค่าคาดของ FOMC ก่อน CONSENSUS.asOf — ถ้ากรอบดอกเบี้ยเปลี่ยนหลังวันนั้น ห้ามเอามาเทียบ
       if(C.from.fed === 'baked' && since && since > CONSENSUS.asOf) body += tr(' · ยังไม่มีค่าคาดของรอบนี้ให้เทียบ', ' · no forecast for this meeting to compare against');
@@ -1660,7 +1666,7 @@
                  '<br><b>Caveat:</b> a lower unemployment rate can come from people leaving the labour force rather than more people finding jobs (check the participation rate too), and this monthly figure can be revised');
       if(dev != null) body += '<br><b>' + tr('ผลต่อตลาด:', 'Market impact:') + '</b> ' + (dev < -0.1 ? tr('ดีกว่าคาด = หนุนความเชื่อมั่น แต่ลดโอกาสที่ Fed จะรีบลดดอกเบี้ย', 'better than forecast = supports confidence, but lowers the odds of quick Fed cuts') : dev > 0.1 ? tr('แย่กว่าคาด = เพิ่มโอกาส Fed ลดดอกเบี้ย (bad news is good news ระยะสั้น) แต่น่ากังวลเรื่องเศรษฐกิจถดถอย', 'worse than forecast = raises the odds of Fed cuts (bad news is good news short term) but adds recession worries') : tr('ตรงคาด = เป็นกลาง', 'in line = neutral'));
       const mv = macroVerdicts.unrate(u, d.unrate.change3m);
-      setMacroZone('unrate', mv);
+      setMacroZone('unrate', mv, d.unrate && d.unrate.date);
       cards.push(analysisCard(mv.accent, 'Unemployment Rate — ' + mv.dot + ' ' + mv.label + vsCons(verdict, dev != null), body));
     }
 
@@ -1685,7 +1691,7 @@
       if(dev != null || n < 0) body += '<br><b>' + tr('ผลต่อตลาด:', 'Market impact:') + '</b> ' + (n < 0 ? tr('ตัวเลขติดลบ = ข่าวร้ายของเศรษฐกิจ แต่ระยะสั้นตลาดอาจตีความว่า Fed จะรีบลดดอกเบี้ย (bad news is good news) — ถ้าติดลบต่อเนื่องหลายเดือนจะกลายเป็นสัญญาณถดถอยจริงจัง', 'a negative print = bad news for the economy, but short term markets may read it as the Fed cutting sooner (bad news is good news). Several negative months in a row would be a serious recession signal') : dev < -30000 ? tr('อ่อนกว่าคาด = เพิ่มโอกาส Fed ลดดอกเบี้ย แต่กดดันความเชื่อมั่นเศรษฐกิจ', 'weaker than forecast = higher odds of Fed cuts, but weighs on economic confidence') : dev > 30000 ? tr('แข็งกว่าคาด = เศรษฐกิจยังดี แต่ลดโอกาส Fed ลดดอกเบี้ยเร็ว ๆ นี้', 'stronger than forecast = the economy is still solid, but lowers the odds of a Fed cut soon') : tr('ใกล้เคียงคาด = เป็นกลาง', 'close to forecast = neutral'));
       body += '<br><span style="opacity:.75;">' + tr('ℹ️ รวมการปรับปรุงตัวเลขย้อนหลังแล้ว จึงอาจต่างจากที่ข่าวรายงานครั้งแรกเล็กน้อย', 'ℹ️ Includes revisions to earlier months, so it can differ slightly from the first reported headline') + '</span>';
       const mv = macroVerdicts.nfp(n);
-      setMacroZone('nfp', mv);
+      setMacroZone('nfp', mv, d.nfp.date);
       cards.push(analysisCard(mv.accent, 'Nonfarm Payrolls — ' + mv.dot + ' ' + mv.label + vsCons(verdict, dev != null), body));
     }
 
@@ -3659,7 +3665,7 @@
     const n = nextRelease(key);
     if(!n) return '';
     const w = fmtReleaseWhen(n);
-    let fc = NO_FORECAST_KEYS[key] ? '' : isValidNum(n.forecast) ? (key === 'fed' ? tr('ตลาดคาดดอกเบี้ย ', 'Rate forecast ') : tr('ตลาดคาด ', 'Forecast ')) + '<b>' + esc(fmtForecast(key, n.forecast)) + '</b>' : tr('ยังไม่มีค่าคาด', 'No forecast yet');
+    let fc = NO_FORECAST_KEYS[key] ? '' : isValidNum(n.forecast) ? (key === 'fed' ? tr('ตลาดคาดเพดานดอกเบี้ยรอบนี้ ', 'Forecast upper bound ') : tr('ตลาดคาด ', 'Forecast ')) + '<b>' + esc(fmtForecast(key, n.forecast)) + '</b>' : tr('ยังไม่มีค่าคาด', 'No forecast yet');
     if(key === 'cpi' && isValidNum(n.forecast)){
       const core = nextRelease('coreCpi');
       if(core && isValidNum(core.forecast) && core.date === n.date) fc += ' (Core ' + esc(fmtForecast('coreCpi', core.forecast)) + ')';
