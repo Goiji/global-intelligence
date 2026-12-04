@@ -312,9 +312,10 @@
   function publishSignals(){
     const D = S.D; if(!D) return;
     const P = livePrice(); if(!(P > 0)) return;
-    const i = Math.min(lastIdx(D.rp), lastIdx(D.srp));
+    // ใช้ต้นทุนล่าสุดของแต่ละชุดแยกกัน (ต้นทุนทั้งตลาดมักมาก่อนต้นทุนคนถือสั้นหลายวัน) ไม่ถอยไปวันที่เก่าที่สุดของทุกชุด
+    const i = lastIdx(D.rp), iS = lastIdx(D.srp);
     if(i < 0) return;
-    const rp = D.rp[i], srp = D.srp[i];
+    const rp = D.rp[i], srp = iS >= 0 ? D.srp[iS] : null;
     const sig = { price: P, asOf: D.t(i), mvrv: rp ? P / rp : null, sthRatio: srp ? P / srp : null,
       plPos: S.pl ? S.pl.position(Date.now(), P) : null };
     sig.nupl = sig.mvrv ? 1 - 1 / sig.mvrv : null;   // NUPL = 1 − Realized Cap ÷ Market Cap = 1 − 1/MVRV
@@ -332,10 +333,11 @@
     const D = S.D; if(!D) return;
     publishSignals();
     const P = livePrice();
-    const i = Math.min(lastIdx(D.rp), lastIdx(D.lrp), lastIdx(D.srp));
-    const rp = D.rp[i], lrp = D.lrp[i], srp = D.srp[i];
-    el('ocCostAsOf').textContent = tr('ต้นทุนเฉลี่ย ณ ' + dLong(D.t(i)) + ' (ผู้ให้ข้อมูลหน่วงไว้ราว 1 สัปดาห์ แต่ต้นทุนเฉลี่ยขยับช้า) · ราคาและ MVRV ด้านล่างใช้ราคาสด',
-      'Average costs as of ' + dLong(D.t(i)) + ' (the publisher holds back about a week; average costs move slowly) · price and MVRV below use the live price');
+    const i = lastIdx(D.rp), iL = lastIdx(D.lrp), iS = lastIdx(D.srp);
+    const rp = D.rp[i], lrp = D.lrp[iL], srp = D.srp[iS];
+    const dLate = Math.min(iL, iS) < i ? tr(' · คนถือยาว/สั้น ณ ' + dLong(D.t(Math.min(iL, iS))), ' · long/short-term holders as of ' + dLong(D.t(Math.min(iL, iS)))) : '';
+    el('ocCostAsOf').textContent = tr('ต้นทุนเฉลี่ยทั้งตลาด ณ ' + dLong(D.t(i)) + dLate + ' (ผู้ให้ข้อมูลอัปเดตช้ากว่าวันจริงไม่กี่วัน แต่ต้นทุนเฉลี่ยขยับช้ามาก) · ราคาและ MVRV ด้านล่างใช้ราคาสด',
+      'Whole-market cost as of ' + dLong(D.t(i)) + dLate + ' (the publisher runs a few days behind; average costs move very slowly) · price and MVRV below use the live price');
     const coh = (name, v, color) => tile(name, usd(v), 'MVRV <b>' + (P / v).toFixed(2) + '</b> · ' + (P >= v ? tr('กำไร ', 'profit ') : tr('ขาดทุน ', 'loss ')) + '<b class="' + cls(P / v - 1) + '">' + pct(P / v - 1) + '</b>', color);
     el('ocCostTiles').innerHTML = tile(tr('ราคา BTC ตอนนี้', 'BTC price now'), usd(P), tr('เทียบกับต้นทุนของแต่ละกลุ่ม →', 'compared with each group\'s cost →'), C.price)
       + coh(tr('ต้นทุนเฉลี่ยทั้งตลาด', 'Market cost (all)'), rp, C.rp) + coh(tr('ต้นทุนคนถือยาว (LTH)', 'Long-term holder cost'), lrp, C.lth) + coh(tr('ต้นทุนคนถือสั้น (STH)', 'Short-term holder cost'), srp, C.sth);
