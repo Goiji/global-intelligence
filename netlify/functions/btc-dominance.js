@@ -7,8 +7,9 @@
 // Sources (no key needed):
 //   • history  CoinMarketCap's public chart API (data-api/v3/global-metrics/quotes/historical, one row a day,
 //              `btcDominance` in %), the same series as TradingView's CRYPTOCAP:BTC.D up to small differences.
-//   • live     CoinGecko /global (market_cap_percentage.btc) → CoinPaprika /global. Replaces today's point so
-//              the number moves during the day; when history fails the card still shows the live value.
+//   • backup   CoinGecko /global (market_cap_percentage.btc) → CoinPaprika /global, only when the history fails:
+//              each site counts a different set of coins (CoinGecko reads ~3 points lower than CoinMarketCap),
+//              so mixing them would show a change that did not happen. The backup has no 7/30-day change.
 // Dominance moves slowly, so the answer is cached for 30 minutes.
 
 const TIMEOUT_MS = 8000;
@@ -72,13 +73,10 @@ function changeOver(hist, n) {
   return null;
 }
 
-// history + live value (today's point replaced or added) → the payload
+// history (one source) → the payload · with no history, the backup value alone
 function combine(hist, live, today) {
   let h = Array.isArray(hist) ? hist.slice(-HIST_DAYS) : [];
-  if (ok(live)) {
-    if (h.length && h[h.length - 1][0] >= today) h[h.length - 1] = [h[h.length - 1][0], live];
-    else h.push([today, live]);
-  }
+  if (!h.length && ok(live)) h = [[today, live]];
   if (!h.length) throw new Error('no dominance data');
   const last = h[h.length - 1];
   return { latest: last[1], date: last[0], ch7: changeOver(h, 7), ch30: changeOver(h, 30), hist: h };
@@ -91,17 +89,16 @@ async function loadLive() {
 
 async function buildPayload(now = Date.now()) {
   const start = Math.floor(now / 1000 - (HIST_DAYS + 2) * 86400);
-  const [hist, live] = await Promise.allSettled([
-    fetchText(`${CMC_HIST}&timeStart=${start}&timeEnd=${Math.floor(now / 1000)}`).then(parseCmcHistory),
-    loadLive()
+  const [hist] = await Promise.allSettled([
+    fetchText(`${CMC_HIST}&timeStart=${start}&timeEnd=${Math.floor(now / 1000)}`).then(parseCmcHistory)
   ]);
+  const [live] = hist.status === 'fulfilled' ? [{ status: 'rejected', reason: new Error('not needed') }] : await Promise.allSettled([loadLive()]);
   if (hist.status !== 'fulfilled' && live.status !== 'fulfilled') {
     throw new Error(`history: ${hist.reason && hist.reason.message} | live: ${live.reason && live.reason.message}`);
   }
   const today = new Date(now).toISOString().slice(0, 10);
   const data = combine(hist.status === 'fulfilled' ? hist.value : [], live.status === 'fulfilled' ? live.value.v : null, today);
   data.source = hist.status === 'fulfilled' ? 'CoinMarketCap' : (live.value.source);
-  if (live.status === 'fulfilled') data.liveSource = live.value.source;
   if (hist.status !== 'fulfilled') data.historyError = String(hist.reason && hist.reason.message);
   return data;
 }

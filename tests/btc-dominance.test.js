@@ -19,16 +19,15 @@ test('CoinMarketCap chart rows → one point a day, implausible values dropped',
   assert.throws(() => T.parseCmcHistory('{"data":{"quotes":[]}}'));
 });
 
-test('live value replaces today, 7/30-day changes in points', () => {
+test('history alone sets the value and the 7/30-day changes; the backup value never mixes in', () => {
   const hist = days(40, (i) => 55 + i * 0.1);
-  const d = T.combine(hist, 60, '2026-12-03');
-  assert.equal(d.latest, 60);
-  assert.equal(d.date, '2026-12-03');
+  const d = T.combine(hist, 52, '2026-12-03');
+  assert.equal(d.latest, hist[39][1]);
   assert.equal(d.hist.length, 40);
-  assert.equal(d.ch30, Math.round((60 - (55 + 9 * 0.1)) * 100) / 100);
-  const next = T.combine(hist, 59, '2026-12-04');
-  assert.equal(next.hist.length, 41);
-  assert.equal(next.date, '2026-12-04');
+  assert.equal(d.ch30, Math.round((hist[39][1] - hist[9][1]) * 100) / 100);
+  const only = T.combine([], 57.5, '2026-12-04');
+  assert.equal(only.latest, 57.5);
+  assert.equal(only.ch7, null);
   assert.equal(T.parseLive('{"data":{"market_cap_percentage":{"btc":57.91}}}', 'coingecko'), 57.91);
   assert.equal(T.parseLive('{"bitcoin_dominance_percentage":58.2}', 'paprika'), 58.2);
 });

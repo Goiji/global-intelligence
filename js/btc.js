@@ -1761,7 +1761,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     el('domNum').innerHTML = d.latest.toFixed(2) + '%' + (isNum(d.ch7) ? '<span class="delta ' + (d.ch7 > 0 ? 'up' : d.ch7 < 0 ? 'down' : 'flat') + '">' + (d.ch7 > 0 ? '+' : '') + d.ch7.toFixed(2) + ' 7D</span>' : '');
     el('domNum').style.color = v.color;
     el('domNum').dataset.verdict = v.key;
-    el('domZone').textContent = v.label;
+    el('domZone').textContent = v.label + tr(' · ข้อมูลวันที่ ', ' · as of ') + d.date + (d.source && d.source !== 'CoinMarketCap' ? ' (' + d.source + ')' : '');
     el('domChanges').textContent = [isNum(d.ch7) ? tr('7 วัน ', '7d ') + fmtPts(d.ch7) : '', isNum(d.ch30) ? tr('30 วัน ', '30d ') + fmtPts(d.ch30) : ''].filter(Boolean).join(' · ');
     if(window.giSetSpark && Array.isArray(d.hist) && d.hist.length >= 2) window.giSetSpark('spDom', d, v.color ? { dec:1, color:v.color } : { dec:1 });
   }
