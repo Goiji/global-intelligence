@@ -143,7 +143,8 @@
       + tr('ราคาล่าสุด ' + usd(N.lastP) + ' (' + pct(N.dropNow) + ' จากจุดสูงสุด)', 'Latest price ' + usd(N.lastP) + ' (' + pct(N.dropNow) + ' from the high)')
       + (N.low ? tr(' · ต่ำสุดหลังจากนั้น ' + usd(N.low.p) + ' เมื่อ ' + dm(N.low.date) + ' (' + pct(N.lowDrop) + ')', ' · lowest since then ' + usd(N.low.p) + ' on ' + dm(N.low.date) + ' (' + pct(N.lowDrop) + ')') : '')
       + tr(' · 3 รอบก่อน จุดต่ำสุดมาหลังจุดสูงสุด ' + R.topToBot.min + '–' + R.topToBot.max + ' วัน', ' · in the last 3 cycles the low came ' + R.topToBot.min + '–' + R.topToBot.max + ' days after the high')
-      + (past ? tr(' รอบนี้เลยช่วงนั้นมาแล้ว', '; this cycle is already past that window') : '') + '</span></div>';
+      + (past ? tr(' รอบนี้เลยช่วงนั้นมาแล้ว', '; this cycle is already past that window') : '')
+      + (S.live ? tr(' · ราคาอัปเดตอัตโนมัติทุก 5 นาที (ล่าสุด ', ' · price updates every 5 minutes (last ') + new Date().toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' }) + ')' : '') + '</span></div>';
   }
 
   // projection tiles: the low's window, +210 / +427 days from the latest low, the next high's window
@@ -335,13 +336,20 @@
       .filter(k => k.h > 0 && k.l > 0 && k.c > 0);
   }
 
-  let started = false;
+  let started = false, HASH = null, liveAt = 0, refreshing = false;
+  const REFRESH_MS = 5 * 60e3;
   window.btCycleActivate = async function(){
     if(started) return; started = true;
     try{
       if(!window.btHashLoad) throw new Error('no loader');
       const [D, live] = await Promise.all([window.btHashLoad(), cyLive().catch(() => null)]);
-      cyRender(D, live);
+      HASH = D; liveAt = Date.now(); cyRender(D, live);
+      // keep this cycle's price, high and low fresh while the page stays open
+      const due = () => HASH && !refreshing && !(document.visibilityState === 'hidden') && Date.now() - liveAt >= REFRESH_MS;
+      const refresh = async () => { if(!due()) return; refreshing = true;
+        try{ const lv = await cyLive(); if(lv){ liveAt = Date.now(); cyRender(HASH, lv); } }catch(e){} finally{ refreshing = false; } };
+      setInterval(refresh, 60e3);
+      if(document.addEventListener) document.addEventListener('visibilitychange', refresh);
     }
     catch(e){
       started = false;   // let a later visit to the tab try again
