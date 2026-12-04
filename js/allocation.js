@@ -394,12 +394,14 @@
     const cells = {};
     ASSETS.forEach((a) => { cells[a.k] = { now: [], next: [] }; });
     let used = 0;
+    const readings = [];
     RULES.forEach((r) => {
       if(!s[r.key]) return;
       let o;
       try{ o = r.read(s[r.key]); }catch(e){ return; }
       if(!o) return;
       used++;
+      readings.push({ key: r.key, go: r.go, name: r.name, txt: o.txt, now: o.now || {}, next: o.next || {}, nowWhy: o.nowWhy || '', nextWhy: o.nextWhy || '' });
       ['now', 'next'].forEach((col) => {
         r.watch[col].forEach((k) => {
           const d = (o[col] && o[col][k]) || 0;
@@ -416,7 +418,7 @@
       });
       return out;
     });
-    return { rows, used, total: RULES.length };
+    return { rows, used, total: RULES.length, readings };
   }
 
   // ---------- วาด ----------
@@ -460,6 +462,7 @@
     const box = el('allocTable'); if(!box) return;
     const res = compute(window.GI_SIG);
     last = res;
+    try{ if(window.giAlertsSeen) window.giAlertsSeen(res); }catch(e){}
     const head = '<div class="al-row al-head"><span></span>'
       + '<span class="al-col now"><b>' + esc(tr('ตอนนี้', 'Now')) + '</b><small>' + esc(tr('จากระดับวันนี้', "today's levels")) + '</small></span>'
       + '<span class="al-col next"><b>' + esc(tr('กำลังเปลี่ยนไปทาง', 'Shifting toward')) + '</b><small>' + esc(tr('จากทิศทาง 1 เดือน', '1-month direction')) + '</small></span></div>';
@@ -509,6 +512,6 @@
     });
   })();
 
-  window.__allocTest = { normalize, compute, tilt, RULES, ASSETS, monthAgo };
+  window.__allocTest = { normalize, compute, tilt, RULES, ASSETS, monthAgo, TILT_LABEL };
   update();
 })();
