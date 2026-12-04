@@ -68,7 +68,7 @@ test('MVRV and NUPL follow the shared source used by the cost card', async () =>
   assert.equal(g(sb, 'mNum').value, '1.11');
   assert.equal(g(sb, 'nuplNum').value, (1 - 1 / 1.11).toFixed(3));
   // typed values win when the manual row is open
-  g(sb, 'mManualRow').style.display = 'flex';
+  g(sb, 'mManualRow').style.display = 'flex'; g(sb, 'mManualRow').dataset.user = '1';
   g(sb, 'mNum').value = '2.00';
   sb.__buyTest.applySharedValuation();
   assert.equal(g(sb, 'mNum').value, '2.00');
@@ -110,8 +110,26 @@ test('MVRV-Z comes from the shared on-chain data when the page has it (no BGeome
   assert.equal(g(sb, 'zNum').value, '0.21');
   assert.notEqual(g(sb, 'zNum').dataset.placeholder, '1');
   // typed value wins while the manual row is open
-  g(sb, 'zManualRow').style.display = 'flex';
+  g(sb, 'zManualRow').style.display = 'flex'; g(sb, 'zManualRow').dataset.user = '1';
   g(sb, 'zNum').value = '4.00';
   sb.__buyTest.applySharedValuation();
   assert.equal(g(sb, 'zNum').value, '4.00');
+});
+
+test('manual-entry buttons stay hidden unless the fetch fails and there is no value of our own', async () => {
+  for (const k of ['nupl', 'z', 'm']) assert.match(HTML, new RegExp('id="' + k + 'ManualBtn" style="display:none;"'));
+  const sb = await page();
+  // an auto-opened row (fetch failed) does not block the shared value once it arrives
+  sb.giBtcSignals = {};
+  sb.__buyTest.setBadge('mAuto', false);
+  assert.equal(g(sb, 'mManualBtn').style.display, '');
+  assert.equal(g(sb, 'mManualRow').style.display, 'flex');
+  sb.giBtcSignals = { mvrv: 1.3, nupl: 1 - 1 / 1.3 };
+  sb.__buyTest.applySharedValuation();
+  assert.equal(g(sb, 'mNum').value, '1.30');
+  assert.equal(g(sb, 'mManualBtn').style.display, 'none');
+  assert.equal(g(sb, 'mManualRow').style.display, 'none');
+  // fetch failing after our own value exists: still no button
+  sb.__buyTest.setBadge('nuplAuto', false);
+  assert.equal(g(sb, 'nuplManualBtn').style.display, 'none');
 });
