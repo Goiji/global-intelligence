@@ -7,7 +7,8 @@
   const el = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const KEY = 'gi-alerts-v1';
-  const SETTLE_MS = 20000;            // รอให้ข้อมูลโหลดนิ่งก่อนเทียบ (ตารางคำนวณใหม่ทุกครั้งที่มีข้อมูลเข้ามา)
+  const SETTLE_MS = 45000;            // เทียบครั้งแรกหลังข้อมูลเริ่มเข้า 45 วินาที (ให้โหลดครบก่อน)
+  const EVERY_MS = 5 * 60000;         // จากนั้นเทียบซ้ำไม่บ่อยกว่าทุก 5 นาที (ราคาสดทำให้ตารางคำนวณใหม่ทุกไม่กี่วินาที)
   const KEEP_MS = 7 * 86400000;       // เก็บรายการที่เปลี่ยนไว้ 7 วัน
   const MAX_LOG = 30;
   const MIN_COVER = 1;                // เทียบภาพรวมของสินทรัพย์เมื่อโหลดตัวชี้วัดครบทุกตัวเท่านั้น (ขาดบางตัวภาพรวมจะเปลี่ยนเองโดยไม่มีอะไรเกิดขึ้นจริง)
@@ -111,8 +112,7 @@
   }
   window.giAlertsSeen = function(res){
     latest = res;
-    if(timer) clearTimeout(timer);
-    timer = setTimeout(evaluate, SETTLE_MS);
+    if(!timer) timer = setTimeout(evaluate, firstRun ? SETTLE_MS : EVERY_MS);
   };
 
   (function(){

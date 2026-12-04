@@ -1751,7 +1751,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   async function fetchDominance(){
     let d = null;
     try{
-      const r = await fetchWithTimeout('/.netlify/functions/btc-dominance', 12000);
+      const r = await fetchWithTimeout('/.netlify/functions/btc-dominance?v=2', 12000);
       if(!r.ok) throw new Error('HTTP ' + r.status);
       d = await r.json();
       if(!isNum(d.latest)) throw new Error('no value');
