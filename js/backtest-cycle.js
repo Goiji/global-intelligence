@@ -135,7 +135,7 @@
     const tile = (cls2, head, big, sub) => '<div class="cy-tile ' + cls2 + '"><small>' + head + '</small><b>' + big + '</b><span>' + sub + '</span></div>';
     const b = P.bottom, t = [];
     t.push(tile('bot', tr('① จุดต่ำสุดของรอบนี้ (ถ้าเป็นแบบ 3 รอบก่อน)', '① This cycle\'s low (if like the last 3)'), dm(b.from) + ' – ' + dm(b.to),
-      tr('ราคา ' + usdK(b.pLo) + ' – ' + usdK(b.pHi) + ' (ลง ' + pct(R.drop.max) + ' ถึง ' + pct(R.drop.min) + ')', 'price ' + usdK(b.pLo) + ' – ' + usdK(b.pHi) + ' (' + pct(R.drop.max) + ' to ' + pct(R.drop.min) + ')')
+      tr('ราคา ' + usdK(b.pLo) + ' – ' + usdK(b.pHi) + ' (ลง ' + Math.round(-R.drop.max * 100) + '–' + Math.round(-R.drop.min * 100) + '%)', 'price ' + usdK(b.pLo) + ' – ' + usdK(b.pHi) + ' (' + pct(R.drop.max) + ' to ' + pct(R.drop.min) + ')')
       + (b.status === 'past' ? tr(' · ช่วงนี้ผ่านไปแล้ว ต่ำสุดจริงตอนนี้ ' + usdK(N.low.p) + ' (' + pct(N.lowDrop) + ') ลงน้อยกว่าทุกรอบก่อน', ' · this window has passed; the actual low so far is ' + usdK(N.low.p) + ' (' + pct(N.lowDrop) + '), a smaller fall than any earlier cycle')
         : b.status === 'in' ? tr(' · ตอนนี้อยู่ในช่วงนี้', ' · we are inside this window now') : '')));
     if(N.low) PROJ_SPANS.forEach((h, j) => { const s = P.spans[h];
@@ -154,12 +154,12 @@
     const box = document.getElementById('cyChart'); if(!box) return;
     const D = DATA, P = S.proj, N = S.now, h = opt.h;
     const start = dn('2011-01-07'), end = dn('2030-12-31'), step = 7, n = Math.floor((end - start) / step) + 1;
-    const W = 900, H = 400, L = 52, R = 14, T = 16, B = 22;
+    const W = 900, H = 440, L = 52, R = 14, T = 16, B = 22;
     const x = i => L + (W - L - R) * i / (n - 1), xd = d => x((d - start) / step);
     const idx = new Map(D.dates.map((d, i) => [d, i]));
     const vals = []; for(let i = 0; i < n; i++){ const d = ds(start + i * step); const j = idx.get(d); vals.push(j != null && d <= S.last ? D.btc[j] : null); }
-    let hiP = 130000; if(P && P.spans[427] && P.spans[427].pHi) hiP = Math.max(hiP, P.spans[427].pHi);
-    const lo = Math.log(0.2), hi = Math.log(hiP * 1.6), y = v => T + (H - T - B) * (1 - (Math.log(v) - lo) / (hi - lo));
+    let hiP = N ? N.top.p : 130000; if(P) PROJ_SPANS.concat([h]).forEach(k => { if(P.spans[k] && P.spans[k].pHi) hiP = Math.max(hiP, P.spans[k].pHi); });
+    const lo = Math.log(0.2), hi = Math.log(hiP * 2.6), y = v => T + (H - T - B) * (1 - (Math.log(v) - lo) / (hi - lo));
     const g = [];
     for(let yy = 2011; yy <= 2030; yy++){ const px = xd(dn(yy + '-01-01')); g.push('<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1b2540"/>' + (yy % 2 ? '' : '<text x="' + px.toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + yy + '</text>')); }
     [1, 10, 100, 1000, 10000, 100000].forEach(v => { const py = y(v); g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="#24304a" stroke-dasharray="3 4"/><text x="' + (L - 4) + '" y="' + (py + 3).toFixed(1) + '" fill="#8e9bb5" font-size="10" text-anchor="end">$' + (v >= 1000 ? v / 1000 + 'k' : v) + '</text>'); });
@@ -181,9 +181,7 @@
       else if(s.pHi != null){ const yHi = y(s.pHi), yLo = y(s.pLo), yM = y(s.pMed);
         g.push('<rect x="' + a.toFixed(1) + '" y="' + yHi.toFixed(1) + '" width="' + (b - a).toFixed(1) + '" height="' + (yLo - yHi).toFixed(1) + '" fill="rgba(76,201,240,.14)" stroke="' + C.proj + '" stroke-dasharray="4 3"/>'
           + '<line x1="' + a.toFixed(1) + '" x2="' + b.toFixed(1) + '" y1="' + yM.toFixed(1) + '" y2="' + yM.toFixed(1) + '" stroke="' + C.proj + '" stroke-width="1.5"/>'
-          + '<text x="' + (b + 4).toFixed(1) + '" y="' + (yHi + 9).toFixed(1) + '" fill="' + C.proj + '" font-size="10">' + usdK(s.pHi) + '</text>'
-          + '<text x="' + (b + 4).toFixed(1) + '" y="' + (yM + 3).toFixed(1) + '" fill="' + C.proj + '" font-size="10" font-weight="700">' + usdK(s.pMed) + '</text>'
-          + '<text x="' + (b + 4).toFixed(1) + '" y="' + (yLo + 3).toFixed(1) + '" fill="' + C.proj + '" font-size="10">' + usdK(s.pLo) + '</text>');
+          + '<text x="' + ((a + b) / 2).toFixed(1) + '" y="' + (yHi - 4).toFixed(1) + '" fill="' + C.proj + '" font-size="10" font-weight="700" text-anchor="middle">' + usdK(s.pLo) + '–' + usdK(s.pHi) + '</text>');
       } }
     // price line
     let d = '', pen = false; vals.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
@@ -216,7 +214,8 @@
     const g = [];
     const lab = v => v < 1 ? '−' + Math.round((1 - v) * 100) + '%' : v === 1 ? '0%' : '×' + v;
     [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].forEach(v => { const py = y(v); if(py < T + 2 || py > H - B - 2) return; g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="' + (v === 1 ? '#3a4766' : '#24304a') + '" stroke-dasharray="' + (v === 1 ? '' : '3 4') + '"/><text x="' + (L - 4) + '" y="' + (py + 3).toFixed(1) + '" fill="#8e9bb5" font-size="10" text-anchor="end">' + lab(v) + '</text>'); });
-    for(let dd = 0; dd <= maxD; dd += 100) if(dd % 200 === 0) g.push('<text x="' + xd(dd).toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + dd + '</text>');
+    g.push('<text x="' + (W - R) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="end">' + tr('วัน', 'days') + '</text>');
+    for(let dd = 0; dd < maxD; dd += 100) if(dd % 200 === 0) g.push('<text x="' + xd(dd).toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + dd + '</text>');
     if(fromTop){ const R0 = S.R.topToBot, a = xd(R0.min), b = xd(R0.max);
       g.push('<rect x="' + a.toFixed(1) + '" y="' + T + '" width="' + Math.max(3, b - a).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(69,212,131,.12)"/><text x="' + ((a + b) / 2).toFixed(1) + '" y="' + (T + 10) + '" fill="#7fe3a8" font-size="10" text-anchor="middle">' + tr('ช่วงที่เคยเป็นจุดต่ำสุด', 'where lows came') + '</text>');
       const R1 = S.R, c = xd(R1.topToBot.min + R1.botToTop.min), e = xd(Math.min(maxD, R1.topToBot.max + R1.botToTop.max));
