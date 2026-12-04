@@ -1326,6 +1326,7 @@
   // เลขเดือนก่อนอยู่ ~20 นาที) ส่วน Investing.com ขึ้นเลขภายในไม่กี่วินาที — ช่วงที่ FRED ยังเป็นเดือนเก่า
   // และ Investing.com มีตัวเลขของรอบที่เพิ่งประกาศ (ภายใน 3 วัน) ให้การ์ดใช้เลขนั้นไปก่อน พอ FRED มาก็ใช้ FRED ตามเดิม
   var LIVE_ACTUALS = {};    // { nfp: { actual, previous, releaseDate }, ... }
+  var LIVE_CONS = {};       // ทั้งก้อน events จาก /consensus (ตามจริง/คาด ของรอบล่าสุดทุกตัว) — ใช้แจ้งเตือนตัวเลขออกในกระดิ่ง
   var lastFedRaw = null;    // payload จาก /fred-data ก่อนเติมตัวเลขจาก Investing.com
   const LIVE_ACTUAL_KEYS = ['cpi', 'coreCpi', 'ppi', 'unrate', 'nfp'];
   const LIVE_ACTUAL_LABELS = { cpi:'CPI', coreCpi:'Core CPI', ppi:'PPI', unrate:tr('ว่างงาน', 'Unemployment'), nfp:'NFP' };
@@ -1409,6 +1410,7 @@
       consensusTtlMs = (j && isValidNum(j.ttl) && j.ttl > 0) ? Math.min(j.ttl * 1000, CONSENSUS_TTL_MS) : 0;
       const ev = j && j.events;
       if(!ev) return;
+      LIVE_CONS = ev;
       const numOf = (k, field) => (ev[k] && isValidNum(ev[k][field])) ? ev[k][field] : null;
       // ค่าคาดของ "รอบถัดไป" (ยังไม่ประกาศ) — ใช้แสดงก่อนตัวเลขจริงออก ไม่ขึ้นกับเงื่อนไข 3 ตัวด้านล่าง
       const upcoming = {};
@@ -3444,6 +3446,23 @@
     };
     box.addEventListener('click', go); box.addEventListener('keydown', go);
   })();
+  // 🔔 ให้กระดิ่ง (alerts.js) รู้ว่าปฏิทินมีอะไร และตัวเลขของรอบไหนออกแล้ว
+  //   cons = ตามจริง/ค่าคาดจาก Investing.com เมื่อวันประกาศของตัวเลขล่าสุดตรงกับวันในปฏิทิน (±1 วัน)
+  window.giCalSnapshot = function(){
+    return (CAL_EVENTS || []).filter(e => e && e.key && e.date).map(e => {
+      const L = CAL_LABELS[e.key] || [e.title || e.key, ''];
+      let cons = null;
+      try{
+        const parts = (CAL_FORECAST_KEYS[e.key] || []).map(([k, label]) => {
+          const c = LIVE_CONS && LIVE_CONS[k];
+          if(!c || !isValidNum(c.actual) || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.releaseDate || '')) || Math.abs(dayDiff(c.releaseDate, e.date)) > 1) return null;
+          return { a: label + ' ' + fmtForecast(k, c.actual), f: isValidNum(c.forecast) ? label + ' ' + fmtForecast(k, c.forecast) : '' };
+        }).filter(Boolean);
+        if(parts.length) cons = { actual: parts.map(p => p.a).join(' · '), forecast: parts.map(p => p.f).filter(Boolean).join(' · ') };
+      }catch(err){ cons = null; }
+      return { key: e.key, date: e.date, at: e.at || (e.date + 'T19:00:00Z'), name: L[0], go: CAL_CARD[e.key] || '', cons };
+    });
+  };
   function renderCalendar(events){
     const box = el('calList');
     if(!box) return;

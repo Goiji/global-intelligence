@@ -58,7 +58,7 @@
     if(h < 24) return tr(h + ' ชม.ที่แล้ว', h + ' h ago');
     return tr(Math.round(h / 24) + ' วันที่แล้ว', Math.round(h / 24) + ' d ago');
   }
-  const COL = { now: tr('ระดับ', 'level'), next: tr('ทิศทาง 1 เดือน', '1-month direction'), tilt: tr('ภาพรวมในตารางน้ำหนัก', 'overall tilt') };
+  const COL = { now: tr('ระดับ', 'level'), next: tr('ทิศทาง 1 เดือน', '1-month direction'), tilt: tr('ภาพรวมในตารางน้ำหนัก', 'overall tilt'), cal: tr('ตัวเลขออกแล้ว', 'just released') };
 
   function render(st){
     const card = el('alertsCard'), list = el('alertsList');
@@ -66,7 +66,7 @@
     const log = ((st && st.log) || []).filter((c) => Date.now() - c.t < KEEP_MS);
     badge(log);
     list.innerHTML = log.length ? log.map((c) => '<li class="' + (c.dir > 0 ? 'g' : c.dir < 0 ? 'r' : 'z') + '" data-go="' + esc(c.go) + '" tabindex="0" role="link">'
-      + '<span class="ac-mk">' + (c.dir > 0 ? '▲' : c.dir < 0 ? '▼' : '•') + '</span><span class="ac-body">'
+      + '<span class="ac-mk">' + (c.col === 'cal' ? '📅' : c.dir > 0 ? '▲' : c.dir < 0 ? '▼' : '•') + '</span><span class="ac-body">'
       + '<button type="button" class="ac-go" data-go="' + esc(c.go) + '">' + esc(c.name) + '</button> <small>' + esc(COL[c.col] || '') + (c.txt ? ' · ' + esc(c.txt) : '') + '</small>'
       + '<span class="ac-ft">' + (c.from ? '<s>' + esc(c.from) + '</s> → ' : '') + '<b>' + esc(c.to || tr('ไม่ชี้ทาง', 'no signal')) + '</b></span></span>'
       + '<span class="ac-t">' + esc(ago(c.t)) + '</span></li>').join('')
@@ -149,13 +149,61 @@
     // ครั้งแรกบนเครื่องนี้: แค่จำไว้ ยังไม่มีอะไรให้เทียบ
     const log = ((st.log) || []).filter((c) => now - c.t < KEEP_MS);
     d.changes.forEach((c) => { c.t = now; });
-    const next = { snap: d.snap, tilt: d.tilt, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
+    const next = { snap: d.snap, tilt: d.tilt, cal: st.cal, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
     save(next);
     // ระหว่างเปิดหน้าอยู่: เด้งแจ้งเตือน (การเปลี่ยนที่เจอตอนเพิ่งเปิดเว็บแสดงในการ์ดอย่างเดียว)
     if(!firstRun) notify(d.changes);
     firstRun = false;
     render(next);
   }
+  // 📅 ตัวเลขในปฏิทินเศรษฐกิจออกแล้ว (ทุกรายการในปฏิทิน · js/overview.js → window.giCalSnapshot)
+  // จำทุกรายการที่เคยเห็นในปฏิทิน (ปฏิทินจากเซิร์ฟเวอร์มีแค่วันนี้เป็นต้นไป) พร้อมตัวเลขบนการ์ดก่อนเวลาประกาศ
+  // หลังเวลาประกาศ: ถ้า Investing.com มีตามจริงของรอบนี้ หรือการ์ดเปลี่ยนเป็นเลขใหม่ → ขึ้นในกระดิ่ง 1 ครั้งต่อรอบ
+  // เปิดเว็บครั้งแรกหลังประกาศและไม่เคยเห็นเลขก่อนประกาศ: แจ้งเฉพาะเมื่อมีเลขจาก Investing.com (บอกได้ว่าเป็นรอบนี้จริง)
+  const CAL_KEEP_MS = 4 * 86400000;
+  const hasNum = (t) => /\d/.test(t || '');
+  function cardText(id){ const n = id ? el(id) : null; return n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function calCheck(snapshot, st, now){
+    const cal = Object.assign({}, st.cal || {});
+    const changes = [];
+    (snapshot || []).forEach((e) => {
+      const id = e.key + '|' + e.date;
+      const at = Date.parse(e.at);
+      if(!isFinite(at)) return;
+      const rec = cal[id] = Object.assign({ at, name: e.name, go: e.go }, cal[id] || {}, { cons: e.cons || null });
+      if(now < at){ const t = cardText(e.go); if(hasNum(t)){ rec.base = t; rec.baseAt = now; } }
+    });
+    Object.keys(cal).forEach((id) => {
+      const rec = cal[id];
+      if(now - rec.at > CAL_KEEP_MS){ delete cal[id]; return; }
+      if(rec.done || now < rec.at) return;
+      const t = cardText(rec.go);
+      let to = '', fc = '';
+      if(rec.cons && rec.cons.actual){ to = rec.cons.actual; fc = rec.cons.forecast; }
+      else if(rec.base && hasNum(t) && t !== rec.base) to = t;
+      if(!to) return;
+      rec.done = now;
+      changes.push({ key: 'cal:' + id, go: rec.go, name: rec.name, col: 'cal', from: '', to, txt: fc ? tr('ตลาดคาด ', 'forecast ') + fc : '', dir: 0, t: now });
+    });
+    return { cal, changes };
+  }
+  let calFirst = true;
+  function calRun(){
+    if(typeof window.giCalSnapshot !== 'function') return;
+    let snap;
+    try{ snap = window.giCalSnapshot(); }catch(e){ return; }
+    const st = load() || {};
+    const now = Date.now();
+    const d = calCheck(snap, st, now);
+    const log = (st.log || []).filter((c) => now - c.t < KEEP_MS);
+    const next = Object.assign({}, st, { cal: d.cal, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) });
+    save(next);
+    if(d.changes.length){ if(!calFirst) notify(d.changes); render(next); }
+    calFirst = false;
+  }
+  setTimeout(calRun, 20000);   // รอปฏิทินกับการ์ดโหลดก่อน แล้วเช็กทุกนาทีระหว่างที่เปิดหน้าไว้
+  setInterval(calRun, 60000);
+
   window.giAlertsSeen = function(res){
     latest = res;
     if(!timer) timer = setTimeout(evaluate, firstRun ? SETTLE_MS : EVERY_MS);
@@ -208,5 +256,5 @@
   })();
 
   render(load());
-  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge, news, newsIsNew };
+  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge, news, newsIsNew, calCheck, calRun };
 })();
