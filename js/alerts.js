@@ -64,13 +64,15 @@
     const card = el('alertsCard'), list = el('alertsList');
     if(!card || !list) return;
     const log = ((st && st.log) || []).filter((c) => Date.now() - c.t < KEEP_MS);
-    card.hidden = !log.length && !notifyOn();
+    card.hidden = false;
     list.innerHTML = log.length ? log.map((c) => '<li class="' + (c.dir > 0 ? 'g' : c.dir < 0 ? 'r' : 'z') + '">'
       + '<span class="ac-mk">' + (c.dir > 0 ? '▲' : c.dir < 0 ? '▼' : '•') + '</span><span class="ac-body">'
       + '<button type="button" class="ac-go" data-go="' + esc(c.go) + '">' + esc(c.name) + '</button> <small>' + esc(COL[c.col] || '') + (c.txt ? ' · ' + esc(c.txt) : '') + '</small>'
       + '<span class="ac-ft">' + (c.from ? '<s>' + esc(c.from) + '</s> → ' : '') + '<b>' + esc(c.to || tr('ไม่ชี้ทาง', 'no signal')) + '</b></span></span>'
       + '<span class="ac-t">' + esc(ago(c.t)) + '</span></li>').join('')
-      : '<li class="z ac-none">' + esc(tr('ยังไม่มีอะไรเปลี่ยนใน 7 วันที่ผ่านมา', 'Nothing has changed in the last 7 days')) + '</li>';
+      : '<li class="z ac-none">' + esc(!(st && st.at)
+          ? tr('กำลังจำสถานะของตัวชี้วัดทุกตัวบนเครื่องนี้ (ราว 1 นาทีหลังเปิดหน้า) · ครั้งหน้าที่เปิดเว็บ ถ้ามีตัวไหนเปลี่ยนจะขึ้นที่นี่', 'Remembering every indicator\'s state on this device (about a minute after the page opens) · next time you open the site, anything that changed shows up here')
+          : tr('ยังไม่มีตัวชี้วัดไหนเปลี่ยนสถานะใน 7 วันที่ผ่านมา', 'No indicator has changed state in the last 7 days')) + '</li>';
     const since = el('alertsSince');
     if(since) since.textContent = st && st.firstAt ? tr('เริ่มจำบนเครื่องนี้ ', 'Watching on this device since ') + new Date(st.firstAt).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short' }) : '';
     const btn = el('alertsNotify');
