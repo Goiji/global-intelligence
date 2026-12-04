@@ -90,5 +90,6 @@ test('live exchange candles: this cycle uses intraday high / low and today\'s pr
   sb.window.btHover = null;
   t.cyRender(D, live);
   assert.match(sb.document.getElementById('cyNow').innerHTML, /\$50,727/);
+  assert.match(sb.document.getElementById('cyNow').innerHTML, /ทุก 5 นาที|every 5 minutes/);
   assert.equal(t.cyStats(D, []).now.low.date, '2026-07-01', 'no candles → daily average as before');
 });
