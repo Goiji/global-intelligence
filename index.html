@@ -671,14 +671,17 @@ body{margin:0}
   #alertsCard .ac-go{background:none;border:0;padding:0;color:var(--accent,#d4b26a);font:inherit;font-weight:700;cursor:pointer;text-align:left}
   #alertsCard .ac-list li.ac-none{display:block;color:var(--sub);border-bottom:0}
   #alertsCard .ac-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-  /* จอกว้าง: ย้ายไปช่องว่างด้านขวาของหน้า (ลอยตามตอนเลื่อน) · จอแคบอยู่บนสุดของแท็บเหมือนเดิม */
-  @media (min-width:1720px){
-    #alertsCard{position:fixed;top:calc(var(--tabbar-h,60px) + 24px);right:20px;width:calc((100vw - 1180px) / 2 - 36px);max-width:420px;max-height:calc(100vh - var(--tabbar-h,60px) - 48px);overflow-y:auto;margin:0;z-index:50}
-    #alertsCard .al-top{flex-wrap:wrap}
-    #alertsCard .al-top .h-en{display:block;margin-top:4px}
-    #alertsCard .ac-list li{grid-template-columns:18px minmax(0,1fr)}
-    #alertsCard .ac-t{grid-column:2}
-  }
+  /* กระดิ่งบนแถบเมนู (ข้างปุ่มภาษา) · กดแล้วเปิดรายการใต้แถบ · กดที่อื่นหรือ Esc ปิด */
+  .al-bell{margin-left:auto;align-self:center;position:relative;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.02);font-size:16px;line-height:1;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
+  .al-bell:hover,.al-bell[aria-expanded="true"]{border-color:var(--gold-line);background:rgba(212,178,106,.10)}
+  .al-bell~.lang-toggle{margin-left:6px}
+  .al-badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--bad,#e46a72);color:#fff;font:700 10px/17px var(--sans,system-ui,sans-serif);text-align:center;box-shadow:0 0 0 2px #090e18}
+  .al-badge[hidden]{display:none}
+  #alertsCard.al-pop{position:absolute;top:calc(100% + 8px);right:12px;width:min(420px,calc(100vw - 24px));max-height:calc(100vh - 110px);overflow-y:auto;margin:0;z-index:1001;box-shadow:0 14px 40px rgba(0,0,0,.6);text-align:left}
+  #alertsCard.al-pop[hidden]{display:none}
+  #alertsCard .al-top .h-en{display:block;margin-top:4px}
+  #alertsCard .ac-list li{grid-template-columns:18px minmax(0,1fr)}
+  #alertsCard .ac-t{grid-column:2}
   #alertsCard .ac-bar button{background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--text);font:inherit;font-size:12px;padding:5px 12px;cursor:pointer}
   .al-summary .al-sum{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 9px;border-radius:999px;margin-right:4px;vertical-align:1px}
   .al-summary .al-sum.g{color:var(--good);background:rgba(90,196,146,.12)}
@@ -989,6 +992,23 @@ body{margin:0}
   <button class="tabbtn" data-tab="marketsTab" data-en="🌐 Capital Markets">🌐 ตลาดทุนโลก</button>
   <button class="tabbtn" data-tab="btcTab">₿ Bitcoin</button>
   <button class="tabbtn" data-tab="backtestTab" data-en="🧪 Backtest">🧪 Backtest</button>
+  <button type="button" class="al-bell" id="alertsBell" aria-expanded="false" aria-controls="alertsCard" aria-label="สิ่งที่เปลี่ยนไป" data-en-aria="What changed" title="สิ่งที่เปลี่ยนไป" data-en-title="What changed">🔔<span class="al-badge" id="alertsBadge" hidden></span></button>
+  <section class="card al-pop" id="alertsCard" hidden role="dialog" aria-label="สิ่งที่เปลี่ยนไป" data-en-aria="What changed">
+  <div class="al-top"><h2>🔔 <span data-en="What changed">สิ่งที่เปลี่ยนไป</span> <span class="h-en" data-en="Indicators that changed since you last opened the site">ตัวชี้วัดที่เปลี่ยนสถานะตั้งแต่ครั้งก่อนที่คุณเปิดเว็บ</span></h2> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้ทำงานยังไง" data-en-aria="How does this card work?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+    <div class="i18n-th">
+    <p><b>ดูอะไร:</b> ทุกตัวชี้วัดที่อยู่ในตารางน้ำหนักสินทรัพย์ของหน้าภาพรวม · ถ้าระดับหรือทิศทาง 1 เดือนของตัวไหนเปลี่ยน เช่น VIX จาก "ตลาดนิ่ง" เป็น "กลัวหนัก" จะขึ้นที่นี่ · รวมถึงตอนที่ภาพรวมของสินทรัพย์ในตารางเปลี่ยน</p>
+    <p><b>ทำงานยังไง:</b> เว็บจำสถานะไว้ในเบราว์เซอร์เครื่องนี้ · เปิดเว็บครั้งถัดไปจะเทียบให้ว่าอะไรเปลี่ยน · เก็บรายการไว้ 7 วัน · ไม่มีการส่งข้อมูลออกไปไหน</p>
+    <p><b>แจ้งเตือน:</b> กดเปิดแจ้งเตือนแล้ว ระหว่างที่หน้าเว็บยังเปิดอยู่ (อยู่แท็บอื่นก็ได้) จะเด้งแจ้งเตือนเมื่อมีตัวชี้วัดเปลี่ยน · ถ้าปิดเว็บไปแล้วจะไม่เด้ง แต่กระดิ่งจะขึ้นตัวเลขตอนเปิดครั้งหน้า</p>
+    </div>
+    <div class="i18n-en" lang="en">
+    <p><b>What it watches:</b> every indicator in the asset tilt table on the Overview tab · when one's level or 1-month direction changes, e.g. VIX from "calm" to "heavy fear", it shows up here · also when an asset's overall tilt in the table changes</p>
+    <p><b>How it works:</b> the site remembers the last state in this browser · next time you open it, it compares and lists what changed · items are kept for 7 days · nothing is sent anywhere</p>
+    <p><b>Notifications:</b> once turned on, the browser pops a notification when an indicator changes while the page is still open (even in another tab) · after you close the site nothing pops, but the bell shows a count next time</p>
+    </div>
+  </div></div></div>
+  <ul class="ac-list" id="alertsList"></ul>
+  <div class="ac-bar"><button type="button" id="alertsNotify" hidden data-en="🔔 Notify me on this device">🔔 เปิดแจ้งเตือนบนเครื่องนี้</button><button type="button" id="alertsClear" data-en="Clear list">ล้างรายการ</button><span class="muted" id="alertsSince" style="font-size:11px;"></span></div>
+  </section>
   <div class="lang-toggle" role="group" aria-label="ภาษา / Language">
     <button type="button" data-lang="th" lang="th" aria-pressed="true" title="ภาษาไทย">ไทย</button>
     <button type="button" data-lang="en" lang="en" aria-pressed="false" title="English">Eng</button>
@@ -1080,23 +1100,6 @@ body{margin:0}
 </div>
 <div class="pulse-moves" id="pulseMoves"></div>
 <div class="model-note" data-en="⚙️ 4 volatility / credit gauges, each in 4 bands (calm · normal · worried · stressed). The overall reading is their average, but never more than one band below the worst gauge, and two or more worried gauges make the whole worried. Tap a gauge to open its full card.">⚙️ ดูจาก 4 มาตรวัดความผันผวนและสินเชื่อ แต่ละตัวแบ่ง 4 ระดับ (สงบ · ปกติ · กังวล · ตึงเครียด) ภาพรวมคือค่าเฉลี่ย แต่จะไม่ต่ำกว่าตัวที่แย่ที่สุดเกิน 1 ขั้น และถ้ากังวลตั้งแต่ 2 ตัว ภาพรวมคือกังวล แตะมาตรวัดเพื่อดูการ์ดเต็มพร้อมกราฟย้อนหลัง</div>
-</section>
-
-<section class="card full" id="alertsCard">
-<div class="al-top"><h2>🔔 <span data-en="What changed">สิ่งที่เปลี่ยนไป</span> <span class="h-en" data-en="Indicators that changed since you last opened the site">ตัวชี้วัดที่เปลี่ยนสถานะตั้งแต่ครั้งก่อนที่คุณเปิดเว็บ</span></h2> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้ทำงานยังไง" data-en-aria="How does this card work?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
-  <div class="i18n-th">
-  <p><b>ดูอะไร:</b> ทุกตัวชี้วัดที่อยู่ในตารางน้ำหนักสินทรัพย์ด้านล่าง · ถ้าระดับหรือทิศทาง 1 เดือนของตัวไหนเปลี่ยน เช่น VIX จาก "ตลาดนิ่ง" เป็น "กลัวหนัก" จะขึ้นที่นี่ · รวมถึงตอนที่ภาพรวมของสินทรัพย์ในตารางเปลี่ยน</p>
-  <p><b>ทำงานยังไง:</b> เว็บจำสถานะไว้ในเบราว์เซอร์เครื่องนี้ · เปิดเว็บครั้งถัดไปจะเทียบให้ว่าอะไรเปลี่ยน · เก็บรายการไว้ 7 วัน · ไม่มีการส่งข้อมูลออกไปไหน</p>
-  <p><b>แจ้งเตือน:</b> กดเปิดแจ้งเตือนแล้ว ระหว่างที่หน้าเว็บยังเปิดอยู่ (อยู่แท็บอื่นก็ได้) จะเด้งแจ้งเตือนเมื่อมีตัวชี้วัดเปลี่ยน · ถ้าปิดเว็บไปแล้วจะไม่เด้ง แต่จะเห็นในการ์ดนี้ตอนเปิดครั้งหน้า</p>
-  </div>
-  <div class="i18n-en" lang="en">
-  <p><b>What it watches:</b> every indicator in the asset tilt table below · when one's level or 1-month direction changes, e.g. VIX from "calm" to "heavy fear", it shows up here · also when an asset's overall tilt in the table changes</p>
-  <p><b>How it works:</b> the site remembers the last state in this browser · next time you open it, it compares and lists what changed · items are kept for 7 days · nothing is sent anywhere</p>
-  <p><b>Notifications:</b> once turned on, the browser pops a notification when an indicator changes while the page is still open (even in another tab) · after you close the site nothing pops, but you will see the changes here next time</p>
-  </div>
-</div></div></div>
-<ul class="ac-list" id="alertsList"></ul>
-<div class="ac-bar"><button type="button" id="alertsNotify" hidden data-en="🔔 Notify me on this device">🔔 เปิดแจ้งเตือนบนเครื่องนี้</button><button type="button" id="alertsClear" data-en="Clear list">ล้างรายการ</button><span class="muted" id="alertsSince" style="font-size:11px;"></span></div>
 </section>
 
 <section class="card full" id="pricesCard">
@@ -1824,7 +1827,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=8ecb443cc4"></script>
-<script src="js/alerts.js?v=cb7452975c"></script>
+<script src="js/alerts.js?v=03013e1e83"></script>
 <script src="js/allocation.js?v=83e58288a8"></script>
 <script src="js/credit-spreads.js?v=12bb577450"></script>
 
