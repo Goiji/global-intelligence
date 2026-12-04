@@ -149,7 +149,7 @@
     // ครั้งแรกบนเครื่องนี้: แค่จำไว้ ยังไม่มีอะไรให้เทียบ
     const log = ((st.log) || []).filter((c) => now - c.t < KEEP_MS);
     d.changes.forEach((c) => { c.t = now; });
-    const next = { snap: d.snap, tilt: d.tilt, cal: st.cal, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
+    const next = { snap: d.snap, tilt: d.tilt, cal2: st.cal2, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
     save(next);
     // ระหว่างเปิดหน้าอยู่: เด้งแจ้งเตือน (การเปลี่ยนที่เจอตอนเพิ่งเปิดเว็บแสดงในการ์ดอย่างเดียว)
     if(!firstRun) notify(d.changes);
@@ -164,7 +164,7 @@
   const hasNum = (t) => /\d/.test(t || '');
   function cardText(id){ const n = id ? el(id) : null; return n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
   function calCheck(snapshot, st, now){
-    const cal = Object.assign({}, st.cal || {});
+    const cal = Object.assign({}, st.cal2 || {});
     const changes = [];
     (snapshot || []).forEach((e) => {
       const id = e.key + '|' + e.date;
@@ -196,7 +196,9 @@
     const now = Date.now();
     const d = calCheck(snap, st, now);
     const log = (st.log || []).filter((c) => now - c.t < KEEP_MS);
-    const next = Object.assign({}, st, { cal: d.cal, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) });
+    // cal2: ข้อความแบบใหม่ (ค่าจริง · คาด → สูง/ต่ำกว่าคาด) — ทิ้งรายการแบบเก่าแล้วแจ้งรอบล่าสุดใหม่อีกครั้ง
+    const keep = st.cal2 ? log : log.filter((c) => c.col !== 'cal');
+    const next = Object.assign({}, st, { cal: undefined, cal2: d.cal, firstAt: st.firstAt || now, log: d.changes.concat(keep).slice(0, MAX_LOG) });
     save(next);
     if(d.changes.length){ if(!calFirst) notify(d.changes); render(next); }
     calFirst = false;

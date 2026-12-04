@@ -104,8 +104,8 @@ test('calendar: a release shows in the bell once its number is out (Investing.co
   const ev = (cons) => [{ key: 'cpi', date: '2026-12-10', at: new Date(now - 60000).toISOString(), name: 'CPI', go: 'cpiYoy', cons }];
   // seen before release time with last month's number on the card
   card.textContent = '3.0%';
-  let st = { cal: A.calCheck([{ key: 'cpi', date: '2026-12-10', at: new Date(now + 3600000).toISOString(), name: 'CPI', go: 'cpiYoy', cons: null }], {}, now).cal };
-  assert.equal(st.cal['cpi|2026-12-10'].base, '3.0%');
+  let st = { cal2: A.calCheck([{ key: 'cpi', date: '2026-12-10', at: new Date(now + 3600000).toISOString(), name: 'CPI', go: 'cpiYoy', cons: null }], {}, now).cal };
+  assert.equal(st.cal2['cpi|2026-12-10'].base, '3.0%');
   // just after release: card still old, no Investing print → nothing yet
   let r = A.calCheck(ev(null), st, now + 2 * 3600000);
   assert.equal(r.changes.length, 0);
@@ -115,7 +115,7 @@ test('calendar: a release shows in the bell once its number is out (Investing.co
   assert.equal(r.changes.length, 1);
   assert.equal(r.changes[0].to, '3.2%');
   assert.equal(r.changes[0].col, 'cal');
-  assert.equal(A.calCheck(ev(null), { cal: r.cal }, now + 2 * 3600000).changes.length, 0, 'only once per release');
+  assert.equal(A.calCheck(ev(null), { cal2: r.cal }, now + 2 * 3600000).changes.length, 0, 'only once per release');
 });
 
 test('calendar: first visit after a release alerts only with an Investing.com print for that date, and old releases are dropped', async () => {
@@ -128,6 +128,16 @@ test('calendar: first visit after a release alerts only with an Investing.com pr
   const r = A.calCheck([{ key: 'jobs', date: '2026-12-04', at: past, name: 'NFP', go: 'nfp', cons: { actual: 'NFP +150K jobs', forecast: 'NFP +120K jobs' } }], {}, now);
   assert.equal(r.changes.length, 1);
   assert.match(r.changes[0].txt, /120K/);
-  const old = A.calCheck([], { cal: { 'x|2026-11-01': { at: now - 5 * 86400000, done: 1 } } }, now);
+  const old = A.calCheck([], { cal2: { 'x|2026-11-01': { at: now - 5 * 86400000, done: 1 } } }, now);
   assert.equal(Object.keys(old.cal).length, 0);
+});
+
+test('calendar alert line: name, actual, forecast and how far above/below', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const f = sb.__calLineTest;
+  assert.equal(f('nfp', -6000, 92000), 'จ้างงานใหม่ (NFP) −6,000 ตำแหน่ง · คาด +92,000 → ต่ำกว่าคาด 98,000');
+  assert.equal(f('unrate', 4.0, 4.1), 'อัตราว่างงาน 4.0% · คาด 4.1% → ต่ำกว่าคาด 0.1%');
+  assert.equal(f('ismSvc', 55.8, 54.6), 'ISM ภาคบริการ 55.8 · คาด 54.6 → สูงกว่าคาด 1.2');
+  assert.equal(f('fed', 4, 4), 'ดอกเบี้ย Fed (ขอบบน) 4.00% · คาด 4.00% → ตรงกับที่คาด');
+  assert.equal(f('claims', 181000, null), 'คนขอรับสวัสดิการว่างงาน 181K');
 });
