@@ -669,6 +669,13 @@ body{margin:0}
   #alertsCard .ac-ft{display:block;color:var(--text)} #alertsCard .ac-ft s{color:var(--sub)}
   #alertsCard .ac-t{font-size:11px;color:var(--sub);white-space:nowrap}
   #alertsCard .ac-go{background:none;border:0;padding:0;color:var(--accent,#d4b26a);font:inherit;font-weight:700;cursor:pointer;text-align:left}
+  #alertsCard .ac-news{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+  #alertsCard .ac-h{margin:8px 0 0;font-size:13px;font-weight:700;color:var(--text)}
+  #alertsCard .ac-news h3{margin:0;font-size:13px;font-weight:700;color:var(--text)}
+  #alertsCard .ac-news[hidden]{display:none}
+  #alertsCard .ac-list li.n .ac-mk{color:var(--accent,#d4b26a)}
+  #alertsCard .ac-list li.new .ac-ft::after{content:'ใหม่';margin-left:6px;font-size:10px;font-weight:700;color:#fff;background:var(--bad,#e46a72);border-radius:999px;padding:1px 6px;vertical-align:1px}
+  html[lang="en"] #alertsCard .ac-list li.new .ac-ft::after{content:'new'}
   #alertsCard .ac-list li[data-go]{cursor:pointer;border-radius:8px;margin:0 -8px;padding:6px 8px;transition:background .15s}
   #alertsCard .ac-list li[data-go]:hover,#alertsCard .ac-list li[data-go]:focus-visible{background:rgba(212,178,106,.08);outline:none}
   #alertsCard .ac-list li.ac-none{display:block;color:var(--sub);border-bottom:0}
@@ -996,19 +1003,23 @@ body{margin:0}
   <button class="tabbtn" data-tab="backtestTab" data-en="🧪 Backtest">🧪 Backtest</button>
   <button type="button" class="al-bell" id="alertsBell" aria-expanded="false" aria-controls="alertsCard" aria-label="สิ่งที่เปลี่ยนไป" data-en-aria="What changed" title="สิ่งที่เปลี่ยนไป" data-en-title="What changed">🔔<span class="al-badge" id="alertsBadge" hidden></span></button>
   <section class="card al-pop" id="alertsCard" hidden role="dialog" aria-label="สิ่งที่เปลี่ยนไป" data-en-aria="What changed">
-  <div class="al-top"><h2>🔔 <span data-en="What changed">สิ่งที่เปลี่ยนไป</span> <span class="h-en" data-en="Indicators that changed since you last opened the site">ตัวชี้วัดที่เปลี่ยนสถานะตั้งแต่ครั้งก่อนที่คุณเปิดเว็บ</span></h2> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้ทำงานยังไง" data-en-aria="How does this card work?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+  <div class="al-top"><h2>🔔 <span data-en="What changed">สิ่งที่เปลี่ยนไป</span> <span class="h-en" data-en="Indicator changes since your last visit · new on the site">ตัวชี้วัดที่เปลี่ยนตั้งแต่ครั้งก่อนที่เปิดเว็บ · ของใหม่บนเว็บ</span></h2> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้ทำงานยังไง" data-en-aria="How does this card work?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
     <div class="i18n-th">
     <p><b>ดูอะไร:</b> ทุกตัวชี้วัดที่อยู่ในตารางน้ำหนักสินทรัพย์ของหน้าภาพรวม · ถ้าระดับหรือทิศทาง 1 เดือนของตัวไหนเปลี่ยน เช่น VIX จาก "ตลาดนิ่ง" เป็น "กลัวหนัก" จะขึ้นที่นี่ · รวมถึงตอนที่ภาพรวมของสินทรัพย์ในตารางเปลี่ยน</p>
+    <p><b>อัปเดตเว็บ:</b> ของใหม่บนเว็บ เช่น การ์ดใหม่ จะขึ้นในกระดิ่งนี้ให้ทุกคนเห็น · ที่ยังไม่ได้ดูนับเป็นตัวเลขสีแดงบนกระดิ่ง</p>
     <p><b>ทำงานยังไง:</b> เว็บจำสถานะไว้ในเบราว์เซอร์เครื่องนี้ · เปิดเว็บครั้งถัดไปจะเทียบให้ว่าอะไรเปลี่ยน · เก็บรายการไว้ 7 วัน · ไม่มีการส่งข้อมูลออกไปไหน</p>
     <p><b>แจ้งเตือน:</b> กดเปิดแจ้งเตือนแล้ว ระหว่างที่หน้าเว็บยังเปิดอยู่ (อยู่แท็บอื่นก็ได้) จะเด้งแจ้งเตือนเมื่อมีตัวชี้วัดเปลี่ยน · ถ้าปิดเว็บไปแล้วจะไม่เด้ง แต่กระดิ่งจะขึ้นตัวเลขตอนเปิดครั้งหน้า</p>
     </div>
     <div class="i18n-en" lang="en">
     <p><b>What it watches:</b> every indicator in the asset tilt table on the Overview tab · when one's level or 1-month direction changes, e.g. VIX from "calm" to "heavy fear", it shows up here · also when an asset's overall tilt in the table changes</p>
+    <p><b>Site updates:</b> new things on the site, like new cards, show up in this bell for everyone · ones you have not seen count toward the red number</p>
     <p><b>How it works:</b> the site remembers the last state in this browser · next time you open it, it compares and lists what changed · items are kept for 7 days · nothing is sent anywhere</p>
     <p><b>Notifications:</b> once turned on, the browser pops a notification when an indicator changes while the page is still open (even in another tab) · after you close the site nothing pops, but the bell shows a count next time</p>
     </div>
   </div></div></div>
+  <h3 class="ac-h" data-en="📊 Indicators that changed">📊 ตัวชี้วัดที่เปลี่ยน</h3>
   <ul class="ac-list" id="alertsList"></ul>
+  <div class="ac-news" id="alertsNews" hidden><h3 data-en="🆕 New on the site">🆕 อัปเดตเว็บ</h3><ul class="ac-list" id="alertsNewsList"></ul></div>
   <div class="ac-bar"><button type="button" id="alertsNotify" hidden data-en="🔔 Notify me on this device">🔔 เปิดแจ้งเตือนบนเครื่องนี้</button><button type="button" id="alertsClear" data-en="Clear list">ล้างรายการ</button><span class="muted" id="alertsSince" style="font-size:11px;"></span></div>
   </section>
   <div class="lang-toggle" role="group" aria-label="ภาษา / Language">
@@ -1829,7 +1840,8 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=8ecb443cc4"></script>
-<script src="js/alerts.js?v=cf10dad297"></script>
+<script src="js/site-news.js?v=83edea7bdd"></script>
+<script src="js/alerts.js?v=f890f7223a"></script>
 <script src="js/allocation.js?v=83e58288a8"></script>
 <script src="js/credit-spreads.js?v=12bb577450"></script>
 

@@ -47,6 +47,7 @@ test('badge counts only items newer than the last time the list was opened', asy
   const sb = await runAllScripts(makeSandbox());
   const A = sb.__alertsTest;
   const now = Date.now();
+  sb.GI_NEWS = [];
   sb.localStorage.setItem(A.KEY + ':seen', String(now - 60000));
   A.badge([{ t: now - 1000 }, { t: now - 2000 }, { t: now - 120000 }]);
   const b = sb.document.getElementById('alertsBadge');
@@ -54,4 +55,43 @@ test('badge counts only items newer than the last time the list was opened', asy
   assert.equal(b.textContent, '2');
   A.badge([{ t: now - 120000 }]);
   assert.equal(b.hidden, true);
+});
+
+test('site news: listed in the bell, new ones counted on the badge, first-time visitors only see the last week as new', async () => {
+  const sb = makeSandbox();
+  const now = Date.now();
+  const iso = (ms) => new Date(ms).toISOString();
+  await runAllScripts(sb);
+  const A = sb.__alertsTest;
+  sb.GI_NEWS = [
+    { at: iso(now - 3600000), th: 'ใหม่ล่าสุด', go: 'gdp' },
+    { at: iso(now - 10 * 86400000), th: 'สิบวันก่อน' },
+    { at: iso(now - 40 * 86400000), th: 'เก่าเกินแสดง' }
+  ];
+  assert.equal(A.news().length, 2, 'older than 30 days is not shown');
+  const b = sb.document.getElementById('alertsBadge');
+  A.badge([]);
+  assert.equal(b.textContent, '1', 'never opened the bell: only the last 7 days count');
+  sb.localStorage.setItem(A.KEY + ':seen', String(now - 20 * 86400000));
+  A.badge([]);
+  assert.equal(b.textContent, '2', 'everything since the last look counts');
+  A.setOpen(true);
+  assert.match(sb.document.getElementById('alertsNewsList').innerHTML, /class="n new" data-go="gdp"/, 'still marked new in the box that was just opened');
+  A.badge([]);
+  assert.equal(b.hidden, true, 'opening the bell clears the count');
+});
+
+test('every site-news entry has a valid time, Thai text, and points at a real element', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'site-news.js'), 'utf8');
+  const win = {}; new Function('window', src)(win);
+  assert.ok(win.GI_NEWS.length > 0);
+  let prev = Infinity;
+  for (const n of win.GI_NEWS) {
+    const t = Date.parse(n.at);
+    assert.ok(isFinite(t) && /[+-]\d\d:\d\d$|Z$/.test(n.at), n.at + ' has a time zone');
+    assert.ok(t <= prev, 'newest first: ' + n.at); prev = t;
+    assert.ok(n.th && n.en, 'Thai and English text');
+    if (n.go) assert.ok(HTML.includes('id="' + n.go + '"'), n.go + ' exists in index.html');
+  }
 });
