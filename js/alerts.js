@@ -65,7 +65,7 @@
     if(!card || !list) return;
     const log = ((st && st.log) || []).filter((c) => Date.now() - c.t < KEEP_MS);
     badge(log);
-    list.innerHTML = log.length ? log.map((c) => '<li class="' + (c.dir > 0 ? 'g' : c.dir < 0 ? 'r' : 'z') + '">'
+    list.innerHTML = log.length ? log.map((c) => '<li class="' + (c.dir > 0 ? 'g' : c.dir < 0 ? 'r' : 'z') + '" data-go="' + esc(c.go) + '" tabindex="0" role="link">'
       + '<span class="ac-mk">' + (c.dir > 0 ? '▲' : c.dir < 0 ? '▼' : '•') + '</span><span class="ac-body">'
       + '<button type="button" class="ac-go" data-go="' + esc(c.go) + '">' + esc(c.name) + '</button> <small>' + esc(COL[c.col] || '') + (c.txt ? ' · ' + esc(c.txt) : '') + '</small>'
       + '<span class="ac-ft">' + (c.from ? '<s>' + esc(c.from) + '</s> → ' : '') + '<b>' + esc(c.to || tr('ไม่ชี้ทาง', 'no signal')) + '</b></span></span>'
@@ -162,9 +162,17 @@
         render(load());
         return;
       }
-      const go = t && t.closest ? t.closest('.ac-go') : null;
+      // กดตรงไหนของแถวก็ได้ → ไปที่การ์ดของตัวชี้วัดนั้น
+      const go = t && t.closest ? t.closest('li[data-go]') : null;
       if(!go) return;
-      const n = el(go.dataset.go); if(!n) return;
+      jump(go.dataset.go);
+    });
+    card.addEventListener('keydown', function(e){
+      const li = e.target && e.target.closest ? e.target.closest('li[data-go]') : null;
+      if(li && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); jump(li.dataset.go); }
+    });
+    function jump(id){
+      const n = el(id); if(!n) return;
       setOpen(false);
       const page = n.closest ? n.closest('.tabpage') : null;
       if(page && !page.classList.contains('active')){ const b = document.querySelector('.tabbtn[data-tab="' + page.id + '"]'); if(b) b.click(); }
@@ -173,7 +181,7 @@
         c.scrollIntoView({ behavior: 'smooth', block: 'center' });
         c.classList.add('flash'); setTimeout(function(){ c.classList.remove('flash'); }, 1600);
       }, 60);
-    });
+    }
   })();
 
   render(load());
