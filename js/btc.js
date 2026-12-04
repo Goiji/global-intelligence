@@ -111,6 +111,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     btn.addEventListener('click', () => {
       const showing = row.style.display !== 'none';
       row.style.display = showing ? 'none' : 'flex';
+      if(showing) delete row.dataset.user; else row.dataset.user = '1';
       btn.textContent = showing ? tr('✏️ กรอกเองชั่วคราว', '✏️ Enter manually') : tr('✕ ซ่อนช่องกรอกเอง', '✕ Hide manual input');
     });
   }
@@ -233,24 +234,24 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const g = window.giBtcSignals || {};
     const costDay = isNum(g.asOf) ? new Date(g.asOf).toLocaleDateString(window.GI_LANG === 'en' ? 'en-GB' : 'th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '';
     const costTh = costDay ? ' · ต้นทุน ณ ' + costDay : '', costEn = costDay ? ' · cost as of ' + costDay : '';
-    if(isNum(g.mvrv) && el('mManualRow').style.display === 'none'){
+    if(isNum(g.mvrv) && !el('mManualRow').dataset.user){
       mNum.value = g.mvrv.toFixed(2); markReal(mNum); mRange.value = Math.max(0.8, Math.min(4.5, g.mvrv));
       setBadge('mAuto', true, Date.now());
       el('mUpdated').textContent = tr('ราคาสด ÷ ต้นทุนเฉลี่ยทั้งตลาด (ชุดเดียวกับการ์ดต้นทุนด้านล่าง)' + costTh, 'Live price ÷ market cost basis (same data as the cost card below)' + costEn);
     }
-    if(isNum(g.mvrvZ) && el('zManualRow').style.display === 'none'){
+    if(isNum(g.mvrvZ) && !el('zManualRow').dataset.user){
       zNum.value = g.mvrvZ.toFixed(2); markReal(zNum); zRange.value = Math.max(-2, Math.min(9, g.mvrvZ));
       setBadge('zAuto', true, Date.now());
       el('zUpdated').textContent = tr('คำนวณจากราคาสดกับต้นทุนเฉลี่ยชุดเดียวกับ MVRV (÷ ส่วนเบี่ยงเบนของมูลค่าตลาดตลอดประวัติ)' + costTh, 'Computed from the live price and the same cost basis as MVRV (÷ the all-time spread of market cap)' + costEn);
     }
-    if(isNum(g.nupl) && el('nuplManualRow').style.display === 'none'){
+    if(isNum(g.nupl) && !el('nuplManualRow').dataset.user){
       nuplNum.value = g.nupl.toFixed(3); markReal(nuplNum); nuplRange.value = Math.max(-0.5, Math.min(1, g.nupl));
       setBadge('nuplAuto', true, Date.now());
       el('nuplUpdated').textContent = tr('= 1 − 1/MVRV จากราคาสด (ข้อมูลชุดเดียวกับ MVRV)' + costTh, '= 1 − 1/MVRV from the live price (same data as MVRV)' + costEn);
     }
   }
   window.addEventListener('gi-btc-signals', () => { applySharedValuation(); recompute(); });
-  window.__buyTest = { recompute, applySharedValuation };   // tests
+  window.__buyTest = { recompute, applySharedValuation, setBadge };   // tests
 
   // ---------- persistence ----------
   let saveTimer=null;
@@ -526,10 +527,19 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const manualRow = el(metricKey + 'ManualRow');
     const updatedEl = el(metricKey + 'Updated');
 
-    if(state === true){
+    // ปุ่มกรอกเองโชว์เฉพาะตอนดึงไม่ได้และยังไม่มีค่าที่คำนวณเองจากการ์ดต้นทุน (ปกติไม่ต้องเห็น)
+    const localKey = { nupl: 'nupl', z: 'mvrvZ', m: 'mvrv' }[metricKey];
+    const g = window.giBtcSignals || {};
+    if(state === false && localKey && isNum(g[localKey])) state = 'local';
+    if(manualBtn) manualBtn.style.display = (state === false || (manualRow && manualRow.dataset.user)) ? '' : 'none';
+    if(state === 'local'){
+      b.textContent = tr('อัตโนมัติ ✓', 'Auto ✓'); b.className = 'auto-badge ok';
+      if(manualRow && !manualRow.dataset.user) manualRow.style.display = 'none';
+    }else if(state === true){
       b.textContent = tr('อัตโนมัติ ✓', 'Auto ✓'); b.className = 'auto-badge ok';
       if(updatedEl) updatedEl.textContent = tr('อัปเดต ', 'Updated ') + timeAgo(ts);
-      if(manualRow) manualRow.style.display = 'none';
+      if(manualRow){ manualRow.style.display = 'none'; delete manualRow.dataset.user; }
+      if(manualBtn) manualBtn.style.display = 'none';
       if(manualBtn) manualBtn.textContent = tr('✏️ กรอกเองชั่วคราว', '✏️ Enter manually');
     }else if(state === 'stale'){
       b.textContent = tr('ใช้ค่าเก่า', 'Stale'); b.className = 'auto-badge';

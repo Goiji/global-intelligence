@@ -44,5 +44,5 @@ test('every US Macro card has a status line and explains its colours in the (i) 
 test('Core PCE card comes before the CPI card', () => {
   const grid = HTML.slice(HTML.indexOf('id="fedMetrics"'), HTML.indexOf('id="fedAsOf"'));
   const order = [...grid.matchAll(/<div class="num" id="(\w+)">/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['fedRange', 'fedEffr', 'corePce', 'cpiYoy', 'ppiHead', 'unrate', 'nfp', 'claims']);
+  assert.deepEqual(order, ['fedRange', 'fedEffr', 'corePce', 'cpiYoy', 'ppiHead', 'unrate', 'nfp', 'claims', 'gdp', 'jolts', 'sahm']);
 });

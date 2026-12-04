@@ -182,21 +182,21 @@ test('calendar: ISM on the 1st / 3rd US business day, skipping holidays', () => 
 });
 
 // ── the page ────────────────────────────────────────────────────────────────────────────────
-test('markup: 9 cards, each with an (i) explainer in Thai and English', () => {
+test('markup: 10 cards, each with an (i) explainer in Thai and English', () => {
   const m = /<div class="metrics" id="extraMetrics">([\s\S]*?)<div class="muted"[^>]*id="econExtraNote"/.exec(HTML);
   assert.ok(m, '#extraMetrics missing');
-  assert.equal((m[1].match(/class="tip-btn"/g) || []).length, 9);
-  for (const id of ['homeSales', 'mort30', 'mort15', 'retailSales', 'ismMfg', 'ismSvc', 'be5', 'be10', 'ry10', 'spHome', 'spMort30', 'spMort15', 'spRetail', 'spIsmMfg', 'spIsmSvc', 'spBe5', 'spBe10', 'spRy10']) {
+  assert.equal((m[1].match(/class="tip-btn"/g) || []).length, 10);
+  for (const id of ['homeSales', 'mort30', 'mort15', 'retailSales', 'ismMfg', 'ismSvc', 'be5', 'be10', 'ry10', 'umich', 'spUmich', 'spHome', 'spMort30', 'spMort15', 'spRetail', 'spIsmMfg', 'spIsmSvc', 'spBe5', 'spBe10', 'spRy10']) {
     assert.match(m[1], new RegExp(`id="${id}"`), `missing #${id}`);
   }
   assert.match(m[1], /ยังไม่หักเงินเฟ้อ/, 'retail tooltip must say it is not inflation-adjusted');
   assert.match(m[1], /not adjusted for inflation/);
   assert.match(m[1], /เส้นแบ่งคือ 50/);
   assert.match(m[1], /TIPS/);
-  assert.equal((m[1].match(/<b>สีบนการ์ด[^<]*:<\/b>/g) || []).length, 9, 'every card explains its colours');
-  assert.equal((m[1].match(/<b>Colours on the card[^<]*:<\/b>/g) || []).length, 9);
+  assert.equal((m[1].match(/<b>สีบนการ์ด[^<]*:<\/b>/g) || []).length, 10, 'every card explains its colours');
+  assert.equal((m[1].match(/<b>Colours on the card[^<]*:<\/b>/g) || []).length, 10);
   assert.match(m[1], /2\.5%/);
-  assert.equal((m[1].match(/class="tv-btn" href="https:\/\/www\.tradingview\.com\/chart\/\?symbol=/g) || []).length, 9, 'each card links to TradingView');
+  assert.equal((m[1].match(/class="tv-btn" href="https:\/\/www\.tradingview\.com\/chart\/\?symbol=/g) || []).length, 10, 'each card links to TradingView');
   assert.match(m[1], /symbol=FRED%3ADFII10/, 'real yield card opens FRED:DFII10');
   assert.match(m[1], /ทองคำมักวิ่งสวน/);
   assert.equal((m[1].match(/<b>ผลต่อทอง\/BTC:<\/b> Breakeven/g) || []).length, 2, 'both breakeven tooltips say what it means for gold/BTC');
@@ -235,7 +235,11 @@ function extraPayload() {
       ismSvc: { value: 52.4, date: '2026-10-01', prev: { value: 49.9, date: '2026-09-01' }, forecast: 51.0, hist: hist([49.9, 52.4]) },
       be5: { value: 2.41, date: '2026-11-13', change: 0.02, hist: [['2026-11-06', 2.39], ['2026-11-13', 2.41]] },
       be10: { value: 2.55, date: '2026-11-13', change: -0.01, hist: [['2026-11-06', 2.56], ['2026-11-13', 2.55]] },
-      ry10: { value: 1.85, date: '2026-11-13', change: 0.03, change1m: 0.31, change1mFrom: '2026-10-13', hist: [['2026-10-13', 1.54], ['2026-11-13', 1.85]] }
+      ry10: { value: 1.85, date: '2026-11-13', change: 0.03, change1m: 0.31, change1mFrom: '2026-10-13', hist: [['2026-10-13', 1.54], ['2026-11-13', 1.85]] },
+      gdp: { value: 3.8, date: '2026-07-01', prev: { value: 1.6, date: '2026-04-01' }, hist: [['2026-04-01', 1.6], ['2026-07-01', 3.8]] },
+      jolts: { value: 7150, date: '2026-09-01', prev: { value: 7300, date: '2026-08-01' }, perUnemployed: 0.98, hist: [['2026-08-01', 7300], ['2026-09-01', 7150]] },
+      sahm: { value: 0.37, date: '2026-10-01', prev: { value: 0.3, date: '2026-09-01' }, change: 0.07, avg3: 4.6, low12: 4.23, unrate: 4.6, hist: [['2026-09-01', 0.3], ['2026-10-01', 0.37]] },
+      umich: { value: 51.2, date: '2026-11-01', prev: { value: 53.6, date: '2026-10-01' }, hist: [['2026-10-01', 53.6], ['2026-11-01', 51.2]] }
     },
     ttl: 1800
   };
@@ -334,4 +338,48 @@ test('econ-extra verdicts: big-number colour = status dot, one rule per card', a
   assert.equal(tone(V.breakeven(2.4)), '🟡 var(--warn)');
   assert.equal(tone(V.breakeven(1.6)), '🔵 var(--cool)');
   assert.match(V.breakeven(2.6).label, /กดดันหุ้น/);
+});
+
+test('new cards: GDP, JOLTS, Sahm rule and consumer sentiment', async () => {
+  const sb = makeSandbox({ fetchImpl: stub() });
+  await runAllScripts(sb);
+  await new Promise((r) => setTimeout(r, 30));
+  assert.match(txt(sb, 'gdp'), /\+3\.8%/);
+  assert.match(sb.document.getElementById('gdp').className, /tone-good/);
+  assert.match(txt(sb, 'gdpInfo'), /Q3 2026/);
+  assert.match(txt(sb, 'jolts'), /7\.15M/);
+  assert.match(txt(sb, 'joltsInfo'), /0\.98/);
+  assert.match(sb.document.getElementById('jolts').className, /tone-warn/);
+  assert.match(txt(sb, 'sahm'), /0\.37/);
+  assert.match(txt(sb, 'sahmInfo'), /เริ่มเตือน/);
+  assert.match(sb.document.getElementById('sahm').className, /tone-warn/);
+  assert.match(txt(sb, 'umich'), /51\.2/);
+  assert.match(sb.document.getElementById('umich').className, /tone-bad/);
+});
+
+test('GDP keeps 8 quarters; JOLTS divides by unemployed people of the same month', () => {
+  const q = ['2024-04-01', '2024-07-01', '2024-10-01', '2025-01-01', '2025-04-01', '2025-07-01', '2025-10-01', '2026-01-01', '2026-04-01', '2026-07-01'];
+  const g = T.gdpSummary(q.map((d, i) => ({ date: d, value: i - 2 })).reverse());
+  assert.equal(g.date, '2026-07-01');
+  assert.equal(g.value, 7);
+  assert.equal(g.hist.length, 8);
+  assert.equal(g.prev.value, 6);
+  const j = T.joltsSummary([{ date: '2026-09-01', value: 7150 }, { date: '2026-08-01', value: 7300 }], [{ date: '2026-09-01', value: 7300 }, { date: '2026-08-01', value: 7000 }]);
+  assert.equal(j.perUnemployed, 0.98);
+  assert.equal(j.prevPerUnemployed, 1.04);
+});
+
+test('Sahm rule: 3-month average minus the prior 12-month low, a skipped month does not freeze it', () => {
+  const obs = [];
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(Date.UTC(2024, i, 1)).toISOString().slice(0, 10);
+    if (d === '2025-10-01') continue; // BLS skipped October 2025 (shutdown)
+    obs.push({ date: d, value: i < 20 ? 4.0 : 4.0 + 0.1 * (i - 19) });
+  }
+  const s = T.sahmFromUnrate(obs.slice().reverse());
+  assert.equal(s.date, '2026-06-01');
+  assert.equal(s.value, 0.9);
+  assert.equal(s.low12, 4);
+  assert.equal(s.hist.length, 13);
+  assert.ok(s.hist.some((h) => h[0] === '2025-11-01'), 'the month after the gap still has a value');
 });

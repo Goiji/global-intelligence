@@ -2,7 +2,7 @@
 // market inflation expectations.
 //
 //   GET /.netlify/functions/econ-extra
-//   → { items: { homeSales, mort30, mort15, retail, ismMfg, ismSvc, be5, be10, ry10 }, errors?, ttl, fetchedAt }
+//   → { items: { homeSales, mort30, mort15, retail, ismMfg, ismSvc, be5, be10, ry10, gdp, jolts, sahm, umich }, errors?, ttl, fetchedAt }
 //     each item: { value, date, prev?, change?, hist: [[isoDate, value], ...], source, ... }
 //
 // Sources (all public, no key needed; FRED_API_KEY is used first when it is set, like fred-data.js):
@@ -21,6 +21,14 @@
 //   • be5/be10   5-year / 10-year breakeven inflation, daily — FRED T5YIE / T10YIE.
 //   • ry10       10-year real yield (TIPS, constant maturity), daily — FRED DFII10. Also carries
 //                `change1m` = latest − the close about a month earlier, which drives the card colour.
+//   • gdp        Real GDP growth, % a quarter at an annual rate (BEA, ~4 weeks after the quarter) — FRED
+//                A191RL1Q225SBEA. `date` is the first day of the quarter (2026-07-01 = Q3 2026).
+//   • jolts      Job openings (BLS JOLTS, ~5 weeks after the month) — FRED JTSJOL, in thousands. Carries
+//                `perUnemployed` = openings ÷ unemployed people (FRED UNEMPLOY) for the same month.
+//   • sahm       Sahm rule recession signal, computed here from the unemployment rate (FRED UNRATE): the
+//                3-month average minus the lowest 3-month average of the previous 12 months. 0.5 or more
+//                has marked the start of every US recession since 1970.
+//   • umich      University of Michigan consumer sentiment index (monthly) — FRED UMCSENT.
 //
 // Investing.com's chart data also gives the analyst forecast of each past release, so the page can say
 // "ดีกว่า/แย่กว่าที่คาด" for retail sales, home sales and ISM without another lookup. The forecast for the
@@ -49,7 +57,12 @@ const RANGE = {
   retailMom: [-25, 25], // % MoM (Apr 2020 was −14.6%)
   pmi: [20, 80],
   breakeven: [-3, 8], // %
-  realYield: [-4, 8] // %
+  realYield: [-4, 8], // %
+  gdp: [-40, 40], // % q/q annualised (Q2 2020 was −28%)
+  jolts: [1000, 20000], // thousands of openings
+  unemployed: [1000, 30000], // thousands of people
+  unrate: [1, 30], // %
+  umich: [20, 120]
 };
 
 let memCache = { data: null, expiresAt: 0, lastGood: null };
@@ -177,6 +190,71 @@ function retailFromLevels(obsNewestFirst) {
   };
   if (ya) out.yoy = round(((byDate.get(latest.date) - ya) / ya) * 100, 2);
   return out;
+}
+
+// Quarterly real GDP growth (newest-first in): latest quarter, the one before, two years of history.
+function gdpSummary(obsNewestFirst) {
+  const obs = obsNewestFirst.filter((o) => inRange(o.value, RANGE.gdp));
+  const latest = obs[0];
+  if (!latest) throw new Error('no GDP quarter inside the expected range');
+  const prev = obs[1] || null;
+  return {
+    value: round(latest.value, 2),
+    date: latest.date,
+    prev: prev ? { value: round(prev.value, 2), date: prev.date } : null,
+    change: prev ? round(latest.value - prev.value, 2) : null,
+    hist: obs.slice(0, 8).reverse().map((o) => [o.date, round(o.value, 2)])
+  };
+}
+
+// Job openings + openings per unemployed person (same month only).
+function joltsSummary(joltsObs, unemployObs) {
+  const s = levelSummary(joltsObs, RANGE.jolts, { digits: 0 });
+  const u = (unemployObs || []).find((o) => o.date === s.date && inRange(o.value, RANGE.unemployed));
+  if (u) s.perUnemployed = round(s.value / u.value, 2);
+  if (s.prev && unemployObs) {
+    const up = unemployObs.find((o) => o.date === s.prev.date && inRange(o.value, RANGE.unemployed));
+    if (up) s.prevPerUnemployed = round(s.prev.value / up.value, 2);
+  }
+  return s;
+}
+
+// Sahm rule from the monthly unemployment rate (newest-first in). The 3-month average uses the months
+// that exist among this month and the two before (at least 2): BLS skipped a month during the
+// government shutdowns, and requiring all 3 would freeze the signal for a quarter.
+function sahmFromUnrate(obsNewestFirst) {
+  const asc = obsNewestFirst.filter((o) => inRange(o.value, RANGE.unrate)).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const rate = new Map(asc.map((o) => [o.date, o.value]));
+  const avg3 = [];
+  for (const o of asc) {
+    const m1 = monthBeforeIso(o.date), m2 = monthBeforeIso(m1);
+    const vals = [o.value, rate.get(m1), rate.get(m2)].filter((v) => v !== undefined);
+    if (vals.length < 2) continue;
+    avg3.push({ date: o.date, value: vals.reduce((a, b) => a + b, 0) / vals.length, rate: o.value });
+  }
+  const byDate = new Map(avg3.map((a) => [a.date, a]));
+  const sahm = [];
+  for (const a of avg3) {
+    const prior = [];
+    let d = a.date;
+    for (let k = 0; k < 12; k++) { d = monthBeforeIso(d); const p = byDate.get(d); if (p) prior.push(p.value); }
+    if (prior.length < 10) continue; // a year of history (allow one or two missing months)
+    const low = Math.min(...prior);
+    sahm.push({ date: a.date, value: a.value - low, avg3: a.value, low12: low, rate: a.rate });
+  }
+  const latest = sahm[sahm.length - 1];
+  if (!latest) throw new Error('not enough consecutive UNRATE months for the Sahm rule');
+  const prev = sahm[sahm.length - 2] || null;
+  return {
+    value: round(latest.value, 2),
+    date: latest.date,
+    prev: prev ? { value: round(prev.value, 2), date: prev.date } : null,
+    change: prev ? round(latest.value - prev.value, 2) : null,
+    avg3: round(latest.avg3, 2),
+    low12: round(latest.low12, 2),
+    unrate: latest.rate,
+    hist: sahm.slice(-13).map((x) => [x.date, round(x.value, 2)])
+  };
 }
 
 // Investing.com chart data → [{ release, ref, actual, forecast }] oldest-first. `release` is the
@@ -373,6 +451,31 @@ async function loadRealYield(apiKey, deadline) {
   return { ...realYieldSummary(obs), source };
 }
 
+async function loadGdp(apiKey, deadline) {
+  const { obs, source } = await fredObs('A191RL1Q225SBEA', { apiKey, deadline, start: daysAgoIso(365 * 3) });
+  return { ...gdpSummary(obs), source };
+}
+
+async function loadJolts(apiKey, deadline) {
+  const start = daysAgoIso(30 * 15);
+  const [j, u] = await Promise.allSettled([
+    fredObs('JTSJOL', { apiKey, deadline, start }),
+    fredObs('UNEMPLOY', { apiKey, deadline, start })
+  ]);
+  if (j.status !== 'fulfilled') throw j.reason;
+  return { ...joltsSummary(j.value.obs, u.status === 'fulfilled' ? u.value.obs : null), source: j.value.source };
+}
+
+async function loadSahm(apiKey, deadline) {
+  const { obs, source } = await fredObs('UNRATE', { apiKey, deadline, start: daysAgoIso(31 * 32) });
+  return { ...sahmFromUnrate(obs), source };
+}
+
+async function loadUmich(apiKey, deadline) {
+  const { obs, source } = await fredObs('UMCSENT', { apiKey, deadline, start: daysAgoIso(400) });
+  return { ...levelSummary(obs, RANGE.umich, { digits: 1 }), source };
+}
+
 async function buildPayload(apiKey) {
   const deadline = Date.now() + HARD_DEADLINE_MS;
   const jobs = {
@@ -383,7 +486,11 @@ async function buildPayload(apiKey) {
     ismSvc: () => loadIsm('ismSvc', deadline),
     be5: () => loadBreakeven('T5YIE', apiKey, deadline),
     be10: () => loadBreakeven('T10YIE', apiKey, deadline),
-    ry10: () => loadRealYield(apiKey, deadline)
+    ry10: () => loadRealYield(apiKey, deadline),
+    gdp: () => loadGdp(apiKey, deadline),
+    jolts: () => loadJolts(apiKey, deadline),
+    sahm: () => loadSahm(apiKey, deadline),
+    umich: () => loadUmich(apiKey, deadline)
   };
   const keys = Object.keys(jobs);
   const settled = await Promise.allSettled(keys.map((k) => jobs[k]()));
@@ -454,6 +561,9 @@ module.exports.__test = {
   mortgageSummary,
   realYieldSummary,
   retailFromLevels,
+  gdpSummary,
+  joltsSummary,
+  sahmFromUnrate,
   parseSbcharts,
   summaryFromReleases,
   releaseFor,

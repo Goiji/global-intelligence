@@ -1,6 +1,6 @@
 // ⚖️ ตารางน้ำหนักสินทรัพย์ (Asset tilt) — สรุปจากตัวชี้วัดที่มีอยู่แล้วบนเว็บ ไม่ได้ดึงข้อมูลใหม่เอง
 // สคริปต์อื่นส่งค่าเข้ามาทาง window.GI_SIG แล้วเรียก window.giAllocUpdate(key):
-//   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM)
+//   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM / GDP / JOLTS / Sahm / UMich)
 //   btc.js      → btcScore, dvol, etf, stable, gex
 //   btc-onchain.js → pi (Pi Cycle Top: ดึงเฉพาะราคารายวันหลังหน้าโหลด แม้ยังไม่เปิดแท็บ BTC)
 //                    cot (รายงาน COT ของ CFTC: ฟิวเจอร์ส BTC ใน CME ดึงหลังหน้าโหลดเช่นกัน)
@@ -52,6 +52,10 @@
     if(X.ry10 && isNum(X.ry10.value)) s.ry = { v: X.ry10.value, ch: isNum(X.ry10.change1m) ? X.ry10.change1m : null };
     if(X.be10 && isNum(X.be10.value)) s.be = { v: X.be10.value };
     if(X.ism && isNum(X.ism.value)) s.ism = { v: X.ism.value };
+    if(X.gdp && isNum(X.gdp.value)) s.gdp = { v: X.gdp.value, q: X.gdp.date };
+    if(X.jolts && isNum(X.jolts.perUnemployed)) s.jolts = { v: X.jolts.perUnemployed };
+    if(X.sahm && isNum(X.sahm.value)) s.sahm = { v: X.sahm.value, ch: isNum(X.sahm.change) ? X.sahm.change : null };
+    if(X.umich && isNum(X.umich.value)) s.umich = { v: X.umich.value };
     if(isNum(lat('us10y')) && isNum(lat('us2y'))){
       s.curve = { v: Math.round((lat('us10y') - lat('us2y')) * 100) / 100 };
     }
@@ -146,6 +150,45 @@
         if(x.v >= 52){ o.now = { spx: 1, bond: -1 }; o.nowWhy = tr('52 ขึ้นไป: เศรษฐกิจขยายตัวดี', '52 or more: solid expansion'); }
         else if(x.v < 50){ o.now = { spx: -1, bond: 1 }; o.nowWhy = tr('ต่ำกว่า 50: หดตัว เศรษฐกิจชะลอ', 'below 50: contraction, a slowdown'); }
         else o.nowWhy = tr('50–52: ขยายตัวเล็กน้อย', '50–52: barely expanding');
+        return o;
+      } },
+    { key: 'gdp', go: 'gdp', name: tr('GDP สหรัฐฯ', 'US GDP'),
+      watch: { now: ['spx', 'bond'], next: [] },
+      read(x){
+        const o = { txt: (x.v > 0 ? '+' : '') + x.v.toFixed(1) + '%' };
+        if(x.v >= 2){ o.now = { spx: 1, bond: -1 }; o.nowWhy = tr('โต 2% ขึ้นไป: เศรษฐกิจดี หุ้นได้เปรียบ', '2% or more: a healthy economy favours stocks'); }
+        else if(x.v < 0){ o.now = { spx: -1, bond: 1 }; o.nowWhy = tr('ติดลบ: เศรษฐกิจหดตัว บอนด์ได้เปรียบ', 'negative: the economy shrank, bonds favoured'); }
+        else o.nowWhy = tr('0–2%: โตช้า', '0–2%: slow growth');
+        return o;
+      } },
+    { key: 'jolts', go: 'jolts', name: tr('ตำแหน่งงานว่างต่อคนว่างงาน', 'Job openings per unemployed'),
+      watch: { now: ['spx', 'bond'], next: [] },
+      read(x){
+        const o = { txt: x.v.toFixed(2) };
+        if(x.v >= 1.2){ o.now = { spx: 1, bond: -1 }; o.nowWhy = tr('1.2 ขึ้นไป: หางานง่าย คนมีรายได้ ค่าแรงขึ้นง่าย', '1.2 or more: work is easy to find, wages rise easily'); }
+        else if(x.v < 0.9){ o.now = { spx: -1, bond: 1 }; o.nowWhy = tr('ต่ำกว่า 0.9: งานหายาก เศรษฐกิจชะลอ', 'below 0.9: jobs are scarce, a slowdown'); }
+        else o.nowWhy = tr('0.9–1.2: งานกับคนหางานพอๆ กัน', '0.9–1.2: jobs and job seekers balanced');
+        return o;
+      } },
+    { key: 'sahm', go: 'sahm', name: tr('Sahm Rule (สัญญาณถดถอย)', 'Sahm rule (recession signal)'),
+      watch: { now: ['spx', 'tech', 'bond', 'gold'], next: ['spx', 'bond'] },
+      read(x){
+        const o = { txt: x.v.toFixed(2) + (isNum(x.ch) ? tr(' · เทียบเดือนก่อน ', ' · vs last month ') + sgn(x.ch) : '') };
+        if(x.v >= 0.5){ o.now = { spx: -1, tech: -1, bond: 1, gold: 1 }; o.nowWhy = tr('0.5 ขึ้นไป: สัญญาณถดถอยทำงาน หุ้นเสียเปรียบ บอนด์และทองได้เปรียบ', '0.5 or more: recession signal triggered, stocks lose out to bonds and gold'); }
+        else if(x.v >= 0.3){ o.now = { bond: 1 }; o.nowWhy = tr('0.3–0.5: เริ่มเตือน บอนด์ได้เปรียบ', '0.3–0.5: early warning, bonds favoured'); }
+        else o.nowWhy = tr('ต่ำกว่า 0.3: ปกติ', 'below 0.3: normal');
+        if(isNum(x.ch) && x.ch >= 0.1){ o.next = { spx: -1, bond: 1 }; o.nextWhy = tr('เพิ่มขึ้น 0.1 ขึ้นไปจากเดือนก่อน: คนว่างงานเพิ่มเร็วขึ้น', 'up 0.1 or more on last month: unemployment rising faster'); }
+        else if(isNum(x.ch) && x.ch <= -0.1){ o.next = { spx: 1, bond: -1 }; o.nextWhy = tr('ลดลง 0.1 ขึ้นไปจากเดือนก่อน: ตลาดแรงงานดีขึ้น', 'down 0.1 or more on last month: job market improving'); }
+        else o.nextWhy = isNum(x.ch) ? tr('ขยับไม่ถึง 0.1 จากเดือนก่อน', 'moved less than 0.1 on last month') : tr('ยังไม่มีค่าเดือนก่อน', 'no previous month yet');
+        return o;
+      } },
+    { key: 'umich', go: 'umich', name: tr('ความเชื่อมั่นผู้บริโภค', 'Consumer sentiment'),
+      watch: { now: ['spx', 'bond'], next: [] },
+      read(x){
+        const o = { txt: x.v.toFixed(1) };
+        if(x.v >= 80){ o.now = { spx: 1 }; o.nowWhy = tr('80 ขึ้นไป: คนมั่นใจ ใช้จ่ายดี', '80 or more: confident consumers keep spending'); }
+        else if(x.v < 60){ o.now = { bond: 1 }; o.nowWhy = tr('ต่ำกว่า 60: คนกังวลมาก มักใช้จ่ายน้อยลง บอนด์ได้เปรียบ', 'below 60: very worried consumers tend to spend less, bonds favoured'); }
+        else o.nowWhy = tr('60–80: กังวลบ้าง', '60–80: somewhat worried');
         return o;
       } },
     { key: 'be', go: 'be10', name: tr('เงินเฟ้อคาดการณ์ 10 ปี', '10Y breakeven inflation'),
