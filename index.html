@@ -357,7 +357,9 @@ body{margin:0}
   #btcTab .rekt-ex{font-size:11px; line-height:1.6; color:var(--sub); margin-top:4px;}
   /* 25Δ risk reversal tile (spans 2 columns beside the stablecoin tile) */
   #btcTab .sl-rr{display:flex; flex-direction:column; grid-column:span 2;}
-  #btcTab .sl-stable{grid-column:span 2;}
+  #btcTab .sl-stable{grid-column:span 1;}
+  #btcTab .sl-dom{display:flex; flex-direction:column;}
+  #btcTab .sl-dom .delta{font-size:12px; font-weight:600; margin-left:6px;}
   @media (max-width:800px){ #btcTab .sl-rr,#btcTab .sl-stable{grid-column:auto;} }
   #btcTab .sl-rr .delta{font-size:12px; font-weight:600; margin-left:6px;}
   #btcTab .sl-rr .unit{font-size:12px; font-weight:500; color:var(--sub); margin-left:4px; font-family:var(--mono);}
@@ -2859,6 +2861,27 @@ window.setHeaderStamp();
           <div class="spark" id="spStable"></div>
           <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=CRYPTOCAP%3ASTABLE.C" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a>
         </div>
+        <div class="sl-tile sl-dom">
+          <div class="sl-name"><span data-en="BTC Dominance">BTC Dominance</span> <div class="tip"><button type="button" class="tip-btn" aria-label="BTC Dominance คืออะไร" data-en-aria="What is BTC dominance?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+            <div class="i18n-th">
+            <p><b>คืออะไร:</b> ส่วนแบ่งของ BTC ในมูลค่าตลาดคริปโตทั้งหมด (%) · เช่น 58% = จากเงินทั้งหมดในคริปโต อยู่ใน BTC 58% ที่เหลืออยู่ในเหรียญอื่นและ stablecoin · เทียบได้กับ CRYPTOCAP:BTC.D บน TradingView</p>
+            <p><b>อ่านค่า (ดูการเปลี่ยนแปลง 30 วัน):</b> 🔵 เพิ่มขึ้น 1 จุดขึ้นไป = BTC แข็งกว่าเหรียญอื่น มักเกิดตอนตลาดระวังตัว เงินหนีจากเหรียญเล็กมาอยู่ BTC · 🟣 ลดลง 1 จุดขึ้นไป = เหรียญอื่นแข็งกว่า BTC (ที่เรียกกันว่า altseason) มักเกิดตอนตลาดคึกคัก · 🟡 ขยับไม่ถึง 1 จุด = ทรงตัว</p>
+            <p><b>ระวัง:</b> stablecoin นับรวมในตลาดทั้งหมด ตอนตลาดลงคนถือ stablecoin มากขึ้น Dominance อาจลดลงทั้งที่ BTC ไม่ได้แพ้เหรียญอื่น · ดูคู่กับการ์ด Stablecoin ด้านซ้าย</p>
+            <p><b>ข้อมูล:</b> ประวัติรายวันจาก CoinMarketCap · ค่าล่าสุดจาก CoinGecko (ถ้าดึงไม่ได้ใช้ CoinPaprika) · ตัวเลขอาจต่างจาก TradingView เล็กน้อยเพราะนับเหรียญคนละชุด</p>
+            </div>
+            <div class="i18n-en" lang="en">
+            <p><b>What it is:</b> BTC's share of the whole crypto market cap (%) · e.g. 58% = of all the money in crypto, 58% is in BTC and the rest in other coins and stablecoins · comparable to CRYPTOCAP:BTC.D on TradingView</p>
+            <p><b>How to read it (30-day change):</b> 🔵 up 1 point or more = BTC beating other coins, usually when the market is cautious and money leaves small coins for BTC · 🟣 down 1 point or more = other coins beating BTC (so-called altseason), usually when the market is euphoric · 🟡 moved less than 1 point = steady</p>
+            <p><b>Careful:</b> stablecoins count in the total; in a sell-off people hold more stablecoins, so dominance can fall even when BTC is not losing to other coins · read it with the Stablecoin card on the left</p>
+            <p><b>Data:</b> daily history from CoinMarketCap · latest value from CoinGecko (CoinPaprika as a backup) · may differ slightly from TradingView because the coin lists differ</p>
+            </div>
+          </div></div></div>
+          <div class="sl-num" id="domNum">–</div>
+          <div class="sl-sub" id="domZone"></div>
+          <div class="sl-sub" id="domChanges"></div>
+          <div class="spark" id="spDom"></div>
+          <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=CRYPTOCAP%3ABTC.D" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a>
+        </div>
         <div class="sl-tile sl-etf">
           <div class="sl-name"><span data-en="BTC Spot ETF Flow (US, daily)">BTC Spot ETF Flow (สหรัฐฯ รายวัน)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="ETF Flow คืออะไร" data-en-aria="What is ETF flow?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
             <div class="i18n-th">
@@ -3399,7 +3422,7 @@ window.setHeaderStamp();
 
 </div>
 
-<script src="js/btc.js?v=272b7e89c8"></script>
+<script src="js/btc.js?v=3a57ed609a"></script>
 <script src="js/btc-lsr.js?v=6bbbb3950f"></script>
 <script src="js/btc-vprofile.js?v=80245575d5"></script>
 

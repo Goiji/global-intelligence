@@ -11,6 +11,7 @@
 // _routes.json limits this to /.netlify/functions/* and the paths blocked below, so static
 // files are served straight from the CDN without invoking a function.
 
+import btcDominance from '../netlify/functions/btc-dominance.js';
 import btcHolders from '../netlify/functions/btc-holders.js';
 import btcMining from '../netlify/functions/btc-mining.js';
 import btcTreasury from '../netlify/functions/btc-treasury.js';
@@ -49,7 +50,7 @@ import visitors from '../netlify/functions/visitors.js';
 import wti from '../netlify/functions/wti.js';
 
 const HANDLERS = {
-  'btc-holders': btcHolders, 'btc-mining': btcMining, 'btc-treasury': btcTreasury, calendar, 'capital-markets': capitalMarkets, 'cmc-fear-greed': cmcFearGreed, consensus, 'cot-btc': cotBtc, 'credit-spreads': creditSpreads, 'country-profiles': countryProfiles,
+  'btc-dominance': btcDominance, 'btc-holders': btcHolders, 'btc-mining': btcMining, 'btc-treasury': btcTreasury, calendar, 'capital-markets': capitalMarkets, 'cmc-fear-greed': cmcFearGreed, consensus, 'cot-btc': cotBtc, 'credit-spreads': creditSpreads, 'country-profiles': countryProfiles,
   dvol, 'dvol-history': dvolHistory, 'econ-extra': econExtra, 'etf-flow': etfFlow, 'fed-odds': fedOdds, 'fred-data': fredData, 'gold-th': goldTh, 'hash-history': hashHistory, 'indicator-history': indicatorHistory, liquidations, 'macro-map': macroMap, markets,
   'news-feed': newsFeed, 'oil-price': oilPrice, onchain, 'options-gex': optionsGex, stablecoins, 'us-gainers': usGainers, usdjpy, visitors, 'yield-curve': yieldCurve, 'sofr-history': sofrHistory, 'reserves-history': reservesHistory, 'netliq-history': netliqHistory, 'fed-cycles': fedCycles, wti,
 };
