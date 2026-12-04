@@ -123,8 +123,9 @@ test('btc-treasury handler: a rate-limited history call keeps the last filings l
   assert.equal(treasury.__test.complete([{ btc: 21454, balance: 21454 }]), true);
 });
 
-async function page(lang) {
+async function page(lang, tweak) {
   const raw = rawFiles();
+  if (tweak) tweak(raw);
   const payload = holders.__test.build(raw);
   const tre = treasury.__test.shape(CG.entity, CG.history, CG.list);
   const sb = makeSandbox({
@@ -266,4 +267,18 @@ test('btc-onchain: mNAV zones read cheap below 1, normal 1–2, expensive from 2
   assert.equal(mnavZone(2).zone, 'rich');
   assert.match(mnavZone(0.82).point, /0\.82×/);
   assert.match(mnavZone(2.5).tile, /🔴/);
+});
+
+test('Buy Score inputs use the newest whole-market cost even when the short-term holder file is older', async () => {
+  const sb = await page(null, (raw) => { raw.srp = raw.srp.slice(0, -6); });
+  const g = sb.giBtcSignals;
+  assert.ok(g && g.mvrv > 0, 'signals published');
+  const lastDay = START + (N - 1) * DAY;
+  assert.equal(g.asOf, lastDay, 'MVRV uses the newest realized price, not the date of the oldest file');
+  const rows = rawFiles();
+  const rp = rows.rp[rows.rp.length - 1][1];
+  assert.ok(Math.abs(g.mvrv - g.price / rp) / g.mvrv < 0.01, 'MVRV = live price ÷ latest realized price');
+  assert.ok(Math.abs(g.nupl - (1 - 1 / g.mvrv)) < 1e-9);
+  assert.ok(g.sthRatio > 0, 'STH ratio still uses its own latest value');
+  assert.match(html(sb, 'ocCostAsOf'), /คนถือยาว\/สั้น ณ/);
 });
