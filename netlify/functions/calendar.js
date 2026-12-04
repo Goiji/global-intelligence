@@ -181,6 +181,27 @@ function ismEvents(now = new Date()) {
   return out;
 }
 
+// Jobs report (Employment Situation) when BLS / FRED have no date yet for a month (BLS posts next
+// year's schedule late, so January often has none in December). BLS almost always releases on the
+// first Friday of the month at 8:30 ET; New Year's Day moves it a week later, and an observed
+// July 4th on that Friday moves it to the Thursday before. Marked estimated.
+function jobsRuleEvents(known, now = new Date()) {
+  const months = new Set((known || []).filter((e) => e && e.key === 'jobs').map((e) => String(e.date).slice(0, 7)));
+  const out = [];
+  for (let k = 0; k < 3; k++) {
+    const t = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1));
+    const y = t.getUTCFullYear(), m = t.getUTCMonth() + 1;
+    const ym = `${y}-${String(m).padStart(2, '0')}`;
+    if (months.has(ym)) continue;
+    let d = 1;
+    while (new Date(Date.UTC(y, m - 1, d)).getUTCDay() !== 5) d++;
+    if (isEarlyMonthHoliday(y, m, d)) d = m === 1 ? d + 7 : d - 1;
+    const date = `${ym}-${String(d).padStart(2, '0')}`;
+    out.push({ key: 'jobs', date, at: etToUtcIso(date, DEFAULT_ET.jobs), source: 'bls-rule', estimated: true });
+  }
+  return out;
+}
+
 // Keep upcoming events within the horizon, one per (key, date), soonest first.
 function mergeEvents(lists, now = new Date()) {
   const today = now.toISOString().slice(0, 10);
@@ -209,6 +230,7 @@ async function buildPayload(apiKey) {
       } catch (e) { errors['fred-' + key] = e.message; }
     }));
   }
+  lists.push(jobsRuleEvents(lists.flat()));
   const out = { events: mergeEvents(lists), sources, asOf: new Date().toISOString() };
   if (Object.keys(errors).length) out.errors = errors;
   return out;
@@ -242,4 +264,4 @@ exports.handler = async function () {
   }
 };
 
-module.exports.__test = { nthBusinessDay, ismEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, mergeEvents, etToUtcIso, nyOffsetMinutes };
+module.exports.__test = { nthBusinessDay, ismEvents, jobsRuleEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, mergeEvents, etToUtcIso, nyOffsetMinutes };
