@@ -206,10 +206,15 @@ let memCache = { at: 0, payload: null, ttlMs: TTL_MS };
 // release days the cache is 10 min between 12:25 and 20:00 UTC, and before 12:25 it never outlives
 // 12:25. Same calendar heuristic as fred-data.js.
 const RELEASE_TTL_MS = 10 * 60 * 1000;
+// The first two hours after an 8:30 ET release (12:30 UTC in summer, 13:30 in winter) re-read every
+// 3 min: FRED/BLS often lag the release by 10–60 min, and the page shows Investing.com's actual in
+// the meantime (4 Dec 2026: the NFP card sat on last month's number for ~20 min after the release).
+const FIRST_HOURS_TTL_MS = 3 * 60 * 1000;
 function consensusTtlMs(now = new Date()) {
   const { release } = isReleaseDay(now);
   if (!release) return TTL_MS;
   const mins = now.getUTCHours() * 60 + now.getUTCMinutes();
+  if (mins >= 12 * 60 + 25 && mins < 15 * 60 + 30) return FIRST_HOURS_TTL_MS;
   if (mins >= 12 * 60 + 25 && mins < 20 * 60) return RELEASE_TTL_MS;
   if (mins < 12 * 60 + 25) {
     const open = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12, 25);

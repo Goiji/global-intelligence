@@ -1113,6 +1113,8 @@
   function applyFedData(data){
     // Each field is applied independently with validation — one bad value must never abort the
     // rest (that was the original CPI "." bug: one null took down every card after it).
+    lastFedRaw = data;
+    data = withLiveActuals(data);
     let applied = 0;
     try{
       const { upper, lower, effr, cpi, coreCpi, ppi, unrate, nfp, claims, pce, corePce } = data || {};
@@ -1181,6 +1183,10 @@
         bits.push(tr('จ้างงาน ', 'Payrolls ') + thMonth(nfp.date) + (isValidNum(nfp.value) ? ' ' + fmtJobs(nfp.value) : ''));
       }
       if(effr && effr.date) bits.push('EFFR ' + thDay(effr.date));
+      if(data && Array.isArray(data.liveActuals) && data.liveActuals.length){
+        bits.push(tr('ตัวเลขใหม่ของ ', 'New ') + data.liveActuals.map(k => LIVE_ACTUAL_LABELS[k] || k).join(', ')
+          + tr(' มาจาก Investing.com ระหว่างรอ FRED อัปเดต', ' figures are from Investing.com until FRED updates'));
+      }
 
       if(bits.length){
         const warnBits = [];
@@ -1315,6 +1321,57 @@
   let LIVE_UPCOMING = {};   // ค่าคาดของรอบที่ยังไม่ประกาศ จาก /consensus → { cpi: { releaseDate, forecast, previous }, ... }
   const CONSENSUS_TTL_MS = 3 * 60 * 60 * 1000;
 
+  // ── ตัวเลขจริงที่เพิ่งประกาศ จาก Investing.com (/consensus) ───────────────────────────────
+  // FRED/BLS มักอัปเดตช้ากว่าเวลาประกาศ 10–60 นาที (4 ธ.ค. 2026: NFP ประกาศ 20:30 น. แต่การ์ดยังค้าง
+  // เลขเดือนก่อนอยู่ ~20 นาที) ส่วน Investing.com ขึ้นเลขภายในไม่กี่วินาที — ช่วงที่ FRED ยังเป็นเดือนเก่า
+  // และ Investing.com มีตัวเลขของรอบที่เพิ่งประกาศ (ภายใน 3 วัน) ให้การ์ดใช้เลขนั้นไปก่อน พอ FRED มาก็ใช้ FRED ตามเดิม
+  var LIVE_ACTUALS = {};    // { nfp: { actual, previous, releaseDate }, ... }
+  var lastFedRaw = null;    // payload จาก /fred-data ก่อนเติมตัวเลขจาก Investing.com
+  const LIVE_ACTUAL_KEYS = ['cpi', 'coreCpi', 'ppi', 'unrate', 'nfp'];
+  const LIVE_ACTUAL_LABELS = { cpi:'CPI', coreCpi:'Core CPI', ppi:'PPI', unrate:tr('ว่างงาน', 'Unemployment'), nfp:'NFP' };
+  const LIVE_ACTUAL_MAX_DAYS = 3;
+  function liveActualField(k, L, f, ref){
+    const base = { value: L.actual, date: ref, source: 'investing', provisional: true, releaseDate: L.releaseDate };
+    if(k === 'nfp'){
+      const prevChange = isValidNum(L.previous) ? L.previous : (isValidNum(f.value) ? f.value : null);
+      const older = Array.isArray(f.recentChanges) && isValidNum(f.recentChanges[1]) ? f.recentChanges[1] : null;
+      const recent = [L.actual].concat(isValidNum(prevChange) ? [prevChange] : []).concat(isValidNum(prevChange) && isValidNum(older) ? [older] : []);
+      const out = Object.assign(base, { unit: 'jobs', prevDate: f.date, prevChange: prevChange, recentChanges: recent });
+      if(recent.length === 3) out.avg3Change = Math.round((recent[0] + recent[1] + recent[2]) / 3);
+      return out;
+    }
+    const prevVal = isValidNum(f.value) ? f.value : (isValidNum(L.previous) ? L.previous : null);
+    if(k === 'unrate'){
+      return Object.assign(base, isValidNum(prevVal) ? { prev: { value: prevVal, date: f.date }, changeMoM: Math.round((L.actual - prevVal) * 10) / 10 } : {});
+    }
+    // CPI / Core CPI (YoY) และ PPI (MoM) — Investing.com ปัดทศนิยม 1 ตำแหน่ง
+    return Object.assign(base, k === 'ppi' ? { unit: '% MoM' } : {},
+      isValidNum(prevVal) ? { prev: { value: prevVal, date: f.date }, changePp: Math.round((L.actual - prevVal) * 100) / 100 } : {});
+  }
+  function withLiveActuals(data){
+    if(!data || typeof data !== 'object') return data;
+    const today = new Date().toISOString().slice(0, 10);
+    let out = null;
+    LIVE_ACTUAL_KEYS.forEach(k => {
+      const L = LIVE_ACTUALS[k], f = data[k];
+      if(!L || !isValidNum(L.actual) || !f || !/^\d{4}-\d{2}-\d{2}$/.test(String(f.date || ''))) return;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(String(L.releaseDate || '')) || L.releaseDate > today || dayDiff(today, L.releaseDate) > LIVE_ACTUAL_MAX_DAYS) return;
+      const ref = refMonthFor(L.releaseDate);
+      const month = (f.latestNoYoy && f.latestNoYoy.date > f.date) ? f.latestNoYoy.date : f.date;
+      if(!ref || !(month < ref)) return;
+      if(!out) out = Object.assign({}, data, { liveActuals: [] });
+      out[k] = liveActualField(k, L, f, ref);
+      out.liveActuals.push(k);
+    });
+    if(!out) return data;
+    if(Array.isArray(out.awaiting)){
+      out.awaiting = out.awaiting.filter(k => out.liveActuals.indexOf(k) < 0);
+      if(!out.awaiting.length) delete out.awaiting;
+    }
+    return out;
+  }
+  window.withLiveActuals = withLiveActuals;   // tests
+
   // รวมค่าที่จะใช้จริง — ทีละฟิลด์ (ค่าสด  >  ค่าที่ฝังไว้)
   function activeConsensus(){
     const live = LIVE_CONSENSUS || {};
@@ -1371,6 +1428,20 @@
         if(e && isValidNum(e.actual) && /^\d{4}-\d{2}-\d{2}$/.test(String(e.releaseDate || ''))) lx[k] = { actual: e.actual, forecast: isValidNum(e.forecast) ? e.forecast : null, previous: isValidNum(e.previous) ? e.previous : null, releaseDate: e.releaseDate };
       });
       LIVE_EXTRA = lx;
+      const la = {};
+      LIVE_ACTUAL_KEYS.forEach(k => {
+        const e = ev[k];
+        if(e && isValidNum(e.actual) && /^\d{4}-\d{2}-\d{2}$/.test(String(e.releaseDate || ''))) la[k] = { actual: e.actual, previous: isValidNum(e.previous) ? e.previous : null, releaseDate: e.releaseDate };
+      });
+      LIVE_ACTUALS = la;
+      try{
+        // FRED ยังเป็นเดือนเก่าแต่ Investing.com มีเลขใหม่แล้ว — วาดการ์ดใหม่ทันที ไม่ต้องรอรอบดึง /fred-data
+        if(lastFedRaw && withLiveActuals(lastFedRaw) !== lastFedRaw){
+          applyFedData(lastFedRaw);
+          const st = el('fredFetchStatus');
+          if(st) st.textContent = fedStatusText(withLiveActuals(lastFedRaw));
+        }
+      }catch(e){ /* best-effort */ }
       try{ renderExtraCards(); }catch(e){ /* best-effort */ }
       try{
         renderClaims();
@@ -1721,7 +1792,7 @@
       const n = applyFedData(cached.data);
       if(n > 0 && cached.refreshAfter > now){
         fedNextFetchAt = cached.refreshAfter;
-        if(statusEl) statusEl.textContent = fedStatusText(cached.data);
+        if(statusEl) statusEl.textContent = fedStatusText(withLiveActuals(cached.data));
         return;
       }
     }
@@ -1747,7 +1818,7 @@
       fedNextFetchAt = (isValidNum(data.refreshAfter) && data.refreshAfter > now) ? data.refreshAfter : now + FED_POLL_MS;
       try{ await storageSet(FED_CACHE_KEY, JSON.stringify({ data: data, refreshAfter: fedNextFetchAt, savedAt: now })); }catch(e){}
 
-      if(statusEl) statusEl.textContent = fedStatusText(data);
+      if(statusEl) statusEl.textContent = fedStatusText(withLiveActuals(data));
       if(data.errors && Object.keys(data.errors).length) console.warn('[fred-data] some fields failed', data.errors);
     }catch(e){
       fedNextFetchAt = now + FED_POLL_MS;
