@@ -61,15 +61,13 @@
     // configure here any more and no anonymous quota to run into.
     // cat = the feed's key, so the server can fall back to that topic's publisher RSS feeds when
     // Google News refuses its datacenter (Cloudflare gets HTTP 503 there).
-    const url = '/.netlify/functions/news-feed?q=' + encodeURIComponent(feed.q) + (feed.lang ? '&lang=' + feed.lang : '') + '&cat=' + encodeURIComponent(feed.key) + (EN ? '' : '&th=1');
+    const url = '/.netlify/functions/news-feed?q=' + encodeURIComponent(feed.q) + (feed.lang ? '&lang=' + feed.lang : '') + '&cat=' + encodeURIComponent(feed.key);
     try{
       const r = await fetchWithTimeout(url, 10000);
       const j = await r.json();
       if(j.status !== 'ok') return { ...feed, titles: [], items: [] };
       // เก็บไว้ 10 ข่าวต่อหมวดสำหรับรายการ "ข่าวล่าสุด" — แต่คะแนนความเสี่ยงยังคิดจาก 5 ข่าวแรก
       // เหมือนเดิม (ไม่ให้คะแนนเปลี่ยนพฤติกรรมเพราะจำนวนข่าวที่โชว์)
-      // คำแปลไทยจากเซิร์ฟเวอร์ (แปลครั้งเดียวใช้ร่วมกันทุกคน) → ใส่แคชคำแปลเดิม หน้าเว็บจะไม่ต้องยิง MyMemory เอง
-      (j.items || []).forEach(it => { if(it && it.th && it.title && !_translationCache.has(it.title)) _translationCache.set(it.title, it.th); });
       const items = (j.items || []).slice(0, 10).map(it => ({
         title: it.title,
         description: (it.description || '').replace(/<[^>]+>/g, '').trim().slice(0, 220),
@@ -139,6 +137,7 @@
       return text;
     }
     try{
+      // MyMemory's email parameter is `de` (it ignored the old `email=`, so every visitor used the small anonymous per-IP quota and hit 429)
       const r = await fetchWithTimeout('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=en|th' + (TRANSLATE_EMAIL ? '&de=' + encodeURIComponent(TRANSLATE_EMAIL) : ''), 6000);
       const j = await r.json();
       const t = j && j.responseData && j.responseData.translatedText;

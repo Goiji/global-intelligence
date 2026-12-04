@@ -20,8 +20,6 @@
 //
 // Nothing here is secret. RSS2JSON_API_KEY is optional and only raises the fallback's quota.
 
-const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
-
 const GNEWS = 'https://news.google.com/rss/search';
 const BING = 'https://www.bing.com/news/search';
 const RSS2JSON = 'https://api.rss2json.com/v1/api.json';
@@ -259,73 +257,17 @@ async function fromRss2Json(q, lang = 'en') {
   return items;
 }
 
-// ── Thai headlines (?th=1) ──────────────────────────────────────────────────────────────────
-// Each browser used to translate headlines itself through MyMemory, so every visitor spent the
-// same daily quota on the same titles and it ran out (HTTP 429), leaving headlines in English.
-// Now the server translates each title once, keeps it (memory + one KV key shared by every
-// isolate) and sends it as `th`; the page only falls back to its own MyMemory call for gaps.
-const TH_KV_KEY = 'news-feed:th';
-const TH_MAX = 800;               // titles kept
-const TH_PER_RUN = 10;            // new titles translated per request at most
-const TH_TIMEOUT_MS = 3500;
-const TH_SAVE_EVERY_MS = 10 * 60 * 1000;
-const TH_BLOCK_MS = 60 * 60 * 1000;
-const TRANSLATE_EMAIL = 'global.intelligence.cache@gmail.com'; // same public quota email as js/overview.js
-let thMem = null;                 // Map title → Thai
-let thLoaded = false, thSavedAt = 0, thDirty = false, thBlockedUntil = 0;
-
-function badTranslation(t) { return !t || /MYMEMORY|USAGELIMITS|YOU USED ALL|QUERY LENGTH LIMIT/i.test(t) || !/[\u0E00-\u0E7F]/.test(t); }
-
-async function translateOne(text) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TH_TIMEOUT_MS);
-  try {
-    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text) + '&langpair=en|th&de=' + encodeURIComponent(TRANSLATE_EMAIL);
-    const r = await fetch(url, { signal: ctrl.signal });
-    if (r.status === 429) { thBlockedUntil = Date.now() + TH_BLOCK_MS; return null; }
-    if (!r.ok) return null;
-    const j = await r.json();
-    const t = j && j.responseData && j.responseData.translatedText;
-    if (j && (Number(j.responseStatus) === 429 || /LIMIT/i.test(String(j.responseDetails || '')))) { thBlockedUntil = Date.now() + TH_BLOCK_MS; return null; }
-    if (badTranslation(t)) { if (/MYMEMORY|LIMIT/i.test(String(t || ''))) thBlockedUntil = Date.now() + TH_BLOCK_MS; return null; }
-    return decodeEntities(String(t)).trim().slice(0, 300);
-  } catch (e) { return null; } finally { clearTimeout(timer); }
-}
-
-async function addThai(items, event) {
-  if (!thMem) thMem = new Map();
-  if (!thLoaded) {
-    thLoaded = true;
-    const stored = await kvGetGood(event, TH_KV_KEY, 0);
-    if (stored && typeof stored === 'object') for (const [k, v] of Object.entries(stored)) if (!thMem.has(k)) thMem.set(k, v);
-  }
-  const todo = [...new Set(items.map((it) => it.title).filter((t) => t && !/[\u0E00-\u0E7F]/.test(t) && !thMem.has(t)))].slice(0, TH_PER_RUN);
-  if (todo.length && Date.now() >= thBlockedUntil) {
-    const got = await Promise.all(todo.map((t) => translateOne(t)));
-    got.forEach((th, i) => { if (th) { thMem.set(todo[i], th); thDirty = true; } });
-    while (thMem.size > TH_MAX) thMem.delete(thMem.keys().next().value);
-  }
-  for (const it of items) { const th = thMem.get(it.title); if (th) it.th = th; }
-  if (thDirty && Date.now() - thSavedAt >= TH_SAVE_EVERY_MS) {
-    thSavedAt = Date.now(); thDirty = false;
-    await kvPutGood(event, TH_KV_KEY, Object.fromEntries(thMem), { force: true });
-  }
-  return items;
-}
-
 exports.handler = async function (event) {
   const rawQ = (event && event.queryStringParameters && event.queryStringParameters.q) || '';
   const q = String(rawQ).replace(/[\r\n\t]+/g, ' ').trim().slice(0, MAX_Q);
   if (!q) return json(400, { status: 'error', error: 'missing q parameter' });
   const lang = (event && event.queryStringParameters && event.queryStringParameters.lang) === 'th' ? 'th' : 'en';
   const cat = String((event && event.queryStringParameters && event.queryStringParameters.cat) || '');
-  const wantTh = (event && event.queryStringParameters && event.queryStringParameters.th) === '1';
 
   const errors = [];
   for (const [name, fn] of [['google-news', fromGoogleNews], ['publisher-rss', fromCategoryFeeds], ['bing-news', fromBingNews], ['rss2json', fromRss2Json]]) {
     try {
       const items = await fn(q, lang, cat);
-      if (wantTh && lang !== 'th') { try { await addThai(items, event); } catch (e) { /* headlines stay English */ } }
       return json(200, { status: 'ok', source: name, query: q, lang, count: items.length, items });
     } catch (e) {
       errors.push(`${name}: ${e.message}`);
@@ -338,4 +280,4 @@ exports.handler = async function (event) {
 };
 
 // Exported for local unit testing (node --test / plain require). Netlify ignores extra exports.
-module.exports.__test = { addThai, badTranslation, _resetTh: () => { thMem = null; thLoaded = false; thSavedAt = 0; thDirty = false; thBlockedUntil = 0; }, parseRssItems, decodeEntities, stripTags, cleanText, unwrapBingLink, CATEGORY_FEEDS, STRICT_TOPICS, TOPIC_TERMS, MIN_ON_TOPIC, fromCategoryFeeds };
+module.exports.__test = { parseRssItems, decodeEntities, stripTags, cleanText, unwrapBingLink, CATEGORY_FEEDS, STRICT_TOPICS, TOPIC_TERMS, MIN_ON_TOPIC, fromCategoryFeeds };
