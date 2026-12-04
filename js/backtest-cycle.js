@@ -21,19 +21,36 @@
   const rng = a => { const v = a.filter(x => x != null); return v.length ? { min: Math.min.apply(null, v), max: Math.max.apply(null, v), med: median(v), n: v.length } : null; };
 
   // D: { dates, btc, spx?, gold? } daily, oldest first → cycles, the current cycle and projections
-  function cyStats(D){
+  // live: optional exchange daily candles [{ date, h, l, c }] since the 2024 halving. When present,
+  // this cycle's high / low use their intraday high / low and the latest close, and the price line
+  // runs on to today (blockchain.com's daily average can lag a day or two and smooths out spikes).
+  function cyStats(D0, live){
+    let D = D0;
+    const LV = (live || []).filter(k => k && k.date >= HALVINGS[3] && k.h > 0 && k.l > 0 && k.c > 0);
+    if(LV.length){
+      const l0 = D0.dates[D0.dates.length - 1], extra = LV.filter(k => k.date > l0);
+      D = { dates: D0.dates.concat(extra.map(k => k.date)), btc: D0.btc.concat(extra.map(k => k.c)) };
+      ['spx', 'gold'].forEach(k => { if(D0[k]) D[k] = D0[k].concat(extra.map(() => null)); });
+    }
     const dates = D.dates, P = D.btc, n = dates.length, last = dates[n - 1];
     // first index on or after day s, or -1 past the end
     const at = s => { let lo = 0, hi = n - 1; if(s > last) return -1; while(lo < hi){ const m = (lo + hi) >> 1; if(dates[m] < s) lo = m + 1; else hi = m; } return lo; };
     const ext = (a, b, max) => { let bi = -1; for(let i = Math.max(0, at(a)); i < n && dates[i] <= b; i++){ const p = P[i]; if(p == null) continue; if(bi < 0 || (max ? p > P[bi] : p < P[bi])) bi = i; } return bi < 0 ? null : { i: bi, date: dates[bi], p: P[bi] }; };
     const val = (k, i) => i >= 0 && D[k] && D[k][i] != null ? D[k][i] : null;
     const tops = TOP_WIN.map(w => ext(w[0], w[1], true)), bots = BOT_WIN.map(w => ext(w[0], w[1], false));
-    const curTop = ext(HALVINGS[3], last, true);
-    const curLow = curTop && curTop.date < last ? ext(ds(dn(curTop.date) + 1), last, false) : null;
+    let curTop = ext(HALVINGS[3], last, true);
+    let curLow = curTop && curTop.date < last ? ext(ds(dn(curTop.date) + 1), last, false) : null;
+    if(LV.length){
+      let t = LV[0]; LV.forEach(k => { if(k.h > t.h) t = k; });
+      curTop = { i: at(t.date), date: t.date, p: t.h, intraday: true };
+      const after = LV.filter(k => k.date > t.date);
+      if(after.length){ let b = after[0]; after.forEach(k => { if(k.l < b.l) b = k; }); curLow = { i: at(b.date), date: b.date, p: b.l, intraday: true }; }
+      else curLow = null;
+    }
     const tops2 = tops.concat([curTop]);
     const span = (from, h) => {
       const r = {}; const j = at(ds(dn(from.date) + h)); const ok = j >= 0 && dn(dates[j]) - dn(from.date) <= h + 3;
-      ASSETS.forEach(k => { const a = val(k, from.i), b = ok ? val(k, j) : null; r[k] = a != null && b != null ? b / a - 1 : null; });
+      ASSETS.forEach(k => { const a = k === 'btc' ? from.p : val(k, from.i), b = ok ? val(k, j) : null; r[k] = a != null && b != null ? b / a - 1 : null; });
       return r;
     };
     const cycles = bots.map((b, k) => {
@@ -53,7 +70,7 @@
     };
     SPANS.forEach(h => { R.span[h] = {}; ASSETS.forEach(k => { R.span[h][k] = rng(ref.map(c => c.r[h][k])); }); });
 
-    const lastP = P[n - 1], today = dn(last);
+    const lastP = LV.length ? LV[LV.length - 1].c : P[n - 1], today = dn(last);
     const now = curTop ? {
       top: curTop, low: curLow, last, lastP,
       dayFromTop: today - dn(curTop.date), dropNow: lastP / curTop.p - 1,
@@ -76,7 +93,7 @@
         });
       }
     }
-    return { cycles, ref, R, now, proj, last, first: dates[0], hasSpx: !!D.spx, hasGold: !!D.gold };
+    return { cycles, ref, R, now, proj, last, first: dates[0], hasSpx: !!D.spx, hasGold: !!D.gold, live: LV.length > 0, D };
   }
   window.cyStats = cyStats;
 
@@ -101,8 +118,8 @@
   let DATA = null, S = null, tog = null;
   const on = k => view[k] && (k === 'btc' || (k === 'spx' ? S.hasSpx : S.hasGold));
 
-  function cyRender(D){
-    DATA = D; S = cyStats(D);
+  function cyRender(D, live){
+    S = cyStats(D, live); DATA = S.D;
     const el = id => document.getElementById(id);
     if(!el('cyChart')) return;
     if(!tog && window.btToggles) tog = window.btToggles('cyToggles', view, cySpanTable);
@@ -112,8 +129,8 @@
       btns.forEach(b => { b.onclick = () => { opt[key] = num ? +b.getAttribute('data-v') : b.getAttribute('data-v'); sync(); cyDraw(); }; }); sync(); };
     pick('cySpan', 'h', true); pick('cyAnchor', 'anchor', false);
     cyNow(); cyProj(); cyCycleTable(); cyPoints();
-    el('cyNote').innerHTML = tr('ราคา BTC รายวันจาก blockchain.com (ราคาเฉลี่ยของวัน จึงอาจต่างจากราคาสูงสุด/ต่ำสุดระหว่างวันในกราฟแท่งเทียน) · S&P 500 จาก Yahoo (วันหยุดใช้ราคาปิดล่าสุด) · ทองคำ: Yahoo GC=F · จุดสูงสุด/ต่ำสุดของแต่ละรอบ = ราคาสูงสุด/ต่ำสุดของวันในช่วงที่รู้กันว่าเป็นจุดกลับตัว · รอบนี้: จุดสูงสุด = ราคาสูงสุดตั้งแต่ halving เม.ย. 2024 และจุดต่ำสุด = ราคาต่ำสุดหลังจากนั้น (ถ้าราคาลงต่ำกว่านี้ จุดเริ่มนับจะเลื่อนตาม) · ช่วงที่ใช้ฉาย = สั้นสุดถึงยาวสุดของ 3 รอบล่าสุด (จุดต่ำสุดปี 2015, 2018, 2022) · รอบ 2011–2013 แสดงไว้ให้ดูแต่ไม่นับ เพราะตลาดยังเล็กมากและรอบสั้นกว่ามาก · halving ครั้งหน้า (ราว เม.ย. 2028) เป็นค่าประมาณจากเวลาออกบล็อก · มีแค่ 3 รอบ อดีตไม่ได้บอกอนาคต',
-      'Daily BTC price from blockchain.com (a daily average, so it can differ from intraday highs/lows on a candle chart) · S&P 500 from Yahoo (holidays carry the last close) · Gold: Yahoo GC=F · Each cycle high/low = the highest/lowest daily price inside the window known to hold that turning point · This cycle: high = highest price since the April 2024 halving, low = lowest price after it (if the price goes lower, the starting point moves with it) · Projection ranges = shortest to longest of the last 3 cycles (lows of 2015, 2018, 2022) · 2011–2013 is shown but not used: the market was tiny and that cycle was much shorter · The next halving (about April 2028) is an estimate from block times · Only 3 cycles; the past does not predict the future');
+    el('cyNote').innerHTML = tr('ราคา BTC รายวันจาก blockchain.com (ราคาเฉลี่ยของวัน จึงอาจต่างจากราคาสูงสุด/ต่ำสุดระหว่างวันในกราฟแท่งเทียน) · S&P 500 จาก Yahoo (วันหยุดใช้ราคาปิดล่าสุด) · ทองคำ: Yahoo GC=F · จุดสูงสุด/ต่ำสุดของแต่ละรอบ = ราคาสูงสุด/ต่ำสุดของวันในช่วงที่รู้กันว่าเป็นจุดกลับตัว · รอบนี้: จุดสูงสุด = ราคาสูงสุดตั้งแต่ halving เม.ย. 2024 และจุดต่ำสุด = ราคาต่ำสุดหลังจากนั้น ใช้ราคาสูงสุด/ต่ำสุดระหว่างวันและราคาล่าสุดจาก Binance (BTCUSDT แท่งวัน) ถ้าโหลดไม่ได้จะใช้ราคาเฉลี่ยรายวันแทน (ถ้าราคาลงต่ำกว่านี้ จุดเริ่มนับจะเลื่อนตาม) · ช่วงที่ใช้ฉาย = สั้นสุดถึงยาวสุดของ 3 รอบล่าสุด (จุดต่ำสุดปี 2015, 2018, 2022) · รอบ 2011–2013 แสดงไว้ให้ดูแต่ไม่นับ เพราะตลาดยังเล็กมากและรอบสั้นกว่ามาก · halving ครั้งหน้า (ราว เม.ย. 2028) เป็นค่าประมาณจากเวลาออกบล็อก · มีแค่ 3 รอบ อดีตไม่ได้บอกอนาคต',
+      'Daily BTC price from blockchain.com (a daily average, so it can differ from intraday highs/lows on a candle chart) · S&P 500 from Yahoo (holidays carry the last close) · Gold: Yahoo GC=F · Each cycle high/low = the highest/lowest daily price inside the window known to hold that turning point · This cycle: high = highest price since the April 2024 halving, low = lowest price after it, using intraday highs/lows and the latest price from Binance (BTCUSDT daily candles), or the daily average if Binance does not load (if the price goes lower, the starting point moves with it) · Projection ranges = shortest to longest of the last 3 cycles (lows of 2015, 2018, 2022) · 2011–2013 is shown but not used: the market was tiny and that cycle was much shorter · The next halving (about April 2028) is an estimate from block times · Only 3 cycles; the past does not predict the future');
     cyDraw();
   }
 
@@ -297,15 +314,40 @@
     el.innerHTML = pts.map(s => '<li>' + s + '</li>').join('');
   }
 
+  // Binance BTCUSDT daily candles since the 2024 halving (one page of 1,000), for this cycle's
+  // intraday high / low and today's price
+  async function cyLive(){
+    const start = Date.UTC(2024, 3, 20);
+    for(const host of ['https://api.binance.com', 'https://data-api.binance.vision']){
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null, t = ctl ? setTimeout(() => ctl.abort(), 12000) : 0;
+      try{
+        const r = await fetch(host + '/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000&startTime=' + start, ctl ? { signal: ctl.signal } : {});
+        if(!r.ok) throw new Error('HTTP ' + r.status);
+        const rows = await r.json(), out = cyParseKlines(rows);
+        if(out.length > 300) return out;
+      }catch(e){}
+      finally{ clearTimeout(t); }
+    }
+    return null;
+  }
+  function cyParseKlines(rows){
+    return (Array.isArray(rows) ? rows : []).map(k => ({ date: new Date(+k[0]).toISOString().slice(0, 10), h: +k[2], l: +k[3], c: +k[4] }))
+      .filter(k => k.h > 0 && k.l > 0 && k.c > 0);
+  }
+
   let started = false;
   window.btCycleActivate = async function(){
     if(started) return; started = true;
-    try{ if(!window.btHashLoad) throw new Error('no loader'); cyRender(await window.btHashLoad()); }
+    try{
+      if(!window.btHashLoad) throw new Error('no loader');
+      const [D, live] = await Promise.all([window.btHashLoad(), cyLive().catch(() => null)]);
+      cyRender(D, live);
+    }
     catch(e){
       started = false;   // let a later visit to the tab try again
       const s = document.getElementById('cyStatus');
       if(s) s.textContent = tr('ดึงราคา BTC ไม่สำเร็จ ลองเปิดแท็บนี้ใหม่อีกครั้ง', 'Could not load the BTC price. Open this tab again to retry.');
     }
   };
-  window.__cyTest = { cyRender, cyStats, view, opt };
+  window.__cyTest = { cyRender, cyStats, cyParseKlines, view, opt };
 })();

@@ -66,3 +66,29 @@ test('cycle section is wired: ids, nav, lazy load', () => {
   assert.match(HTML, /data-sec="btGrpCy"/);
   assert.match(HTML, /btCycleActivate\(\)/);
 });
+
+test('live exchange candles: this cycle uses intraday high / low and today\'s price, line runs to today', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const t = sb.__cyTest, D = payload();
+  // Binance kline rows since the halving: same path, a spike top and a lower low after blockchain.com's last day
+  const rows = [];
+  for (let d = dn('2024-04-20'); d <= dn('2026-12-04'); d++) {
+    const s = new Date(d * 864e5).toISOString().slice(0, 10), i = D.dates.indexOf(s), c = i >= 0 ? D.btc[i] : 52000;
+    const h = s === '2025-10-06' ? 126200 : c * 1.01, l = s === '2026-12-04' ? 50727 : c * 0.99;
+    rows.push([d * 864e5, String(c), String(h), String(l), String(c), '1']);
+  }
+  const live = t.cyParseKlines(rows);
+  assert.equal(live[0].date, '2024-04-20');
+  const S = t.cyStats(D, live);
+  assert.equal(S.live, true);
+  assert.equal(S.now.top.date, '2025-10-06'); assert.equal(S.now.top.p, 126200);
+  assert.equal(S.now.low.date, '2026-12-04'); assert.equal(S.now.low.p, 50727);
+  assert.equal(S.now.lastP, 52000); assert.equal(S.last, '2026-12-04');
+  assert.equal(S.proj.nextTop.from, '2029-10-18');
+  // past cycles keep the daily series
+  assert.equal(S.cycles[3].bottom.date, '2022-11-22');
+  sb.window.btHover = null;
+  t.cyRender(D, live);
+  assert.match(sb.document.getElementById('cyNow').innerHTML, /\$50,727/);
+  assert.equal(t.cyStats(D, []).now.low.date, '2026-07-01', 'no candles → daily average as before');
+});
