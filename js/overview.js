@@ -3446,6 +3446,22 @@
     };
     box.addEventListener('click', go); box.addEventListener('keydown', go);
   })();
+  // บรรทัดในกระดิ่งเมื่อตัวเลขออก: "จ้างงานใหม่ (NFP) −6,000 ตำแหน่ง · คาด +92,000 → ต่ำกว่าคาด 98,000"
+  const CAL_ALERT_NAME = { cpi:['เงินเฟ้อ CPI (ต่อปี)', 'CPI inflation (YoY)'], coreCpi:['CPI พื้นฐาน (ต่อปี)', 'Core CPI (YoY)'], ppi:['PPI ราคาผู้ผลิต (ต่อเดือน)', 'PPI (MoM)'],
+    nfp:['จ้างงานใหม่ (NFP)', 'New jobs (NFP)'], unrate:['อัตราว่างงาน', 'Unemployment rate'], fed:['ดอกเบี้ย Fed (ขอบบน)', 'Fed rate (upper bound)'],
+    claims:['คนขอรับสวัสดิการว่างงาน', 'Jobless claims'], retail:['ยอดค้าปลีก (ต่อเดือน)', 'Retail sales (MoM)'], ismMfg:['ISM ภาคการผลิต', 'ISM manufacturing'], ismSvc:['ISM ภาคบริการ', 'ISM services'] };
+  function calReleaseLine(k, actual, forecast){
+    const nm = CAL_ALERT_NAME[k] ? tr(CAL_ALERT_NAME[k][0], CAL_ALERT_NAME[k][1]) : k;
+    let line = nm + ' ' + fmtForecast(k, actual);
+    if(isValidNum(forecast)){
+      const diff = Math.round((actual - forecast) * 1e6) / 1e6;
+      const mag = String(fmtForecast(k, Math.abs(diff))).replace(/^[+−-]/, '').replace(/ (ตำแหน่ง|jobs)$/, '');
+      line += tr(' · คาด ', ' · forecast ') + String(fmtForecast(k, forecast)).replace(/ (ตำแหน่ง|jobs)$/, '') + ' → '
+        + (diff === 0 ? tr('ตรงกับที่คาด', 'as expected') : diff > 0 ? tr('สูงกว่าคาด ', 'above forecast by ') + mag : tr('ต่ำกว่าคาด ', 'below forecast by ') + mag);
+    }
+    return line;
+  }
+  window.__calLineTest = calReleaseLine;
   // 🔔 ให้กระดิ่ง (alerts.js) รู้ว่าปฏิทินมีอะไร และตัวเลขของรอบไหนออกแล้ว
   //   cons = ตามจริง/ค่าคาดจาก Investing.com เมื่อวันประกาศของตัวเลขล่าสุดตรงกับวันในปฏิทิน (±1 วัน)
   window.giCalSnapshot = function(){
@@ -3453,12 +3469,12 @@
       const L = CAL_LABELS[e.key] || [e.title || e.key, ''];
       let cons = null;
       try{
-        const parts = (CAL_FORECAST_KEYS[e.key] || []).map(([k, label]) => {
+        const parts = (CAL_FORECAST_KEYS[e.key] || []).map(([k]) => {
           const c = LIVE_CONS && LIVE_CONS[k];
           if(!c || !isValidNum(c.actual) || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.releaseDate || '')) || Math.abs(dayDiff(c.releaseDate, e.date)) > 1) return null;
-          return { a: label + ' ' + fmtForecast(k, c.actual), f: isValidNum(c.forecast) ? label + ' ' + fmtForecast(k, c.forecast) : '' };
+          return calReleaseLine(k, c.actual, c.forecast);
         }).filter(Boolean);
-        if(parts.length) cons = { actual: parts.map(p => p.a).join(' · '), forecast: parts.map(p => p.f).filter(Boolean).join(' · ') };
+        if(parts.length) cons = { actual: parts.join('\n'), forecast: '' };
       }catch(err){ cons = null; }
       return { key: e.key, date: e.date, at: e.at || (e.date + 'T19:00:00Z'), name: L[0], go: CAL_CARD[e.key] || '', cons };
     });
