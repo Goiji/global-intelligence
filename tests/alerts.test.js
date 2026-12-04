@@ -95,3 +95,39 @@ test('every site-news entry has a valid time, Thai text, and points at a real el
     if (n.go) assert.ok(HTML.includes('id="' + n.go + '"'), n.go + ' exists in index.html');
   }
 });
+
+test('calendar: a release shows in the bell once its number is out (Investing.com print, or the card changing after release time)', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  const now = Date.now();
+  const card = sb.document.getElementById('cpiYoy');
+  const ev = (cons) => [{ key: 'cpi', date: '2026-12-10', at: new Date(now - 60000).toISOString(), name: 'CPI', go: 'cpiYoy', cons }];
+  // seen before release time with last month's number on the card
+  card.textContent = '3.0%';
+  let st = { cal: A.calCheck([{ key: 'cpi', date: '2026-12-10', at: new Date(now + 3600000).toISOString(), name: 'CPI', go: 'cpiYoy', cons: null }], {}, now).cal };
+  assert.equal(st.cal['cpi|2026-12-10'].base, '3.0%');
+  // just after release: card still old, no Investing print → nothing yet
+  let r = A.calCheck(ev(null), st, now + 2 * 3600000);
+  assert.equal(r.changes.length, 0);
+  // card moves to the new number → one alert
+  card.textContent = '3.2%';
+  r = A.calCheck(ev(null), st, now + 2 * 3600000);
+  assert.equal(r.changes.length, 1);
+  assert.equal(r.changes[0].to, '3.2%');
+  assert.equal(r.changes[0].col, 'cal');
+  assert.equal(A.calCheck(ev(null), { cal: r.cal }, now + 2 * 3600000).changes.length, 0, 'only once per release');
+});
+
+test('calendar: first visit after a release alerts only with an Investing.com print for that date, and old releases are dropped', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  const now = Date.now();
+  sb.document.getElementById('nfp').textContent = '+150K';
+  const past = new Date(now - 3600000).toISOString();
+  assert.equal(A.calCheck([{ key: 'jobs', date: '2026-12-04', at: past, name: 'NFP', go: 'nfp', cons: null }], {}, now).changes.length, 0, 'no baseline and no print → no guess');
+  const r = A.calCheck([{ key: 'jobs', date: '2026-12-04', at: past, name: 'NFP', go: 'nfp', cons: { actual: 'NFP +150K jobs', forecast: 'NFP +120K jobs' } }], {}, now);
+  assert.equal(r.changes.length, 1);
+  assert.match(r.changes[0].txt, /120K/);
+  const old = A.calCheck([], { cal: { 'x|2026-11-01': { at: now - 5 * 86400000, done: 1 } } }, now);
+  assert.equal(Object.keys(old.cal).length, 0);
+});
