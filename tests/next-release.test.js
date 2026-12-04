@@ -175,3 +175,33 @@ test('without the consensus function the tiles still show when the next release 
     assert.doesNotMatch(info, /ไม่มี YoY/);
   });
 }
+
+test('a just-released print from Investing.com fills the card while FRED still has last month', async () => {
+  // jobs report released yesterday; FRED still shows the month before
+  const rel = iso(NOW - DAY);
+  const ref = (() => { const [y, m] = rel.split('-').map(Number); return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10); })();
+  const old = (() => { const [y, m] = ref.split('-').map(Number); return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 10); })();
+  const payload = fred({
+    unrate: { value: 4.1, date: old, source: 'fred-api' },
+    nfp: { value: 165000, date: old, prevDate: '2000-01-01', unit: 'jobs', source: 'fred-api', recentChanges: [165000, 3000, 50000] },
+    awaiting: ['unrate', 'nfp']
+  });
+  const cons = consensus();
+  cons.events.nfp = { actual: -6000, forecast: 92000, previous: 144000, releaseDate: rel };
+  cons.events.unrate = { actual: 4.0, forecast: 4.1, previous: 4.1, releaseDate: rel };
+  const sb = await runAllScripts(makeSandbox({ fetchImpl: stub({ fredPayload: payload, cons }) }));
+  assert.equal(node(sb, 'nfp').textContent, '−6,000');
+  assert.equal(node(sb, 'unrate').textContent, '4.0%');
+  assert.match(node(sb, 'fedAsOf').innerHTML, /Investing\.com/);
+  assert.doesNotMatch(node(sb, 'fredFetchStatus').textContent, /รอตัวเลขใหม่/);
+  const merged = sb.window.withLiveActuals(payload);
+  assert.equal(merged.nfp.date, ref);
+  assert.deepEqual(Array.from(merged.nfp.recentChanges), [-6000, 144000, 3000]);
+  assert.equal(merged.awaiting, undefined);
+});
+
+test('an Investing.com actual for the month FRED already has changes nothing', async () => {
+  const sb = await runAllScripts(makeSandbox({ fetchImpl: stub() }));
+  const p = fred();
+  assert.equal(sb.window.withLiveActuals(p), p);
+});

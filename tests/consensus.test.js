@@ -177,7 +177,8 @@ test('consensus cache is short around a release and never outlives the 12:25 UTC
   const { consensusTtlMs } = __test;
   const H = 60 * 60 * 1000;
   assert.equal(consensusTtlMs(new Date('2026-10-21T13:00:00Z')), 3 * H);         // quiet day
-  assert.equal(consensusTtlMs(new Date('2026-10-14T13:00:00Z')), 10 * 60 * 1000); // CPI day, after release
+  assert.equal(consensusTtlMs(new Date('2026-10-14T13:00:00Z')), 3 * 60 * 1000);  // CPI day, first hours after release
+  assert.equal(consensusTtlMs(new Date('2026-10-14T16:00:00Z')), 10 * 60 * 1000); // CPI day, later
   assert.equal(consensusTtlMs(new Date('2026-10-14T12:00:00Z')), 25 * 60 * 1000); // CPI day, until 12:25
   assert.equal(consensusTtlMs(new Date('2026-10-14T21:00:00Z')), 3 * H);         // evening
 });
