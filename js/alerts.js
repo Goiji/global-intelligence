@@ -1,0 +1,147 @@
+// 🔔 สิ่งที่เปลี่ยนไป (Signal changes) — บอกว่าตัวชี้วัดไหนเปลี่ยนสถานะตั้งแต่ครั้งก่อนที่เปิดเว็บ
+// ใช้ผลของตารางน้ำหนักสินทรัพย์ (js/allocation.js → window.giAlertsSeen(res)) จึงครอบคลุมทุกตัวชี้วัดใน RULES เอง
+// ไม่มีเซิร์ฟเวอร์ส่งแจ้งเตือน: เทียบกับสถานะที่จำไว้ในเบราว์เซอร์นี้ (localStorage) ทุกครั้งที่เปิด
+// และถ้าเปิดแจ้งเตือนไว้ ระหว่างที่หน้าเว็บยังเปิดอยู่ (แม้อยู่แท็บอื่น) จะเด้งแจ้งเตือนของเบราว์เซอร์เมื่อมีอะไรเปลี่ยน
+(function(){
+  const tr = window.tr || ((th) => th);
+  const el = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const KEY = 'gi-alerts-v1';
+  const SETTLE_MS = 45000;            // เทียบครั้งแรกหลังข้อมูลเริ่มเข้า 45 วินาที (ให้โหลดครบก่อน)
+  const EVERY_MS = 5 * 60000;         // จากนั้นเทียบซ้ำไม่บ่อยกว่าทุก 5 นาที (ราคาสดทำให้ตารางคำนวณใหม่ทุกไม่กี่วินาที)
+  const KEEP_MS = 7 * 86400000;       // เก็บรายการที่เปลี่ยนไว้ 7 วัน
+  const MAX_LOG = 30;
+  const MIN_COVER = 1;                // เทียบภาพรวมของสินทรัพย์เมื่อโหลดตัวชี้วัดครบทุกตัวเท่านั้น (ขาดบางตัวภาพรวมจะเปลี่ยนเองโดยไม่มีอะไรเกิดขึ้นจริง)
+
+  function load(){ try{ const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && typeof v === 'object' ? v : null; }catch(e){ return null; } }
+  function save(st){ try{ localStorage.setItem(KEY, JSON.stringify(st)); }catch(e){} }
+  const sig = (votes) => Object.keys(votes || {}).filter((k) => votes[k]).sort().map((k) => k + (votes[k] > 0 ? '+' : '-')).join(',');
+
+  // ผลตารางตอนนี้ + สถานะที่จำไว้ → { changes, snap, tilt }
+  // changes: { key, go, name, col: 'now'|'next'|'tilt', from, to, dir }
+  function diff(res, prev){
+    const snap = Object.assign({}, (prev && prev.snap) || {});
+    const tilt = Object.assign({}, (prev && prev.tilt) || {});
+    const changes = [];
+    (res.readings || []).forEach((r) => {
+      const cur = { now: sig(r.now), next: sig(r.next), nowWhy: r.nowWhy, nextWhy: r.nextWhy, txt: r.txt };
+      const old = snap[r.key];
+      if(old){
+        ['now', 'next'].forEach((col) => {
+          if(old[col] !== cur[col]){
+            const ups = Object.values(r[col] || {}).filter((d) => d > 0).length, downs = Object.values(r[col] || {}).filter((d) => d < 0).length;
+            changes.push({ key: r.key, go: r.go, name: r.name, col, from: old[col + 'Why'] || '', to: cur[col + 'Why'] || '', txt: r.txt, dir: ups > downs ? 1 : downs > ups ? -1 : 0 });
+          }
+        });
+      }
+      snap[r.key] = cur;
+    });
+    if(res.total && res.used / res.total >= MIN_COVER){
+      const L = (window.__allocTest && window.__allocTest.TILT_LABEL) || {};
+      (res.rows || []).forEach((row) => {
+        const k = row.asset.k, t = row.now.tilt;
+        if(t === 'na') return;
+        if(tilt[k] && tilt[k] !== t){
+          const rank = { uw2: -2, uw1: -1, mix: 0, flat: 0, ow1: 1, ow2: 2 };
+          changes.push({ key: 'tilt:' + k, go: 'allocCard', name: row.asset.name, col: 'tilt', from: L[tilt[k]] || tilt[k], to: L[t] || t, dir: Math.sign((rank[t] || 0) - (rank[tilt[k]] || 0)) });
+        }
+        tilt[k] = t;
+      });
+    }
+    return { changes, snap, tilt };
+  }
+
+  function ago(t){
+    const m = Math.max(1, Math.round((Date.now() - t) / 60000));
+    if(m < 60) return tr(m + ' นาทีที่แล้ว', m + ' min ago');
+    const h = Math.round(m / 60);
+    if(h < 24) return tr(h + ' ชม.ที่แล้ว', h + ' h ago');
+    return tr(Math.round(h / 24) + ' วันที่แล้ว', Math.round(h / 24) + ' d ago');
+  }
+  const COL = { now: tr('ระดับ', 'level'), next: tr('ทิศทาง 1 เดือน', '1-month direction'), tilt: tr('ภาพรวมในตารางน้ำหนัก', 'overall tilt') };
+
+  function render(st){
+    const card = el('alertsCard'), list = el('alertsList');
+    if(!card || !list) return;
+    const log = ((st && st.log) || []).filter((c) => Date.now() - c.t < KEEP_MS);
+    card.hidden = !log.length && !notifyOn();
+    list.innerHTML = log.length ? log.map((c) => '<li class="' + (c.dir > 0 ? 'g' : c.dir < 0 ? 'r' : 'z') + '">'
+      + '<span class="ac-mk">' + (c.dir > 0 ? '▲' : c.dir < 0 ? '▼' : '•') + '</span><span class="ac-body">'
+      + '<button type="button" class="ac-go" data-go="' + esc(c.go) + '">' + esc(c.name) + '</button> <small>' + esc(COL[c.col] || '') + (c.txt ? ' · ' + esc(c.txt) : '') + '</small>'
+      + '<span class="ac-ft">' + (c.from ? '<s>' + esc(c.from) + '</s> → ' : '') + '<b>' + esc(c.to || tr('ไม่ชี้ทาง', 'no signal')) + '</b></span></span>'
+      + '<span class="ac-t">' + esc(ago(c.t)) + '</span></li>').join('')
+      : '<li class="z ac-none">' + esc(tr('ยังไม่มีอะไรเปลี่ยนใน 7 วันที่ผ่านมา', 'Nothing has changed in the last 7 days')) + '</li>';
+    const since = el('alertsSince');
+    if(since) since.textContent = st && st.firstAt ? tr('เริ่มจำบนเครื่องนี้ ', 'Watching on this device since ') + new Date(st.firstAt).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short' }) : '';
+    const btn = el('alertsNotify');
+    if(btn){
+      const ok = typeof Notification !== 'undefined';
+      btn.hidden = !ok;
+      btn.textContent = notifyOn() ? tr('🔕 ปิดแจ้งเตือนบนเครื่องนี้', '🔕 Turn off notifications here') : tr('🔔 เปิดแจ้งเตือนบนเครื่องนี้', '🔔 Notify me on this device');
+    }
+  }
+
+  function notifyOn(){
+    try{ return typeof Notification !== 'undefined' && Notification.permission === 'granted' && localStorage.getItem(KEY + ':notify') === '1'; }catch(e){ return false; }
+  }
+  function notify(changes){
+    if(!notifyOn() || !changes.length) return;
+    try{
+      const title = tr('Global Intelligence: ตัวชี้วัดเปลี่ยน ' + changes.length + ' ตัว', 'Global Intelligence: ' + changes.length + ' signal change' + (changes.length > 1 ? 's' : ''));
+      const body = changes.slice(0, 4).map((c) => (c.dir > 0 ? '▲ ' : c.dir < 0 ? '▼ ' : '• ') + c.name + ': ' + (c.to || '')).join('\n');
+      new Notification(title, { body, tag: 'gi-alerts', icon: 'apple-touch-icon.png' });
+    }catch(e){}
+  }
+
+  let timer = null, latest = null, firstRun = true;
+  function evaluate(){
+    timer = null;
+    if(!latest) return;
+    const st = load() || {};
+    const d = diff(latest, st);
+    const now = Date.now();
+    // ครั้งแรกบนเครื่องนี้: แค่จำไว้ ยังไม่มีอะไรให้เทียบ
+    const log = ((st.log) || []).filter((c) => now - c.t < KEEP_MS);
+    d.changes.forEach((c) => { c.t = now; });
+    const next = { snap: d.snap, tilt: d.tilt, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
+    save(next);
+    // ระหว่างเปิดหน้าอยู่: เด้งแจ้งเตือน (การเปลี่ยนที่เจอตอนเพิ่งเปิดเว็บแสดงในการ์ดอย่างเดียว)
+    if(!firstRun) notify(d.changes);
+    firstRun = false;
+    render(next);
+  }
+  window.giAlertsSeen = function(res){
+    latest = res;
+    if(!timer) timer = setTimeout(evaluate, firstRun ? SETTLE_MS : EVERY_MS);
+  };
+
+  (function(){
+    const card = el('alertsCard'); if(!card || !card.addEventListener) return;
+    card.addEventListener('click', async function(e){
+      const t = e.target;
+      if(t && t.id === 'alertsClear'){ const st = load() || {}; st.log = []; save(st); render(st); return; }
+      if(t && t.id === 'alertsNotify'){
+        if(notifyOn()){ try{ localStorage.removeItem(KEY + ':notify'); }catch(err){} render(load()); return; }
+        try{
+          const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+          if(p === 'granted') localStorage.setItem(KEY + ':notify', '1');
+        }catch(err){}
+        render(load());
+        return;
+      }
+      const go = t && t.closest ? t.closest('.ac-go') : null;
+      if(!go) return;
+      const n = el(go.dataset.go); if(!n) return;
+      const page = n.closest ? n.closest('.tabpage') : null;
+      if(page && !page.classList.contains('active')){ const b = document.querySelector('.tabbtn[data-tab="' + page.id + '"]'); if(b) b.click(); }
+      setTimeout(function(){
+        const c = (n.closest && (n.closest('.metric') || n.closest('.sl-tile') || n.closest('.panel') || n.closest('.card'))) || n;
+        c.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        c.classList.add('flash'); setTimeout(function(){ c.classList.remove('flash'); }, 1600);
+      }, 60);
+    });
+  })();
+
+  render(load());
+  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY };
+})();

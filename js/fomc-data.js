@@ -7,6 +7,9 @@
 //   3. run `node tools/stamp.js` and `npm test`.
 // Each January the 4 rotating bank presidents change: edit MEMBERS (and `from` for anyone new).
 //
+// Since Dec 2026 the votes of each new meeting are also read from the Fed statement automatically
+// (netlify/functions/fomc-votes.js); step 1 is still worth doing to keep this file the record.
+//
 // Vote / stance codes: 'cut50' 'cut25' 'hold' 'hike25' 'hike50'.
 // 'holdHawk' = voted against a hold only over the statement's wording (wanted no hint of cuts).
 // stance.lean: -2 … +2 (cut big … hike big), ±0.5 = leaning only, null = has not said.

@@ -1,6 +1,7 @@
 // FOMC voters card (Macro Map tab): the 12 voters as an arc of dots, coloured by each member's
 // latest stance on the next meeting, or by how they actually voted at the last one.
-// Data lives in js/fomc-data.js (hand-edited after each meeting).
+// Data lives in js/fomc-data.js (hand-edited). After a meeting, the votes are also read from the Fed statement
+// by /.netlify/functions/fomc-votes and added here, so the card updates without waiting for a hand edit.
 (function(){
   const DATA = window.FOMC_DATA;
   if(!DATA) return;
@@ -34,6 +35,8 @@
   // how one member voted at one meeting; null = not on the committee yet
   function memberVote(meeting, m){
     if(m.from && meeting.date < m.from) return null;
+    // the 4 rotating bank presidents change each January: an automatic vote from a later year can't say who voted
+    if(meeting.auto && m.role === 'bank' && meeting.date.slice(0, 4) > String(DATA.year)) return null;
     return (meeting.dissents && meeting.dissents[m.id]) || meeting.decision;
   }
   const lastMeeting = () => DATA.MEETINGS[DATA.MEETINGS.length - 1];
@@ -200,5 +203,33 @@
   }
 
   render();
-  window.FV = { CODES, memberVote, sortMembers, summary, stanceLook, setMode, render, get mode(){ return mode; } };
+
+  // หลังวันประชุม: อ่านผลโหวตจากแถลงการณ์ของ Fed เอง (แถลงการณ์ออก 14:00 น. นิวยอร์ก)
+  const LAST_TO_ID = {};
+  DATA.MEMBERS.forEach((m) => { LAST_TO_ID[m.name.split(' ').pop().toLowerCase()] = m.id; });
+  function mergeAuto(j){
+    let added = 0;
+    ((j && j.meetings) || []).forEach((mt) => {
+      if(!mt || !CODES[mt.decision] || !/^\d{4}-\d{2}-\d{2}$/.test(mt.date || '') || DATA.MEETINGS.some((x) => x.date === mt.date)) return;
+      const dissents = {};
+      Object.keys(mt.dissents || {}).forEach((last) => { const id = LAST_TO_ID[last]; if(id && CODES[mt.dissents[last]]) dissents[id] = mt.dissents[last]; });
+      DATA.MEETINGS.push({ date: mt.date, decision: mt.decision, range: mt.range || '', dissents, auto: true });
+      added++;
+    });
+    DATA.MEETINGS.sort((a, b) => a.date.localeCompare(b.date));
+    if(j && /^\d{4}-\d{2}-\d{2}$/.test(j.next || '') && j.next > DATA.nextMeeting) DATA.nextMeeting = j.next;
+    if(added && DATA.asOf < lastMeeting().date) DATA.asOf = lastMeeting().date;
+    return added;
+  }
+  async function loadAutoVotes(){
+    if(!(Date.parse(DATA.nextMeeting + 'T20:00:00Z') <= Date.now())) return;   // ยังไม่ถึงเวลาแถลงการณ์รอบถัดไป
+    try{
+      const r = await fetch('/.netlify/functions/fomc-votes?after=' + encodeURIComponent(lastMeeting().date));
+      if(!r.ok) return;
+      // ท่าทีที่เราบันทึกไว้เป็นของก่อนประชุมนั้น → เปิดหน้าผลโหวตจริงแทน (ไม่จำเป็นค่าที่ผู้ใช้เลือกไว้)
+      if(mergeAuto(await r.json())){ mode = 'vote'; render(); }
+    }catch(e){ /* the hand-edited data still shows */ }
+  }
+  loadAutoVotes();
+  window.FV = { CODES, mergeAuto, memberVote, sortMembers, summary, stanceLook, setMode, render, get mode(){ return mode; } };
 })();

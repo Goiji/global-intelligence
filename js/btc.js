@@ -1738,6 +1738,35 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   }
   if(typeof window !== 'undefined') window.__stableTest = { stableVerdict, stableFromLlama, fmtStableBn, fmtStableCh };
 
+  // ---------- BTC Dominance (ส่วนแบ่งของ BTC ในตลาดคริปโตทั้งหมด) ----------
+  // /.netlify/functions/btc-dominance: ประวัติรายวัน CoinMarketCap + ค่าสด CoinGecko · สีตามการเปลี่ยนแปลง 30 วัน
+  const DOM_MOVE = 1;   // จุด % ใน 30 วันที่ถือว่าขยับชัด
+  function domVerdict(ch30){
+    if(!isNum(ch30)) return { key:'none', color:'', label:tr('ยังไม่มีค่าย้อนหลัง 30 วัน', 'No 30-day history yet') };
+    if(ch30 >= DOM_MOVE) return { key:'btc', color:'var(--cool, #5aa7e0)', label:tr('🔵 BTC แข็งกว่าเหรียญอื่น (เงินย้ายมาอยู่ BTC)', '🔵 BTC beating other coins (money moving into BTC)') };
+    if(ch30 <= -DOM_MOVE) return { key:'alt', color:'#b48cf0', label:tr('🟣 เหรียญอื่นแข็งกว่า BTC', '🟣 Other coins beating BTC') };
+    return { key:'flat', color:'var(--amber)', label:tr('🟡 ทรงตัว', '🟡 Steady') };
+  }
+  const fmtPts = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(2) + tr(' จุด', ' pts');
+  async function fetchDominance(){
+    let d = null;
+    try{
+      const r = await fetchWithTimeout('/.netlify/functions/btc-dominance?v=2', 12000);
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      d = await r.json();
+      if(!isNum(d.latest)) throw new Error('no value');
+    }catch(e){ d = null; }
+    if(!d){ el('domZone').textContent = tr('ดึงไม่สำเร็จ (ลองใหม่ภายหลัง)', 'Unavailable (try later)'); return; }
+    const v = domVerdict(d.ch30);
+    el('domNum').innerHTML = d.latest.toFixed(2) + '%' + (isNum(d.ch7) ? '<span class="delta ' + (d.ch7 > 0 ? 'up' : d.ch7 < 0 ? 'down' : 'flat') + '">' + (d.ch7 > 0 ? '+' : '') + d.ch7.toFixed(2) + ' 7D</span>' : '');
+    el('domNum').style.color = v.color;
+    el('domNum').dataset.verdict = v.key;
+    el('domZone').textContent = v.label + tr(' · ข้อมูลวันที่ ', ' · as of ') + d.date + (d.source && d.source !== 'CoinMarketCap' ? ' (' + d.source + ')' : '');
+    el('domChanges').textContent = [isNum(d.ch7) ? tr('7 วัน ', '7d ') + fmtPts(d.ch7) : '', isNum(d.ch30) ? tr('30 วัน ', '30d ') + fmtPts(d.ch30) : ''].filter(Boolean).join(' · ');
+    if(window.giSetSpark && Array.isArray(d.hist) && d.hist.length >= 2) window.giSetSpark('spDom', d, v.color ? { dec:1, color:v.color } : { dec:1 });
+  }
+  if(typeof window !== 'undefined') window.__domTest = { domVerdict };
+
   // ---------- Miners: cost to mine 1 BTC + are miners selling? ----------
   // Raw inputs (difficulty, fees, Hash Ribbons, Puell) come from /.netlify/functions/btc-mining;
   // the cost is worked out here from fixed network-average assumptions (MINE_DEFAULTS).
@@ -1925,7 +1954,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     statusEl.textContent = tr('กำลังอัปเดต…', 'Updating…');
     const priceOk = await fetchPrice(); // must resolve first: OI conversion below needs a live price
     fetchLiqHeatmap(force); // not awaited: heavier, and the status line should not wait for it
-    const [metricsOk] = await Promise.all([fetchOnChainMetrics(force), fetchSentimentLeverage(), fetchHalvingCountdown(), fetchDvol(), fetchEtfFlow(), fetchStablecoins(), fetchOptionsGex(force), fetchRekt(), fetchMining()]);
+    const [metricsOk] = await Promise.all([fetchOnChainMetrics(force), fetchSentimentLeverage(), fetchHalvingCountdown(), fetchDvol(), fetchEtfFlow(), fetchStablecoins(), fetchDominance(), fetchOptionsGex(force), fetchRekt(), fetchMining()]);
     recompute();
     save();
     // บอกให้ชัดเมื่อค่าที่ใช้คำนวณไม่ใช่ราคาสด (ผู้ใช้พิมพ์เอง) — ไม่งั้นจะเข้าใจผิดว่าคะแนนมาจากราคาตลาด

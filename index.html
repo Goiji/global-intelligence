@@ -357,7 +357,9 @@ body{margin:0}
   #btcTab .rekt-ex{font-size:11px; line-height:1.6; color:var(--sub); margin-top:4px;}
   /* 25Δ risk reversal tile (spans 2 columns beside the stablecoin tile) */
   #btcTab .sl-rr{display:flex; flex-direction:column; grid-column:span 2;}
-  #btcTab .sl-stable{grid-column:span 2;}
+  #btcTab .sl-stable{grid-column:span 1;}
+  #btcTab .sl-dom{display:flex; flex-direction:column;}
+  #btcTab .sl-dom .delta{font-size:12px; font-weight:600; margin-left:6px;}
   @media (max-width:800px){ #btcTab .sl-rr,#btcTab .sl-stable{grid-column:auto;} }
   #btcTab .sl-rr .delta{font-size:12px; font-weight:600; margin-left:6px;}
   #btcTab .sl-rr .unit{font-size:12px; font-weight:500; color:var(--sub); margin-left:4px; font-family:var(--mono);}
@@ -659,6 +661,17 @@ body{margin:0}
   .al-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin:-2px 0 14px}
   .al-legend>span{display:inline-flex;align-items:center;gap:6px}
   .al-summary{font-size:14px;line-height:1.7;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.02);border:1px solid var(--line-soft);margin-bottom:16px}
+  /* 🔔 สิ่งที่เปลี่ยนไป */
+  #alertsCard .ac-list{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  #alertsCard .ac-list li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:start;font-size:13px;line-height:1.5;padding:6px 0;border-bottom:1px dashed var(--line)}
+  #alertsCard .ac-list li.g .ac-mk{color:var(--good)} #alertsCard .ac-list li.r .ac-mk{color:var(--bad)} #alertsCard .ac-list li.z .ac-mk{color:var(--sub)}
+  #alertsCard .ac-body{min-width:0} #alertsCard .ac-body small{color:var(--sub)}
+  #alertsCard .ac-ft{display:block;color:var(--text)} #alertsCard .ac-ft s{color:var(--sub)}
+  #alertsCard .ac-t{font-size:11px;color:var(--sub);white-space:nowrap}
+  #alertsCard .ac-go{background:none;border:0;padding:0;color:var(--accent,#d4b26a);font:inherit;font-weight:700;cursor:pointer;text-align:left}
+  #alertsCard .ac-none{display:block;color:var(--sub)}
+  #alertsCard .ac-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  #alertsCard .ac-bar button{background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--text);font:inherit;font-size:12px;padding:5px 12px;cursor:pointer}
   .al-summary .al-sum{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:2px 9px;border-radius:999px;margin-right:4px;vertical-align:1px}
   .al-summary .al-sum.g{color:var(--good);background:rgba(90,196,146,.12)}
   .al-summary .al-sum.r{color:var(--bad);background:rgba(228,106,114,.12)}
@@ -1059,6 +1072,23 @@ body{margin:0}
 </div>
 <div class="pulse-moves" id="pulseMoves"></div>
 <div class="model-note" data-en="⚙️ 4 volatility / credit gauges, each in 4 bands (calm · normal · worried · stressed). The overall reading is their average, but never more than one band below the worst gauge, and two or more worried gauges make the whole worried. Tap a gauge to open its full card.">⚙️ ดูจาก 4 มาตรวัดความผันผวนและสินเชื่อ แต่ละตัวแบ่ง 4 ระดับ (สงบ · ปกติ · กังวล · ตึงเครียด) ภาพรวมคือค่าเฉลี่ย แต่จะไม่ต่ำกว่าตัวที่แย่ที่สุดเกิน 1 ขั้น และถ้ากังวลตั้งแต่ 2 ตัว ภาพรวมคือกังวล แตะมาตรวัดเพื่อดูการ์ดเต็มพร้อมกราฟย้อนหลัง</div>
+</section>
+
+<section class="card full" id="alertsCard" hidden>
+<div class="al-top"><h2>🔔 <span data-en="What changed">สิ่งที่เปลี่ยนไป</span> <span class="h-en" data-en="Indicators that changed since you last opened the site">ตัวชี้วัดที่เปลี่ยนสถานะตั้งแต่ครั้งก่อนที่คุณเปิดเว็บ</span></h2> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้ทำงานยังไง" data-en-aria="How does this card work?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+  <div class="i18n-th">
+  <p><b>ดูอะไร:</b> ทุกตัวชี้วัดที่อยู่ในตารางน้ำหนักสินทรัพย์ด้านล่าง · ถ้าระดับหรือทิศทาง 1 เดือนของตัวไหนเปลี่ยน เช่น VIX จาก "ตลาดนิ่ง" เป็น "กลัวหนัก" จะขึ้นที่นี่ · รวมถึงตอนที่ภาพรวมของสินทรัพย์ในตารางเปลี่ยน</p>
+  <p><b>ทำงานยังไง:</b> เว็บจำสถานะไว้ในเบราว์เซอร์เครื่องนี้ · เปิดเว็บครั้งถัดไปจะเทียบให้ว่าอะไรเปลี่ยน · เก็บรายการไว้ 7 วัน · ไม่มีการส่งข้อมูลออกไปไหน</p>
+  <p><b>แจ้งเตือน:</b> กดเปิดแจ้งเตือนแล้ว ระหว่างที่หน้าเว็บยังเปิดอยู่ (อยู่แท็บอื่นก็ได้) จะเด้งแจ้งเตือนเมื่อมีตัวชี้วัดเปลี่ยน · ถ้าปิดเว็บไปแล้วจะไม่เด้ง แต่จะเห็นในการ์ดนี้ตอนเปิดครั้งหน้า</p>
+  </div>
+  <div class="i18n-en" lang="en">
+  <p><b>What it watches:</b> every indicator in the asset tilt table below · when one's level or 1-month direction changes, e.g. VIX from "calm" to "heavy fear", it shows up here · also when an asset's overall tilt in the table changes</p>
+  <p><b>How it works:</b> the site remembers the last state in this browser · next time you open it, it compares and lists what changed · items are kept for 7 days · nothing is sent anywhere</p>
+  <p><b>Notifications:</b> once turned on, the browser pops a notification when an indicator changes while the page is still open (even in another tab) · after you close the site nothing pops, but you will see the changes here next time</p>
+  </div>
+</div></div></div>
+<ul class="ac-list" id="alertsList"></ul>
+<div class="ac-bar"><button type="button" id="alertsNotify" hidden data-en="🔔 Notify me on this device">🔔 เปิดแจ้งเตือนบนเครื่องนี้</button><button type="button" id="alertsClear" data-en="Clear list">ล้างรายการ</button><span class="muted" id="alertsSince" style="font-size:11px;"></span></div>
 </section>
 
 <section class="card full" id="pricesCard">
@@ -1519,7 +1549,7 @@ body{margin:0}
     <p><b>Colours on the card (effect on the economy):</b> 🟢 2% or more = growing well · 🟡 0 to 2% = slow growth · 🔴 negative = the economy shrank · The big number uses the same colour as the status dot</p>
     </div>
   </div></div></div><div class="num" id="gdp">–</div><div class="spark" id="spGdp"></div><div class="next" id="gdpInfo"></div><div class="next" id="nextGdp"></div>
-    <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=FRED%3AA191RL1Q225SBEA" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
+    <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=FRED%3AA191RL1Q225SBEA&interval=3M" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
   <div class="metric"><div class="name"><span data-en="Job openings (JOLTS)">ตำแหน่งงานว่าง (JOLTS)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="ตำแหน่งงานว่าง คืออะไร" data-en-aria="What is JOLTS?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
     <div class="i18n-th">
     <p><b>JOLTS:</b> จำนวนตำแหน่งงานที่บริษัทในสหรัฐฯ เปิดรับคนอยู่ ณ สิ้นเดือน · ประกาศโดย BLS ช้ากว่าเดือนจริงราว 5 สัปดาห์</p>
@@ -1534,7 +1564,7 @@ body{margin:0}
     <p><b>Colours on the card (effect on the economy):</b> 🟢 1.2 or more openings per unemployed person = easy to find work, strong job market · 🟡 0.9–1.2 = balanced · 🔴 below 0.9 = jobs are scarce, weak job market · The big number uses the same colour as the status dot</p>
     </div>
   </div></div></div><div class="num" id="jolts">–</div><div class="spark" id="spJolts"></div><div class="next" id="joltsInfo"></div><div class="next" id="nextJolts"></div>
-    <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=FRED%3AJTSJOL" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
+    <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=FRED%3AJTSJOL&interval=1M" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
   <div class="metric"><div class="name"><span data-en="Recession signal (Sahm rule)">สัญญาณเศรษฐกิจถดถอย (Sahm Rule)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Sahm Rule คืออะไร" data-en-aria="What is the Sahm rule?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
     <div class="i18n-th">
     <p><b>Sahm Rule:</b> ดูว่าอัตราว่างงานเพิ่มเร็วแค่ไหน · คำนวณจากอัตราว่างงานเฉลี่ย 3 เดือนล่าสุด ลบด้วยค่าเฉลี่ย 3 เดือนที่ต่ำที่สุดในรอบ 12 เดือนก่อนหน้า · คิดค้นโดย Claudia Sahm อดีตนักเศรษฐศาสตร์ของ Fed</p>
@@ -1547,7 +1577,7 @@ body{margin:0}
     <p><b>Colours on the card (effect on the economy):</b> 🟢 below 0.3 = normal · 🟡 0.3–0.5 = early warning · 🔴 0.5 or more = the recession signal has triggered · The big number uses the same colour as the status dot</p>
     </div>
   </div></div></div><div class="num" id="sahm">–</div><div class="spark" id="spSahm"></div><div class="next" id="sahmInfo"></div><div class="next" id="nextSahm"></div>
-    <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=FRED%3ASAHMREALTIME" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
+    <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=FRED%3ASAHMREALTIME&interval=1M" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
 </div>
 <div class="src-warn" id="fedAsOfWarn"></div>
 <details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="fedAsOf"></div></details>
@@ -1621,7 +1651,7 @@ body{margin:0}
     <p><b>Colours on the card (effect on the economy):</b> 🟢 80 or more = confident · 🟡 60–80 = somewhat worried · 🔴 below 60 = very worried · The big number uses the same colour as the status dot</p>
     </div>
   </div></div></div><div class="num" id="umich">–</div><div class="spark" id="spUmich"></div><div class="next" id="umichInfo"></div><div class="next" id="nextUmich"></div>
-    <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=FRED%3AUMCSENT" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
+    <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=FRED%3AUMCSENT&interval=1M" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a></div>
   <div class="metric"><div class="name"><span data-en="ISM Manufacturing PMI">ISM ภาคการผลิต (PMI)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="ISM ภาคการผลิต คืออะไร" data-en-aria="What is the ISM Manufacturing PMI?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
     <div class="i18n-th">
     <p><b>ISM ภาคการผลิต</b> = ผลสำรวจผู้จัดการฝ่ายจัดซื้อของโรงงานทั่วสหรัฐฯ ว่าเดือนนี้ยอดสั่งซื้อ การผลิต การจ้างงาน ดีขึ้นหรือแย่ลง ประกาศวันทำการแรกของเดือน เป็นตัวเลขเศรษฐกิจที่ออกเร็วที่สุดตัวหนึ่ง</p>
@@ -1786,7 +1816,8 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=8ecb443cc4"></script>
-<script src="js/allocation.js?v=30a37caf4d"></script>
+<script src="js/alerts.js?v=8b2431473b"></script>
+<script src="js/allocation.js?v=83e58288a8"></script>
 <script src="js/credit-spreads.js?v=12bb577450"></script>
 
 </section>
@@ -2527,8 +2558,8 @@ window.setHeaderStamp();
 </main>
 </div>
 <script src="js/macro-map.js?v=03861cdfb4"></script>
-<script src="js/fomc-data.js?v=9fe4142b37"></script>
-<script src="js/fomc-votes.js?v=1bfa86c133"></script>
+<script src="js/fomc-data.js?v=da45d8f310"></script>
+<script src="js/fomc-votes.js?v=a81c35f989"></script>
 </section>
 
 <section id="btcTab" class="tabpage">
@@ -2858,6 +2889,27 @@ window.setHeaderStamp();
           <div class="sl-sub" id="stableChanges"></div>
           <div class="spark" id="spStable"></div>
           <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=CRYPTOCAP%3ASTABLE.C" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a>
+        </div>
+        <div class="sl-tile sl-dom">
+          <div class="sl-name"><span data-en="BTC Dominance">BTC Dominance</span> <div class="tip"><button type="button" class="tip-btn" aria-label="BTC Dominance คืออะไร" data-en-aria="What is BTC dominance?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+            <div class="i18n-th">
+            <p><b>คืออะไร:</b> ส่วนแบ่งของ BTC ในมูลค่าตลาดคริปโตทั้งหมด (%) · เช่น 58% = จากเงินทั้งหมดในคริปโต อยู่ใน BTC 58% ที่เหลืออยู่ในเหรียญอื่นและ stablecoin · เทียบได้กับ CRYPTOCAP:BTC.D บน TradingView</p>
+            <p><b>อ่านค่า (ดูการเปลี่ยนแปลง 30 วัน):</b> 🔵 เพิ่มขึ้น 1 จุดขึ้นไป = BTC แข็งกว่าเหรียญอื่น มักเกิดตอนตลาดระวังตัว เงินหนีจากเหรียญเล็กมาอยู่ BTC · 🟣 ลดลง 1 จุดขึ้นไป = เหรียญอื่นแข็งกว่า BTC (ที่เรียกกันว่า altseason) มักเกิดตอนตลาดคึกคัก · 🟡 ขยับไม่ถึง 1 จุด = ทรงตัว</p>
+            <p><b>ระวัง:</b> stablecoin นับรวมในตลาดทั้งหมด ตอนตลาดลงคนถือ stablecoin มากขึ้น Dominance อาจลดลงทั้งที่ BTC ไม่ได้แพ้เหรียญอื่น · ดูคู่กับการ์ด Stablecoin ด้านซ้าย</p>
+            <p><b>ข้อมูล:</b> ค่าปิดรายวันจาก CoinMarketCap (อัปเดตวันละครั้ง) · ถ้าดึงไม่ได้ใช้ค่าจาก CoinGecko แทนชั่วคราว (ไม่มีการเปลี่ยนแปลง 7 / 30 วัน เพราะนับเหรียญคนละชุด) · ตัวเลขอาจต่างจาก TradingView เล็กน้อย</p>
+            </div>
+            <div class="i18n-en" lang="en">
+            <p><b>What it is:</b> BTC's share of the whole crypto market cap (%) · e.g. 58% = of all the money in crypto, 58% is in BTC and the rest in other coins and stablecoins · comparable to CRYPTOCAP:BTC.D on TradingView</p>
+            <p><b>How to read it (30-day change):</b> 🔵 up 1 point or more = BTC beating other coins, usually when the market is cautious and money leaves small coins for BTC · 🟣 down 1 point or more = other coins beating BTC (so-called altseason), usually when the market is euphoric · 🟡 moved less than 1 point = steady</p>
+            <p><b>Careful:</b> stablecoins count in the total; in a sell-off people hold more stablecoins, so dominance can fall even when BTC is not losing to other coins · read it with the Stablecoin card on the left</p>
+            <p><b>Data:</b> daily closes from CoinMarketCap (updated once a day) · if that fails, CoinGecko's value is shown for now (with no 7 / 30-day change, since it counts a different set of coins) · may differ slightly from TradingView</p>
+            </div>
+          </div></div></div>
+          <div class="sl-num" id="domNum">–</div>
+          <div class="sl-sub" id="domZone"></div>
+          <div class="sl-sub" id="domChanges"></div>
+          <div class="spark" id="spDom"></div>
+          <a class="tv-btn" href="https://www.tradingview.com/chart/?symbol=CRYPTOCAP%3ABTC.D" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a>
         </div>
         <div class="sl-tile sl-etf">
           <div class="sl-name"><span data-en="BTC Spot ETF Flow (US, daily)">BTC Spot ETF Flow (สหรัฐฯ รายวัน)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="ETF Flow คืออะไร" data-en-aria="What is ETF flow?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
@@ -3399,7 +3451,7 @@ window.setHeaderStamp();
 
 </div>
 
-<script src="js/btc.js?v=272b7e89c8"></script>
+<script src="js/btc.js?v=1f18349690"></script>
 <script src="js/btc-lsr.js?v=6bbbb3950f"></script>
 <script src="js/btc-vprofile.js?v=80245575d5"></script>
 
