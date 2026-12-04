@@ -256,7 +256,7 @@
     finally{ clearTimeout(t); }
   }
   async function load(){
-    const [d, dv, nl] = await Promise.all([getJson('/.netlify/functions/indicator-history?v=g1', 30000), getJson('/.netlify/functions/dvol-history?v=g1', 20000).catch(() => null),
+    const [d, dv, nl] = await Promise.all([getJson('/.netlify/functions/indicator-history?v=g1', 30000), getJson('/.netlify/functions/dvol-history?v=g1', 20000).catch(() => (window.bdvLoad ? window.bdvLoad().catch(() => null) : null)),
       getJson('/.netlify/functions/netliq-history?v=g1', 25000).catch(() => null)]);
     if(!d || !Array.isArray(d.weeks) || d.weeks.length < 100) throw new Error('bad payload');
     return ihMergeNl(ihMergeDvol(d, dv), nl);

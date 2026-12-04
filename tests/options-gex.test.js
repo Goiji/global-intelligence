@@ -306,3 +306,37 @@ test('GEX card: says which exchanges went in and which could not be loaded, in p
   assert.match(HTML, /id="gexSrc"/);
   assert.match(HTML, /Deribit, OKX, Bybit และ Binance/);
 });
+
+test('POST: Deribit rows fetched by the browser are pooled with the other exchanges; bad ones refused', async (t) => {
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; T._clear(); });
+  T._clear();
+  const [s, o] = okxBook();
+  const reply = (x) => ({ ok: true, status: 200, text: async () => (typeof x === 'string' ? x : JSON.stringify(x)) });
+  global.fetch = async (url) => {
+    if (/deribit/.test(url)) return { ok: false, status: 403 };
+    if (/opt-summary/.test(url)) return reply(s);
+    if (/okx.com.*open-interest/.test(url)) return reply(o);
+    return { ok: false, status: 403 };
+  };
+  // GET first: Deribit missing
+  const g = JSON.parse((await fn.handler({})).body);
+  assert.equal(g.sources.find((x) => x.ex === 'deribit').ok, false);
+  assert.deepEqual(g.daily[g.daily.length - 1].ex, ['okx']);
+  // the page posts Deribit's book → pooled, today's daily row now includes Deribit
+  const rows = JSON.parse(book()).result;
+  const res = await fn.handler({ httpMethod: 'POST', body: JSON.stringify({ deribit: rows }) });
+  const body = JSON.parse(res.body);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['Cache-Control'], 'no-store');
+  assert.equal(body.source, 'deribit+okx');
+  assert.equal(body.deribitVia, 'browser');
+  assert.deepEqual(body.daily[body.daily.length - 1].ex, ['deribit', 'okx']);
+  // a later server run without Deribit does not replace the fuller daily row
+  assert.deepEqual(T.addDaily(body.daily, { ...g, at: body.at }).slice(-1)[0].ex, ['deribit', 'okx']);
+  // refused: not JSON, wrong shape, too few rows, spot far from the other exchanges
+  for (const b of ['nope', '{}', JSON.stringify({ deribit: rows.slice(0, 3) }), JSON.stringify({ deribit: rows.map((r) => ({ ...r, estimated_delivery_price: 99000 })) })]) {
+    const r = await fn.handler({ httpMethod: 'POST', body: b });
+    assert.equal(r.statusCode, 400, b.slice(0, 30));
+  }
+});

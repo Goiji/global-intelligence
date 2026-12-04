@@ -1200,7 +1200,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   // ---------- Options positioning: 25Δ risk reversal tile + dealer gamma (GEX) panel ----------
   // ทั้งสองมาจาก /.netlify/functions/options-gex แคช 5 นาที · GEX รวม option BTC จาก Deribit, OKX, Bybit, Binance
   // (กระดานไหนดึงไม่ได้ก็ใช้ที่เหลือ) · RR ใช้ Deribit กระดานเดียว (สำรองด้วยกระดานถัดไป)
-  // ไม่มีตัวสำรองฝั่งหน้าเว็บ: ถ้าเซิร์ฟเวอร์ดึงไม่ได้ การ์ดจะบอกว่าดึงไม่สำเร็จ
+  // Deribit ปิดกั้นเซิร์ฟเวอร์ Cloudflare (403 ตั้งแต่ 4 ธ.ค. 2026) แต่เบราว์เซอร์ยังดึงได้: หน้าเว็บดึงสมุด option ของ Deribit เองแล้ว POST ให้เซิร์ฟเวอร์รวมกับกระดานอื่น
   const fmtPx = (v) => isNum(v) ? '$' + Math.round(v).toLocaleString('en-US') : '–';
   const fmtSignPct = (v, dec) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v * 100).toFixed(dec == null ? 1 : dec) + '%';
   const fmtVol = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1);
@@ -1547,6 +1547,29 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     tip.style.left = Math.max(4, Math.min(r.width - tw - 4, px + (px > r.width / 2 ? -tw - 12 : 12))) + 'px';
     tip.style.top = Math.max(4, Math.min(r.height - th - 4, py - th / 2)) + 'px';
   }
+  async function gexWithBrowserDeribit(){
+    try{
+      const r = await fetchWithTimeout('https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option', 12000);
+      if(!r.ok) return null;
+      const j = await r.json();
+      const rows = ((j && j.result) || []).filter((x) => x && x.open_interest > 0).map((x) => ({ instrument_name: x.instrument_name, underlying_price: x.underlying_price, mark_iv: x.mark_iv, open_interest: x.open_interest, estimated_delivery_price: x.estimated_delivery_price }));
+      if(rows.length < 20) return null;
+      const p = await fetchWithTimeout('/.netlify/functions/options-gex', 20000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deribit: rows }) });
+      if(!p.ok) return null;
+      const d = await p.json();
+      return d && d.gex && isNum(d.spot) ? d : null;
+    }catch(e){ return null; }
+  }
+  // daily BTC candles for the levels chart when the server could not get Deribit's: Binance spot
+  async function gexBinanceCandles(){
+    try{
+      const r = await fetchWithTimeout('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=180', 8000);
+      if(!r.ok) return null;
+      const k = await r.json();
+      const c = (Array.isArray(k) ? k : []).map((x) => [Number(x[0]), Number(x[1]), Number(x[2]), Number(x[3]), Number(x[4])]).filter((x) => x.slice(1).every((v) => v > 0));
+      return c.length >= 10 ? c : null;
+    }catch(e){ return null; }
+  }
   async function fetchOptionsGex(force){
     if(gexState.loading) return;
     if(!force && gexState.data && Date.now() - gexState.at < 4 * 60 * 1000) return;
@@ -1554,8 +1577,13 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     try{
       const r = await fetchWithTimeout('/.netlify/functions/options-gex', 12000);
       if(!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
+      let d = await r.json();
       if(!d || !d.gex || !isNum(d.spot)) throw new Error('bad payload');
+      // Deribit (the biggest options exchange) blocks our server but not browsers: fetch its book
+      // here and let the server pool it with the others. Any failure keeps the server's answer.
+      const db = (d.sources || []).find((x) => x.ex === 'deribit');
+      if(db && !db.ok){ const full = await gexWithBrowserDeribit(); if(full) d = Object.assign(full, { candles: full.candles || d.candles }); }
+      if(!(d.candles && d.candles.length >= 10)){ const c = await gexBinanceCandles(); if(c) d.candles = c; }
       gexState.data = d; gexState.at = Date.now();
       renderGexStats(d); renderGexChart(); renderRr(d);
     }catch(e){
