@@ -47,7 +47,7 @@ test('cyRender: now box, tiles, charts, tables, points; span, anchor and asset t
   const el = (id) => sb.document.getElementById(id).innerHTML, t = sb.__cyTest;
   t.cyRender(payload());
   assert.match(el('cyNow'), /422 วัน|422 days/);
-  assert.match(el('cyProj'), /cy-tile bot/); assert.match(el('cyProj'), /cy-tile span/); assert.match(el('cyProj'), /cy-tile top/);
+  assert.match(el('cyProj'), /cy-tile bot/); assert.match(el('cyProj'), /cy-tile span/); assert.match(el('cyProj'), /cy-tile nexthi/);
   assert.match(el('cyChart'), /<svg/); assert.match(el('cyChart'), /fill="#45d483"/); assert.match(el('cyChart'), /H\?/);
   assert.match(el('cyOver'), /<svg/); assert.match(el('cyOverLeg'), /รอบนี้|This cycle/);
   assert.equal((el('cyCycles').match(/<tr/g) || []).length, 1 + 4 + 1 + 1, 'header + 4 cycles + this cycle + range');
