@@ -111,11 +111,18 @@
         const j = await bdvGet(API + 'get_volatility_index_data?currency=BTC&resolution=1D&start_timestamp=' + start + '&end_timestamp=' + end);
         candles.push.apply(candles, (j.result && j.result.data) || []); end = j.result && j.result.continuation;
       }
-      const c = await bdvGet(API + 'get_tradingview_chart_data?instrument_name=BTC-PERPETUAL&resolution=1D&start_timestamp=' + start + '&end_timestamp=' + now);
-      return bdvAlign(candles, c.result);
+      // BTC daily closes: Binance spot (Deribit's chart endpoint sends no CORS header to browsers)
+      const ticks = [], close = []; let from = start;
+      for(let k = 0; k < 4 && from < now; k++){
+        const rows = await bdvGet('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000&startTime=' + from);
+        if(!Array.isArray(rows) || !rows.length) break;
+        rows.forEach(r => { ticks.push(Number(r[0])); close.push(Number(r[4])); });
+        from = Number(rows[rows.length - 1][0]) + 86400000;
+      }
+      return bdvAlign(candles, { ticks, close });
     }
   }
-  window.bdvStats = bdvStats; window.bdvAlign = bdvAlign; window.BDV_FALLS = BDV_FALLS;   // tests
+  window.bdvStats = bdvStats; window.bdvAlign = bdvAlign; window.bdvLoad = bdvLoad; window.BDV_FALLS = BDV_FALLS;   // tests
 
   const tr = window.tr || ((th) => th);
   const pct = (x, d) => x == null ? '–' : (x > 0 ? '+' : '') + (x * 100).toFixed(d == null ? 0 : d) + '%';

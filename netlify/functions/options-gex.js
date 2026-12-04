@@ -390,6 +390,9 @@ function addDaily(daily, data) {
   const g = data.gex, d = data.at.slice(0, 10);
   const row = { d, spot: data.spot, zg: g.zeroGamma, cw: g.callWall, pw: g.putWall, mp: g.maxPain && g.maxPain.all, mpN: g.maxPain && g.maxPain.next && g.maxPain.next.k, tot: g.total };
   if (Array.isArray(data.sources)) row.ex = data.sources.filter((x) => x.ok).map((x) => x.ex);
+  const prev = (Array.isArray(daily) ? daily : []).find((r) => r && r.d === d);
+  const hasDb = (r) => !r.ex || r.ex.includes('deribit');
+  if (prev && hasDb(prev) && !hasDb(row)) return daily.slice(-DAILY_KEEP); // keep the fuller snapshot
   const out = (Array.isArray(daily) ? daily : []).filter((r) => r && r.d && r.d !== d);
   out.push(row);
   out.sort((a, b) => (a.d < b.d ? -1 : 1));
@@ -433,6 +436,61 @@ const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'options-gex:lastGood';
 const KV_DAILY = 'options-gex:daily';
 
+// Deribit answers HTTP 403 to Cloudflare's servers since 2026-12-04 but still serves browsers
+// (with CORS). So when a GET came back without Deribit, the page fetches Deribit's book itself and
+// POSTs the rows here ({ deribit: [{ instrument_name, underlying_price, mark_iv, open_interest,
+// estimated_delivery_price }, ...] }). The rows go through parseBook and must agree with the other
+// exchanges' spot (±3%), then are pooled exactly like a server-side fetch.
+const POST_MAX_BYTES = 1500000;
+const POST_SPOT_TOL = 0.03;
+let otherMem = null; // { at, sets, errors } — the non-Deribit exchanges from this isolate's last run
+
+async function otherSets(now) {
+  if (otherMem && now - otherMem.at < TTL_S * 1000) return otherMem;
+  const exs = EXCHANGES.filter((ex) => ex !== 'deribit');
+  const results = await Promise.allSettled(exs.map((ex) => FETCHERS[ex](now)));
+  const sets = [], errors = {};
+  results.forEach((r, i) => { if (r.status === 'fulfilled') sets.push({ ex: exs[i], ...r.value }); else errors[exs[i]] = (r.reason && r.reason.message) || String(r.reason); });
+  otherMem = { at: now, sets, errors };
+  return otherMem;
+}
+
+function postedBook(body, now) {
+  if (typeof body !== 'string' || !body || body.length > POST_MAX_BYTES) throw new Error('bad body');
+  const j = JSON.parse(body);
+  if (!j || !Array.isArray(j.deribit)) throw new Error('bad body');
+  return parseBook({ result: j.deribit }, now);
+}
+
+async function handlePost(event, now, headers) {
+  const h = { ...headers, 'Cache-Control': 'no-store' };
+  let book;
+  try { book = postedBook(event.body, now); } catch (e) { return { statusCode: 400, headers: h, body: JSON.stringify({ error: e.message }) }; }
+  const other = await otherSets(now);
+  // reference price: another exchange's index, else its nearest expiry's forward
+  const refSet = other.sets.find((x) => x.spot > 0) || other.sets[0];
+  const ref = refSet && (refSet.spot > 0 ? refSet.spot : refSet.options.reduce((a, o) => (o.T < a.T ? o : a)).F);
+  if (!(ref > 0)) return { statusCode: 503, headers: h, body: JSON.stringify({ error: 'no other exchange to check against' }) };
+  if (Math.abs(book.spot / ref - 1) > POST_SPOT_TOL) return { statusCode: 400, headers: h, body: JSON.stringify({ error: 'spot mismatch' }) };
+  if (histMem == null) { const st = await kvGetGood(event, KV_KEY, 0); histMem = (st && st.rr && st.rr.hist) || []; }
+  if (dailyMem == null) dailyMem = (await kvGetGood(event, KV_DAILY, 0)) || [];
+  const sets = [{ ex: 'deribit', ...book }, ...other.sets];
+  const data = { ...compute(sets, now, other.errors), basisSince: BASIS_SINCE, source: sets.map((x) => x.ex).join('+'), deribitVia: 'browser' };
+  const prevCandles = (memCache.data && memCache.data.candles) || (memCache.lastGood && memCache.lastGood.candles);
+  if (prevCandles) data.candles = prevCandles;
+  const today = data.at.slice(0, 10), before = dailyMem.find((r) => r.d === today);
+  const firstFull = !before || (before.ex && !before.ex.includes('deribit'));
+  dailyMem = addDaily(dailyMem, data);
+  data.daily = dailyMem.slice(-DAILY_SHOW);
+  await kvPutGood(event, KV_DAILY, dailyMem, { force: firstFull });
+  const rr30 = data.rr.cm[30] && data.rr.cm[30].rr;
+  histMem = addHist(histMem, now, rr30);
+  data.rr.hist = histMem;
+  memCache = { data, expiresAt: now + TTL_S * 1000, lastGood: data };
+  await kvPutGood(event, KV_KEY, data);
+  return { statusCode: 200, headers: h, body: JSON.stringify(data) };
+}
+
 exports.handler = async function (event) {
   const headers = {
     'Content-Type': 'application/json',
@@ -440,6 +498,10 @@ exports.handler = async function (event) {
     'Cache-Control': `public, max-age=${TTL_S}, s-maxage=${TTL_S}, stale-while-revalidate=900`
   };
   const now = Date.now();
+  if (event && event.httpMethod === 'POST') {
+    try { return await handlePost(event, now, headers); }
+    catch (e) { return { statusCode: 502, headers: { ...headers, 'Cache-Control': 'no-store' }, body: JSON.stringify({ error: e.message }) }; }
+  }
   if (event && event.queryStringParameters && event.queryStringParameters.daily === 'all') {
     if (dailyMem == null) dailyMem = (await kvGetGood(event, KV_DAILY, 0)) || [];
     return { statusCode: 200, headers, body: JSON.stringify({ daily: dailyMem }) };
@@ -459,6 +521,7 @@ exports.handler = async function (event) {
     const sets = [], errors = {};
     results.forEach((r, i) => { if (r.status === 'fulfilled') sets.push({ ex: EXCHANGES[i], ...r.value }); else errors[EXCHANGES[i]] = (r.reason && r.reason.message) || String(r.reason); });
     if (!sets.length) throw new Error(EXCHANGES.map((ex) => ex + ': ' + errors[ex]).join('; '));
+    otherMem = { at: now, sets: sets.filter((x) => x.ex !== 'deribit'), errors: Object.fromEntries(Object.entries(errors).filter(([k]) => k !== 'deribit')) };
     const data = { ...compute(sets, now, errors), basisSince: BASIS_SINCE, source: sets.map((x) => x.ex).join('+') };
     if (candleText) { try { const c = parseCandles(candleText); if (c.length > 10) data.candles = c; } catch (e) { /* candles optional */ } }
     dailyMem = addDaily(dailyMem, data);
@@ -478,4 +541,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { BASIS_SINCE, poolRows, codeOf, parseYmd, parseOkx, parseBybit, parseBinance, binanceExpiries, ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, maxPainOf, computeMaxPain, addDaily, parseCandles, ivAtDelta, computeRr, compute, addHist, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; dailyMem = null; } };
+module.exports.__test = { BASIS_SINCE, poolRows, codeOf, parseYmd, parseOkx, parseBybit, parseBinance, binanceExpiries, ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, maxPainOf, computeMaxPain, addDaily, parseCandles, ivAtDelta, computeRr, compute, addHist, postedBook, POST_SPOT_TOL, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; dailyMem = null; otherMem = null; } };
