@@ -760,9 +760,9 @@
     const worth = v => P ? usdShort(v * P) : '–';
     el('ocGovAsOf').textContent = tr('ยอดถือจาก CoinGecko (อัปเดตเมื่อมีข่าวยึด ซื้อ หรือขาย) · มูลค่าคิดจากราคาสด ' + (P ? usd(P) : '–'),
       'Holdings from CoinGecko (updated when a seizure, purchase or sale is reported) · value uses the live price ' + (P ? usd(P) : '–'));
-    box.innerHTML = tile(tr('รัฐบาลทั่วโลกถือรวม', 'All governments hold'), btcN(G.total), G.pct.toFixed(2) + tr('% ของ BTC ทั้งหมด · มูลค่า ', '% of all BTC · worth ') + worth(G.total), C.rp)
-      + (us ? tile(flag('US') + ' ' + tr('สหรัฐฯ ถือ', 'US holds'), btcN(us.btc), (us.pct != null ? us.pct.toFixed(2) + tr('% ของ BTC ทั้งหมด · ', '% of all BTC · ') : '') + tr('มูลค่า ', 'worth ') + worth(us.btc), C.lth) : '')
-      + (second ? tile(flag(second.country) + ' ' + tr(govName(second) + ' ถือ', govName(second) + ' holds'), btcN(second.btc), tr('มูลค่า ', 'worth ') + worth(second.btc), C.sth) : '')
+    box.innerHTML = tile(tr('รัฐบาลทั่วโลกถือรวม', 'All governments hold'), btcN(G.total), G.pct.toFixed(2) + tr('% ของ BTC ทั้งหมด · มูลค่า ', '% of all BTC · worth ') + worth(G.total))
+      + (us ? tile(flag('US') + ' ' + tr('สหรัฐฯ ถือ', 'US holds'), btcN(us.btc), (us.pct != null ? us.pct.toFixed(2) + tr('% ของ BTC ทั้งหมด · ', '% of all BTC · ') : '') + tr('มูลค่า ', 'worth ') + worth(us.btc)) : '')
+      + (second ? tile(flag(second.country) + ' ' + tr(govName(second) + ' ถือ', govName(second) + ' holds'), btcN(second.btc), tr('มูลค่า ', 'worth ') + worth(second.btc)) : '')
       + (T.totalCompanies ? tile(tr('เทียบ: บริษัทจดทะเบียนถือรวม', 'Compare: listed companies hold'), btcN(T.totalCompanies), tr('รัฐบาลถือเป็น ', 'Governments hold ') + Math.round(G.total / T.totalCompanies * 100) + tr('% ของที่บริษัทถือ', '% of what companies hold')) : '');
     const pts = [];
     if(top) pts.push(tr(govName(top) + ' ถือมากที่สุด คิดเป็น ' + Math.round(top.btc / G.total * 100) + '% ของที่รัฐบาลทั่วโลกถือทั้งหมด',
