@@ -282,3 +282,62 @@ test('Buy Score inputs use the newest whole-market cost even when the short-term
   assert.ok(g.sthRatio > 0, 'STH ratio still uses its own latest value');
   assert.match(html(sb, 'ocCostAsOf'), /คนถือยาว\/สั้น ณ/);
 });
+
+const GOVS = { total_holdings: 619463.88, governments: [
+  { name: 'China', country: 'CN', total_holdings: 190000, percentage_of_total_supply: 0.905 },
+  { name: 'United States', country: 'US', total_holdings: 329693, percentage_of_total_supply: 1.57 },
+  { name: 'Germany', country: 'DE', total_holdings: 0, percentage_of_total_supply: 0 },
+  { name: 'Texas', country: 'us', total_holdings: 57.47, percentage_of_total_supply: 0 },
+  { name: '', country: 'XX', total_holdings: 5 }
+] };
+
+test('btc-treasury: shapeGov sorts largest first, keeps sold-out countries, drops nameless rows', () => {
+  const g = treasury.__test.shapeGov(GOVS);
+  assert.deepEqual(g.list.map((x) => x.name), ['United States', 'China', 'Texas', 'Germany']);
+  assert.equal(g.total, 619463.88);
+  assert.equal(g.list[2].country, 'US');
+  assert.equal(treasury.__test.shapeGov({ governments: [] }), null);
+  assert.equal(treasury.__test.shapeGov(null), null);
+});
+
+test('btc-treasury handler: includes governments; keeps the last list when that call fails', async (t) => {
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; treasury.__test._clearCache(); });
+  let govDown = false;
+  global.fetch = async (url) => {
+    if (url.includes('governments/')) return govDown ? { ok: false, status: 429 } : { ok: true, status: 200, text: async () => JSON.stringify(GOVS) };
+    const body = url.includes('transaction_history') ? CG.history : url.includes('companies/') ? CG.list : CG.entity;
+    return { ok: true, status: 200, text: async () => JSON.stringify(body) };
+  };
+  treasury.__test._clearCache();
+  assert.equal(JSON.parse((await treasury.handler({})).body).gov.list[0].btc, 329693);
+  govDown = true;
+  treasury.__test._expire();
+  assert.equal(JSON.parse((await treasury.handler({})).body).gov.list[0].name, 'United States');
+});
+
+test('government card renders Thai and English, US first, sold-out row last', async () => {
+  for (const lang of [null, 'en']) {
+    const raw = rawFiles();
+    const payload = holders.__test.build(raw);
+    const tre = { ...treasury.__test.shape(CG.entity, CG.history, CG.list), gov: treasury.__test.shapeGov(GOVS) };
+    const sb = makeSandbox({ fetchImpl: async (url) => {
+      const u = String(url), body = u.includes('/btc-holders') ? payload : u.includes('/btc-treasury') ? tre : null;
+      return body ? { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) } : { ok: false, status: 503, json: async () => ({}), text: async () => '' };
+    } });
+    if (lang) sb.localStorage.setItem('gi-lang', lang);
+    await runAllScripts(sb);
+    sb.ocActivate();
+    for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r));
+    const tiles = html(sb, 'ocGovTiles'), table = html(sb, 'ocGovTable');
+    assert.match(tiles, /329,693/);
+    assert.match(tiles, /619,464/);
+    assert.ok(table.indexOf('329,693') < table.indexOf('190,000'));
+    assert.match(table, lang ? /Germany/ : /เยอรมนี/);
+    assert.match(table, /oc-gsold/);
+    if (lang) for (const id of ['ocGovAsOf', 'ocGovTiles', 'ocGovPoints', 'ocGovTable']) assert.ok(!THAI.test(html(sb, id)), `#${id} has Thai in English mode: ${html(sb, id).slice(0, 160)}`);
+    else assert.match(html(sb, 'ocGovPoints'), /สหรัฐฯ ถือมากที่สุด/);
+  }
+  const sb = await page();
+  assert.equal(sb.__oc.flag('US'), '🇺🇸');
+});

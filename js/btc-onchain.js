@@ -65,6 +65,14 @@
     return { strategy: { holdings: num(h.amount), cost: num(h.total_entry_value_usd), avgCost: num(h.average_entry_value_usd), value: num(h.current_value_usd),
       pnl: num(h.unrealized_pnl), mnav: num(entity.m_nav), pctSupply: num(h.percentage_of_total_supply) }, tx, top, totalCompanies: num(list && list.total_holdings) };
   }
+  // CoinGecko governments list → { total, pct, list } (same rules as shapeGov in netlify/functions/btc-treasury.js)
+  function ocShapeGov(g){
+    const num = v => { const n = Number(v); return isFinite(n) ? n : null; };
+    const list = ((g && g.governments) || []).map(x => ({ name: String((x && x.name) || ''), country: String((x && x.country) || '').toUpperCase().slice(0, 2), btc: num(x && x.total_holdings), pct: num(x && x.percentage_of_total_supply) }))
+      .filter(x => x.name && x.btc != null && x.btc >= 0).sort((a, b) => b.btc - a.btc);
+    if(!list.some(x => x.btc > 0)) return null;
+    return { total: num(g.total_holdings) || list.reduce((a, x) => a + x.btc, 0), pct: list.reduce((a, x) => a + (x.pct || 0), 0), list };
+  }
   async function getJ(url, ms){
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms || 15000);
     try{ const r = await fetch(url, { signal: ctrl.signal }); if(!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
@@ -90,13 +98,14 @@
           const h = await getJ(CG + 'public_treasury/strategy/transaction_history?per_page=250').catch(() => null);
           if(h) try{ const tx = ocShapeTreasury({ holdings: [{ coin_id: 'bitcoin', amount: d.strategy.holdings }] }, h, null).tx; if(tx.length >= d.tx.length && Math.abs((tx[0].balance || 0) - tx[0].btc) < 1) d.tx = tx; }catch(e){}
         }
+        if(!d.gov) d.gov = await getJ(CG + 'governments/public_treasury/bitcoin').then(ocShapeGov).catch(() => null);
         return d;
       }
       throw new Error('bad payload');
     }catch(e){
-      const [a, b, c] = await Promise.all([getJ(CG + 'public_treasury/strategy'), getJ(CG + 'public_treasury/strategy/transaction_history?per_page=250').catch(() => null),
-        getJ(CG + 'companies/public_treasury/bitcoin').catch(() => null)]);
-      return ocShapeTreasury(a, b, c);
+      const [a, b, c, g] = await Promise.all([getJ(CG + 'public_treasury/strategy'), getJ(CG + 'public_treasury/strategy/transaction_history?per_page=250').catch(() => null),
+        getJ(CG + 'companies/public_treasury/bitcoin').catch(() => null), getJ(CG + 'governments/public_treasury/bitcoin').catch(() => null)]);
+      return Object.assign(ocShapeTreasury(a, b, c), { gov: ocShapeGov(g) });
     }
   }
 
@@ -720,10 +729,61 @@
       label: tr('จำนวน BTC ที่ Strategy ถือ', 'BTC held by Strategy') });
   }
 
+
+  // ---------- 5) Governments ----------
+  // ชื่อไทย + ได้มาอย่างไร (สั้น ๆ) ของรายชื่อที่ CoinGecko มี · ชื่อที่ไม่อยู่ในนี้ใช้ชื่อภาษาอังกฤษ
+  const GOV = {
+    'United States': ['สหรัฐฯ', 'ยึดจากคดีอาชญากรรม (Silk Road, แฮ็ก Bitfinex)', 'Seized in criminal cases (Silk Road, Bitfinex hack)'],
+    'China': ['จีน', 'ยึดจากคดีแชร์ลูกโซ่ PlusToken (2019)', 'Seized in the PlusToken scam case (2019)'],
+    'United Kingdom': ['อังกฤษ', 'ยึดจากคดีฉ้อโกงนักลงทุนจีน (2018)', 'Seized in a Chinese investment fraud case (2018)'],
+    'North Korea': ['เกาหลีเหนือ', 'ขโมยจากการแฮ็กเว็บเทรดคริปโต', 'Stolen in crypto exchange hacks'],
+    'Bhutan': ['ภูฏาน', 'ขุดเองด้วยไฟฟ้าพลังน้ำ', 'Mined with hydropower'],
+    'El Salvador': ['เอลซัลวาดอร์', 'ซื้อเอง (วันละ 1 BTC)', 'Bought (1 BTC a day)'],
+    'United Arab Emirates': ['ยูเออี', 'ขุดเอง', 'Mined'],
+    'Venezuela': ['เวเนซุเอลา', '', ''],
+    'Finland': ['ฟินแลนด์', 'ยึดจากคดียาเสพติด', 'Seized in drug cases'],
+    'Texas': ['รัฐเท็กซัส (สหรัฐฯ)', 'ซื้อเข้ากองทุนสำรองของรัฐ', 'Bought for the state reserve'],
+    'Roswell, New Mexico': ['เมืองรอสเวลล์ (สหรัฐฯ)', 'ได้รับบริจาค', 'Donated'],
+    'Germany': ['เยอรมนี', 'ขายหมดแล้วกลางปี 2024', 'Sold it all in mid-2024'],
+    'Bulgaria': ['บัลแกเรีย', '', ''],
+    'Ukraine': ['ยูเครน', '', ''], 'Kazakhstan': ['คาซัคสถาน', '', ''], 'Czech Republic': ['เช็กเกีย', '', ''], 'Pakistan': ['ปากีสถาน', '', '']
+  };
+  const flag = cc => /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 0x1F1A5 + c.charCodeAt(0))) : '';
+  const govName = g => { const m = GOV[g.name]; return m ? tr(m[0], g.name) : esc(g.name); };
+  const govHow = g => { const m = GOV[g.name]; return m && m[1] ? tr(m[1], m[2]) : ''; };
+  function govSummary(){
+    const T = S.T, G = T && T.gov, box = el('ocGovTiles'); if(!box) return;
+    if(!G){ el('ocGovAsOf').textContent = S.mstrErr || T ? tr('ดึงข้อมูลไม่สำเร็จ ลองรีเฟรชอีกครั้ง', 'Could not load the data, refresh to retry') : ''; return; }
+    const s = T.strategy || {}, P = livePrice() || (s.value && s.holdings ? s.value / s.holdings : null);
+    const held = G.list.filter(g => g.btc > 0), sold = G.list.filter(g => !(g.btc > 0));
+    const us = held.filter(g => g.name === 'United States')[0], top = held[0], second = held.filter(g => g !== us)[0];
+    const worth = v => P ? usdShort(v * P) : '–';
+    el('ocGovAsOf').textContent = tr('ยอดถือจาก CoinGecko (อัปเดตเมื่อมีข่าวยึด ซื้อ หรือขาย) · มูลค่าคิดจากราคาสด ' + (P ? usd(P) : '–'),
+      'Holdings from CoinGecko (updated when a seizure, purchase or sale is reported) · value uses the live price ' + (P ? usd(P) : '–'));
+    box.innerHTML = tile(tr('รัฐบาลทั่วโลกถือรวม', 'All governments hold'), btcN(G.total), G.pct.toFixed(2) + tr('% ของ BTC ทั้งหมด · มูลค่า ', '% of all BTC · worth ') + worth(G.total), C.rp)
+      + (us ? tile(flag('US') + ' ' + tr('สหรัฐฯ ถือ', 'US holds'), btcN(us.btc), (us.pct != null ? us.pct.toFixed(2) + tr('% ของ BTC ทั้งหมด · ', '% of all BTC · ') : '') + tr('มูลค่า ', 'worth ') + worth(us.btc), C.lth) : '')
+      + (second ? tile(flag(second.country) + ' ' + tr(govName(second) + ' ถือ', govName(second) + ' holds'), btcN(second.btc), tr('มูลค่า ', 'worth ') + worth(second.btc), C.sth) : '')
+      + (T.totalCompanies ? tile(tr('เทียบ: บริษัทจดทะเบียนถือรวม', 'Compare: listed companies hold'), btcN(T.totalCompanies), tr('รัฐบาลถือเป็น ', 'Governments hold ') + Math.round(G.total / T.totalCompanies * 100) + tr('% ของที่บริษัทถือ', '% of what companies hold')) : '');
+    const pts = [];
+    if(top) pts.push(tr(govName(top) + ' ถือมากที่สุด คิดเป็น ' + Math.round(top.btc / G.total * 100) + '% ของที่รัฐบาลทั่วโลกถือทั้งหมด',
+      govName(top) + ' holds the most, ' + Math.round(top.btc / G.total * 100) + '% of everything governments hold.'));
+    pts.push(tr('BTC ของรัฐบาลส่วนใหญ่ได้มาจากการยึดของกลางในคดีอาชญากรรม ไม่ได้ซื้อ มีแค่ไม่กี่ประเทศที่ซื้อหรือขุดเอง (เอลซัลวาดอร์ ภูฏาน)',
+      'Most government BTC was seized in criminal cases, not bought; only a few countries buy or mine their own (El Salvador, Bhutan).'));
+    pts.push(tr('ถ้ารัฐบาลไหนประกาศขาย เป็นแรงขายก้อนใหญ่ในตลาด เช่น เยอรมนีขายราว 50,000 BTC กลางปี 2024 ช่วงนั้นราคาร่วงลงหลายสัปดาห์ · ถ้าประกาศซื้อเพิ่ม เป็นข่าวดีต่อราคา',
+      'A government sale is a big source of selling, e.g. Germany sold about 50,000 BTC in mid-2024 and prices slid for weeks · a government announcing purchases is good news for the price.'));
+    if(us) pts.push(tr('ตัวเลขของสหรัฐฯ แต่ละแหล่งไม่ตรงกัน (ราว 198,000 ถึง 330,000 BTC) เพราะบางส่วนเป็นของกลางที่อาจต้องคืนผู้เสียหาย เช่น เหรียญที่ถูกขโมยจาก Bitfinex',
+      'Sources disagree on the US figure (about 198,000 to 330,000 BTC) because part of it is seized coins that may go back to victims, such as the BTC stolen from Bitfinex.'));
+    el('ocGovPoints').innerHTML = pts.map(x => '<li>' + x + '</li>').join('');
+    const max = held.length ? held[0].btc : 1;
+    el('ocGovTable').innerHTML = '<thead><tr><th>' + tr('ประเทศ', 'Country') + '</th><th class="oc-gbarc"></th><th>BTC</th><th>' + tr('% ของ BTC ทั้งหมด', '% of all BTC') + '</th><th>' + tr('มูลค่า', 'Value') + '</th><th>' + tr('ได้มาจาก', 'How it got them') + '</th></tr></thead><tbody>'
+      + held.map(g => '<tr><td>' + flag(g.country) + ' ' + govName(g) + '</td><td class="oc-gbarc"><span class="oc-gbar"><i style="width:' + Math.max(1, Math.round(g.btc / max * 100)) + '%"></i></span></td><td>' + (g.btc < 1 ? g.btc.toFixed(3) : btcN(g.btc)) + '</td><td>' + (g.pct != null && g.pct >= 0.001 ? g.pct.toFixed(g.pct >= 0.1 ? 2 : 3) + '%' : '<0.001%') + '</td><td>' + worth(g.btc) + '</td><td class="oc-ghow">' + govHow(g) + '</td></tr>').join('')
+      + sold.map(g => '<tr class="oc-gsold"><td>' + flag(g.country) + ' ' + govName(g) + '</td><td class="oc-gbarc"></td><td>0</td><td>–</td><td>–</td><td class="oc-ghow">' + (govHow(g) || tr('ไม่เหลือแล้ว', 'None left')) + '</td></tr>').join('') + '</tbody>';
+  }
+
   // ---------- wiring ----------
   function note(){
-    el('ocNote').innerHTML = tr('ต้นทุนเฉลี่ย (Realized Price) และจำนวนเหรียญคนถือยาว/สั้น: ไฟล์สาธารณะของ BGeometrics (charts.bgeometrics.com) อัปเดตทุกวัน แต่หน่วงไว้ราว 1 สัปดาห์ · ต้นทุนคนถือสั้นมีย้อนหลังราว 4 ปี · MVRV = ราคา ÷ ต้นทุน (คำนวณเอง) · Power law: คำนวณเองจากราคารายวันตั้งแต่ 2011 · Strategy และบริษัทอื่น: CoinGecko public treasury (อ้างอิงแบบ 8-K) · ต้นทุนเฉลี่ยรายวันในกราฟคำนวณเองจากรายการซื้อขาย อาจต่างจากตัวเลขของบริษัทเล็กน้อย',
-      'Realized prices and long/short-term holder supply: BGeometrics public files (charts.bgeometrics.com), updated daily but held back about a week · short-term holder cost covers about 4 years · MVRV = price ÷ cost (computed here) · Power law: fitted here on daily prices since 2011 · Strategy and other companies: CoinGecko public treasury (from 8-K filings) · the daily average cost in the chart is rebuilt from the filings and can differ slightly from the company\'s figure');
+    el('ocNote').innerHTML = tr('ต้นทุนเฉลี่ย (Realized Price) และจำนวนเหรียญคนถือยาว/สั้น: ไฟล์สาธารณะของ BGeometrics (charts.bgeometrics.com) อัปเดตทุกวัน แต่หน่วงไว้ราว 1 สัปดาห์ · ต้นทุนคนถือสั้นมีย้อนหลังราว 4 ปี · MVRV = ราคา ÷ ต้นทุน (คำนวณเอง) · Power law: คำนวณเองจากราคารายวันตั้งแต่ 2011 · Strategy และบริษัทอื่น: CoinGecko public treasury (อ้างอิงแบบ 8-K) · BTC ที่รัฐบาลถือ: CoinGecko governments public treasury · ต้นทุนเฉลี่ยรายวันในกราฟคำนวณเองจากรายการซื้อขาย อาจต่างจากตัวเลขของบริษัทเล็กน้อย',
+      'Realized prices and long/short-term holder supply: BGeometrics public files (charts.bgeometrics.com), updated daily but held back about a week · short-term holder cost covers about 4 years · MVRV = price ÷ cost (computed here) · Power law: fitted here on daily prices since 2011 · Strategy and other companies: CoinGecko public treasury (from 8-K filings) · Government BTC: CoinGecko governments public treasury · the daily average cost in the chart is rebuilt from the filings and can differ slightly from the company\'s figure');
   }
   function renderAll(){
     try{ costSummary(); costChart(); }catch(e){}
@@ -732,6 +792,7 @@
     try{ piSummary(); piChart(); }catch(e){}
     try{ cotSummary(); cotChart(); }catch(e){}
     try{ mstrSummary(); mstrCharts(); }catch(e){}
+    try{ govSummary(); }catch(e){}
   }
   function status(){
     const s = el('ocStatus'), D = S.D, T = S.T, parts = [];
@@ -756,14 +817,14 @@
     const hp = loadHolders().then(d => { S.D = prep(d); S.pl = fitPowerLaw(S.D); S.pi = piCycle(S.D.price); piPublish(S.pi, S.D.t); }).catch(() => { S.holdErr = true; });
     const tp = loadTreasury().then(t => { S.T = t; }).catch(() => { S.mstrErr = true; });
     hp.then(() => { try{ costSummary(); costChart(); holdSummary(); holdCharts(); plSummary(); plChart(); }catch(e){} try{ piSummary(); piChart(); }catch(e){} status(); });
-    tp.then(() => { try{ mstrSummary(); }catch(e){} status(); });
+    tp.then(() => { try{ mstrSummary(); }catch(e){} try{ govSummary(); }catch(e){} status(); });
     const cp = loadCot().then(c => { S.cot = c; cotPublish(c); }).catch(() => {
       const a = el('cotAsOf'); if(a) a.textContent = tr('ดึงรายงาน CFTC ไม่สำเร็จ ลองรีเฟรชอีกครั้ง', 'Could not load the CFTC report, refresh to retry');
     });
     // the price chart and the hit rates need the daily prices too: draw once with what has arrived
     cp.then(() => { try{ cotSummary(); cotChart(); }catch(e){} });
     Promise.all([hp, cp]).then(() => { try{ cotSummary(); cotChart(); }catch(e){} });
-    Promise.all([hp, tp]).then(() => { try{ mstrSummary(); mstrCharts(); }catch(e){} status(); });
+    Promise.all([hp, tp]).then(() => { try{ mstrSummary(); mstrCharts(); }catch(e){} try{ govSummary(); }catch(e){} status(); });
     // the live price moves the "now" numbers; charts stay as they are
     let shownP = 0, shownAt = 0;
     setInterval(() => {
@@ -771,6 +832,7 @@
       const p = livePrice(); if(!p || (Math.abs(p / (shownP || 1) - 1) < 0.001 && Date.now() - shownAt < 30000)) return;
       shownP = p; shownAt = Date.now();
       try{ costSummary(); plSummary(); mstrSummary(); }catch(e){}
+      try{ govSummary(); }catch(e){}
       try{ cotSummary(); }catch(e){}
     }, 5000);
     let rz = null, lastW = window.innerWidth;
@@ -809,5 +871,5 @@
     if(document.readyState === 'complete') go(); else window.addEventListener('load', go);
   }
 
-  window.__oc = { cotShapeRaw, cotPrep, cotHits, cotChg, cotPublish, COT_PCT, piCycle, piZone, sma, ocBuildPrice, ocShapeTreasury, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, mnavZone, shareBelow, ocChart, S, renderAll };   // tests
+  window.__oc = { cotShapeRaw, cotPrep, cotHits, cotChg, cotPublish, COT_PCT, piCycle, piZone, sma, ocBuildPrice, ocShapeTreasury, ocShapeGov, flag, prep, fitPowerLaw, holderVerdict, mstrSeries, mstrStats, mnavZone, shareBelow, ocChart, S, renderAll };   // tests
 })();

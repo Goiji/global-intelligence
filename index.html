@@ -1852,7 +1852,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=27ead11db7"></script>
-<script src="js/site-news.js?v=469401ceb5"></script>
+<script src="js/site-news.js?v=9ccd151683"></script>
 <script src="js/alerts.js?v=55a97756ba"></script>
 <script src="js/allocation.js?v=83e58288a8"></script>
 <script src="js/credit-spreads.js?v=12bb577450"></script>
@@ -2676,6 +2676,7 @@ window.setHeaderStamp();
     <button type="button" data-sec="cotPanel" data-en="COT">COT</button>
     <button type="button" data-sec="btcSecMine" data-en="Miners">นักขุด</button>
     <button type="button" data-sec="ocCostPanel" data-en="On-chain">On-chain</button>
+    <button type="button" data-sec="ocGovPanel" data-en="Governments">รัฐบาลถือ BTC</button>
     <button type="button" data-sec="ocMstrPanel" data-en="Strategy">Strategy</button>
   </nav>
 
@@ -3493,6 +3494,28 @@ window.setHeaderStamp();
       <div class="oc-legend" id="ocPiLegend"></div>
     </div>
 
+    <div class="panel chart-panel oc-panel" id="ocGovPanel">
+      <h2 style="margin-bottom:6px;"><span data-en="Bitcoin held by governments">ประเทศไหนถือ BTC กี่เหรียญ</span> <div class="tip"><button type="button" class="tip-btn" aria-label="รัฐบาลถือ BTC ได้ยังไง" data-en-aria="How do governments hold BTC?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+        <div class="i18n-th">
+        <p><b>คืออะไร:</b> จำนวน BTC ที่รัฐบาลแต่ละประเทศ (และบางรัฐ) ถืออยู่ ตามที่มีข่าวหรือหลักฐานบนบล็อกเชน · มูลค่าคิดจากราคา BTC ตอนนี้</p>
+        <p><b>ได้มาจากไหน:</b> ส่วนใหญ่ยึดจากคดีอาชญากรรม เช่น เว็บขายยาเสพติด แฮ็ก แชร์ลูกโซ่ · บางประเทศซื้อเอง (เอลซัลวาดอร์) หรือขุดเอง (ภูฏาน)</p>
+        <p><b>ทำไมต้องดู:</b> รัฐบาลประกาศขาย = แรงขายก้อนใหญ่ ราคามักโดนกด · ประกาศซื้อหรือเก็บเป็นเงินสำรอง = ข่าวดีต่อราคา · สหรัฐฯ ตั้งกองทุนสำรอง BTC เมื่อมีนาคม 2025 โดยเก็บ BTC ที่ยึดมาไว้ ไม่ขาย</p>
+        <p><b>ข้อควรรู้:</b> ตัวเลขเป็นค่าประมาณ บางประเทศไม่เคยประกาศเอง · BTC ที่ยึดมาบางส่วนอาจต้องคืนผู้เสียหาย · ตัวเลขจีนมาจากคดีปี 2019 ยังไม่มีใครยืนยันว่าขายไปแล้วหรือยัง</p>
+        </div>
+        <div class="i18n-en" lang="en">
+        <p><b>What it is:</b> the BTC that each government (and a few states) holds, going by news reports and on-chain evidence · value uses today's BTC price</p>
+        <p><b>Where it came from:</b> mostly seized in criminal cases such as dark-web drug markets, hacks and scams · a few countries buy (El Salvador) or mine (Bhutan) their own</p>
+        <p><b>Why watch it:</b> a government selling = a big lump of selling that often weighs on the price · buying or keeping it as a reserve = good news for the price · the US set up a Strategic Bitcoin Reserve in March 2025 to keep seized BTC instead of selling it</p>
+        <p><b>Good to know:</b> the figures are estimates; some countries never announce their own · part of the seized BTC may go back to victims · China's figure comes from a 2019 case and nobody has confirmed whether it was sold</p>
+        </div>
+      </div></div></h2>
+      <div class="oc-asof" id="ocGovAsOf"></div>
+      <div class="oc-tiles" id="ocGovTiles"></div>
+      <ul class="oc-points" id="ocGovPoints"></ul>
+      <h3 class="oc-h3" data-en="BTC held by each government">BTC ที่รัฐบาลแต่ละประเทศถือ</h3>
+      <div class="oc-scroll"><table class="oc-table oc-gov" id="ocGovTable"></table></div>
+    </div>
+
     <div class="panel chart-panel oc-panel" id="ocMstrPanel">
       <h2 style="margin-bottom:6px;"><span data-en="Strategy (MSTR): bitcoin holdings and profit/loss">Strategy (MSTR): ถือ BTC เท่าไหร่ กำไรหรือขาดทุน</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Strategy คือใคร" data-en-aria="Who is Strategy?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
         <div class="i18n-th">
@@ -3591,13 +3614,20 @@ window.setHeaderStamp();
   #btcTab .oc-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
   #btcTab .oc-table th,#btcTab .oc-table td{padding:6px 8px;border-bottom:1px solid var(--line-soft);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   #btcTab .oc-table th{color:var(--muted);font-weight:500;font-size:11px}
+  #btcTab .oc-gov td:first-child,#btcTab .oc-gov th:first-child,#btcTab .oc-gov .oc-ghow{text-align:left}
+  #btcTab .oc-gov .oc-ghow{color:var(--muted);font-size:11.5px;white-space:normal;min-width:210px}
+  #btcTab .oc-gov .oc-gbarc{width:40%;padding-right:0}
+  #btcTab .oc-gbar{display:block;width:100%;min-width:60px;height:6px;margin-left:auto;background:var(--line-soft);border-radius:3px;vertical-align:middle;overflow:hidden}
+  #btcTab .oc-gbar i{display:block;height:100%;background:#c08a1e;border-radius:3px}
+  #btcTab .oc-gsold td{opacity:.55}
+  @media(max-width:700px){#btcTab .oc-gov .oc-gbarc{display:none}}
   #btcTab .oc-table th:first-child,#btcTab .oc-table td:first-child{text-align:left}
   #btcTab .oc-table tr.now td{background:rgba(212,178,106,.06)}
   #btcTab .oc-table a{color:var(--accent-hi);text-decoration:none}
   #btcTab .oc-table small{color:var(--muted);font-size:11px}
 </style>
 
-<script src="js/btc-onchain.js?v=c987bde4b0"></script>
+<script src="js/btc-onchain.js?v=e18a2efeff"></script>
 
 </section>
 

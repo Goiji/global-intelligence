@@ -4,7 +4,8 @@
 //   GET /.netlify/functions/btc-treasury
 //   → { strategy: { holdings, cost, avgCost, value, pnl, mnav, pctSupply },
 //       tx: [{ date, type, btc, usd, balance, url }, ...]  (oldest first),
-//       top: [{ name, symbol, country, btc, avgCost }, ...], fetchedAt }
+//       top: [{ name, symbol, country, btc, avgCost }, ...],
+//       gov: { total, pct, list: [{ name, country, btc, pct }, ...] (largest first) } | null, fetchedAt }
 //
 // Source: CoinGecko's public treasury endpoints (free, no key). Cached 3 hours (filings come weekly
 // at most); the page calls CoinGecko itself if this function is down.
@@ -63,6 +64,17 @@ function shape(entity, history, list) {
   return { strategy, tx, top, totalCompanies: num(list && list.total_holdings) };
 }
 
+// CoinGecko governments list → { total, pct, list } (largest first; 0 = sold everything, kept for context)
+function shapeGov(g) {
+  const list = ((g && g.governments) || [])
+    .map((x) => ({ name: String((x && x.name) || ''), country: String((x && x.country) || '').toUpperCase().slice(0, 2), btc: num(x && x.total_holdings), pct: num(x && x.percentage_of_total_supply) }))
+    .filter((x) => x.name && x.btc != null && x.btc >= 0)
+    .sort((a, b) => b.btc - a.btc);
+  if (!list.some((x) => x.btc > 0)) return null;
+  const total = num(g.total_holdings) || list.reduce((a, x) => a + x.btc, 0);
+  return { total, pct: list.reduce((a, x) => a + (x.pct || 0), 0), list };
+}
+
 // The list goes back to the first purchase (holdings then = that purchase), not a truncated page.
 const complete = (tx) => Array.isArray(tx) && tx.length > 0 && Math.abs((tx[0].balance || 0) - tx[0].btc) < 1;
 // …and reaches today's holdings: the newest filing's balance equals the current total. When CoinGecko has already
@@ -71,14 +83,15 @@ const current = (tx, holdings) => complete(tx) && Math.abs((tx[tx.length - 1].ba
 const lastDate = (tx) => (Array.isArray(tx) && tx.length ? tx[tx.length - 1].date : '');
 
 async function load() {
-  const [entity, history, list] = await Promise.all([
+  const [entity, history, list, gov] = await Promise.all([
     getJson(API + 'public_treasury/strategy'),
     getJson(API + 'public_treasury/strategy/transaction_history?per_page=250')
       .catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => getJson(API + 'public_treasury/strategy/transaction_history?page=1&per_page=250')))
       .catch(() => null),
-    getJson(API + 'companies/public_treasury/bitcoin').catch(() => null)
+    getJson(API + 'companies/public_treasury/bitcoin').catch(() => null),
+    getJson(API + 'governments/public_treasury/bitcoin').catch(() => null)
   ]);
-  return shape(entity, history, list);
+  return { ...shape(entity, history, list), gov: shapeGov(gov) };
 }
 
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
@@ -97,6 +110,7 @@ exports.handler = async function (event) {
   try {
     const data = { ...(await load()), source: 'coingecko', fetchedAt: new Date(now).toISOString() };
     const holdings = data.strategy.holdings;
+    if (!data.gov) data.gov = (memCache.lastGood && memCache.lastGood.gov) || ((await kvGetGood(event, KV_KEY, 30 * 86400000)) || {}).gov || null;
     if (!current(data.tx, holdings)) {
       // CoinGecko often rate-limits the history call from shared server IPs (or answers a short page that misses
       // the early buys): fall back to whichever full list is newest. The page fetches the history itself when the
@@ -118,4 +132,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { shape, complete, current, _expire: () => { memCache.expiresAt = 0; }, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
+module.exports.__test = { shape, shapeGov, complete, current, _expire: () => { memCache.expiresAt = 0; }, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
