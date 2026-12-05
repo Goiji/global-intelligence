@@ -3,6 +3,7 @@
 //   at  เวลาที่ปล่อย (ISO พร้อมเขตเวลา) · ใช้ตัดสินว่า "ใหม่" สำหรับคนที่กดดูกระดิ่งครั้งล่าสุดก่อนเวลานี้
 //   th / en  ข้อความสั้น ๆ ภาษาง่าย ๆ · go  id ของการ์ดที่จะพาไปเมื่อกด (ไม่ใส่ก็ได้)
 window.GI_NEWS = [
+  { at: '2026-12-05T07:45:00+07:00', th: 'การ์ดใหม่ในแท็บ Bitcoin: ประเทศไหนถือ BTC กี่เหรียญ (สหรัฐฯ จีน อังกฤษ ฯลฯ) พร้อมมูลค่าตามราคาสด', en: 'New on the Bitcoin tab: how much BTC each government holds (US, China, UK…) with its live value', go: 'ocGovPanel' },
   { at: '2026-12-04T21:05:00+07:00', th: 'กระดิ่งแจ้งเมื่อตัวเลขในปฏิทินเศรษฐกิจประกาศออกมาแล้ว พร้อมค่าที่ตลาดคาด', en: 'The bell now tells you when a number in the economic calendar is out, with the forecast' },
   { at: '2026-12-04T19:58:00+07:00', th: 'ใหม่ในแท็บ Backtest: รอบเวลา BTC นับวันจากยอดถึงก้น และก้นถึงยอดถัดไป ของแต่ละรอบ แล้วคาดช่วงเวลาของรอบนี้', en: 'New in Backtest: BTC cycle timing counts days from each high to low and low to next high, then projects this cycle', go: 'btGrpCy' },
   { at: '2026-12-04T19:15:00+07:00', th: 'กระดิ่งนี้บอกของใหม่บนเว็บด้วย นอกจากตัวชี้วัดที่เปลี่ยน', en: 'This bell now also lists what\'s new on the site, not just indicator changes' },
