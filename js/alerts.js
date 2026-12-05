@@ -58,7 +58,7 @@
     if(h < 24) return tr(h + ' ชม.ที่แล้ว', h + ' h ago');
     return tr(Math.round(h / 24) + ' วันที่แล้ว', Math.round(h / 24) + ' d ago');
   }
-  const COL = { now: tr('ระดับ', 'level'), next: tr('ทิศทาง 1 เดือน', '1-month direction'), tilt: tr('ภาพรวมในตารางน้ำหนัก', 'overall tilt'), cal: tr('ตัวเลขออกแล้ว', 'just released') };
+  const COL = { now: tr('ระดับ', 'level'), next: tr('ทิศทาง 1 เดือน', '1-month direction'), tilt: tr('ภาพรวมในตารางน้ำหนัก', 'overall tilt'), cal: tr('ตัวเลขออกแล้ว', 'just released'), co: tr('BTC ที่บริษัทถือ', 'company BTC holdings') };
 
   function render(st){
     const card = el('alertsCard'), list = el('alertsList');
@@ -149,7 +149,7 @@
     // ครั้งแรกบนเครื่องนี้: แค่จำไว้ ยังไม่มีอะไรให้เทียบ
     const log = ((st.log) || []).filter((c) => now - c.t < KEEP_MS);
     d.changes.forEach((c) => { c.t = now; });
-    const next = { snap: d.snap, tilt: d.tilt, cal2: st.cal2, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
+    const next = { snap: d.snap, tilt: d.tilt, cal2: st.cal2, co: st.co, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
     save(next);
     // ระหว่างเปิดหน้าอยู่: เด้งแจ้งเตือน (การเปลี่ยนที่เจอตอนเพิ่งเปิดเว็บแสดงในการ์ดอย่างเดียว)
     if(!firstRun) notify(d.changes);
@@ -206,6 +206,48 @@
   setTimeout(calRun, 20000);   // รอปฏิทินกับการ์ดโหลดก่อน แล้วเช็กทุกนาทีระหว่างที่เปิดหน้าไว้
   setInterval(calRun, 60000);
 
+  // 🏢 บริษัทซื้อ/ขาย BTC (40 บริษัทที่ถือมากที่สุดจาก CoinGecko · netlify/functions/btc-treasury.js → holders)
+  // จำจำนวนที่แต่ละบริษัทถือไว้ในเครื่องนี้ ถ้าเปลี่ยนตั้งแต่ 1 BTC ขึ้นไป → ขึ้นในกระดิ่ง (ครั้งแรกแค่จำไว้)
+  // บริษัทที่หลุดจาก 40 อันดับจะถูกลืม กลับเข้ามาใหม่ก็เริ่มจำใหม่ (ไม่แจ้งเพราะไม่มีตัวเลขเดิมให้เทียบ)
+  const CO_EVERY_MS = 30 * 60000;
+  const btcFmt = (v) => Math.round(v).toLocaleString('en-US');
+  function coCheck(holders, st, now){
+    const prev = st.co || null, co = {}, changes = [];
+    (holders || []).forEach((h) => {
+      if(!h || !h.name || !(typeof h.btc === 'number' && h.btc >= 0)) return;
+      co[h.name] = h.btc;
+      if(!prev || typeof prev[h.name] !== 'number') return;
+      const d = h.btc - prev[h.name];
+      if(Math.abs(d) < 1) return;
+      changes.push({ key: 'co:' + h.name, go: 'ocMstrTop', name: h.name, col: 'co',
+        from: '',
+        to: d > 0 ? tr('ซื้อเพิ่ม +' + btcFmt(d) + ' BTC', 'bought +' + btcFmt(d) + ' BTC') : tr('ขาย −' + btcFmt(-d) + ' BTC', 'sold −' + btcFmt(-d) + ' BTC'),
+        txt: tr('ถือรวม ', 'now holds ') + btcFmt(h.btc) + ' BTC', dir: d > 0 ? 1 : -1, t: now });
+    });
+    return { co, changes };
+  }
+  let coFirst = true;
+  async function coRun(){
+    if(typeof fetch !== 'function') return;
+    let holders;
+    try{
+      const r = await fetch('/.netlify/functions/btc-treasury');
+      if(!r.ok) return;
+      holders = (await r.json()).holders;
+    }catch(e){ return; }
+    if(!Array.isArray(holders) || !holders.length) return;
+    const st = load() || {};
+    const now = Date.now();
+    const d = coCheck(holders, st, now);
+    const log = (st.log || []).filter((c) => now - c.t < KEEP_MS);
+    const next = Object.assign({}, st, { co: d.co, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) });
+    save(next);
+    if(d.changes.length){ if(!coFirst) notify(d.changes); render(next); }
+    coFirst = false;
+  }
+  setTimeout(coRun, 30000);
+  setInterval(coRun, CO_EVERY_MS);
+
   window.giAlertsSeen = function(res){
     latest = res;
     if(!timer) timer = setTimeout(evaluate, firstRun ? SETTLE_MS : EVERY_MS);
@@ -258,5 +300,5 @@
   })();
 
   render(load());
-  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge, news, newsIsNew, calCheck, calRun };
+  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge, news, newsIsNew, calCheck, calRun, coCheck, coRun };
 })();

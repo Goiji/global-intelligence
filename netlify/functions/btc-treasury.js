@@ -5,6 +5,7 @@
 //   → { strategy: { holdings, cost, avgCost, value, pnl, mnav, pctSupply },
 //       tx: [{ date, type, btc, usd, balance, url }, ...]  (oldest first),
 //       top: [{ name, symbol, country, btc, avgCost }, ...],
+//       holders: [{ name, btc }, ...]  (largest 40 companies, for the 🔔 buy/sell alerts in js/alerts.js),
 //       gov: { total, pct, list: [{ name, country, btc, pct }, ...] (largest first) } | null, fetchedAt }
 //
 // Source: CoinGecko's public treasury endpoints (free, no key). Cached 3 hours (filings come weekly
@@ -61,7 +62,10 @@ function shape(entity, history, list) {
     btc: num(c.total_holdings),
     avgCost: num(c.total_entry_value_usd) > 0 && num(c.total_holdings) > 0 ? c.total_entry_value_usd / c.total_holdings : null
   }));
-  return { strategy, tx, top, totalCompanies: num(list && list.total_holdings) };
+  const holders = ((list && list.companies) || []).slice(0, 40)
+    .map((c) => ({ name: String((c && c.name) || ''), btc: num(c && c.total_holdings) }))
+    .filter((c) => c.name && c.btc != null && c.btc >= 0);
+  return { strategy, tx, top, holders, totalCompanies: num(list && list.total_holdings) };
 }
 
 // CoinGecko governments list → { total, pct, list } (largest first; 0 = sold everything, kept for context)

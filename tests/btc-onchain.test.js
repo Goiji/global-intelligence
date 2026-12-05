@@ -75,6 +75,7 @@ test('btc-treasury: shape keeps bitcoin holdings, sorts filings oldest first, dr
   assert.equal(d.tx[1].btc, 1690);
   assert.equal(d.tx[1].url, null, 'non-https source links are dropped');
   assert.equal(d.top[1].avgCost, null, 'a company with no disclosed cost has no average');
+  assert.ok(d.holders.length >= d.top.length && d.holders.every((h) => h.name && typeof h.btc === 'number'), 'holders list for the bell alerts');
   assert.throws(() => treasury.__test.shape({ holdings: [] }, null, null), /no bitcoin holdings/);
 });
 

@@ -141,3 +141,28 @@ test('calendar alert line: name, actual, forecast and how far above/below', asyn
   assert.equal(f('fed', 4, 4), 'ดอกเบี้ย Fed (ขอบบน) 4.00% · คาด 4.00% → ตรงกับที่คาด');
   assert.equal(f('claims', 181000, null), 'คนขอรับสวัสดิการว่างงาน 181K');
 });
+
+test('company BTC buys and sells: listed once the holdings change by 1 BTC or more; the first look only remembers', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  const now = Date.now();
+  const first = A.coCheck([{ name: 'Strategy', btc: 852500 }, { name: 'Metaplanet', btc: 44000 }], {}, now);
+  assert.equal(first.changes.length, 0, 'nothing to compare on the first look');
+  assert.equal(first.co.Metaplanet, 44000);
+  const second = A.coCheck([{ name: 'Strategy', btc: 860000 }, { name: 'Metaplanet', btc: 24959 }, { name: 'New Co', btc: 5000 }, { name: 'Bad', btc: null }], { co: first.co }, now);
+  assert.equal(second.changes.length, 2, 'a newcomer with no earlier number is not listed');
+  const mp = second.changes.find((c) => c.name === 'Metaplanet');
+  assert.equal(mp.dir, -1);
+  assert.match(mp.to, /19,041/);
+  assert.match(mp.txt, /24,959/);
+  assert.equal(mp.go, 'ocMstrTop');
+  assert.ok(sb.document.getElementById('ocMstrTop') || /id="ocMstrTop"/.test(HTML), 'jump target exists');
+  assert.equal(second.changes.find((c) => c.name === 'Strategy').dir, 1);
+  assert.equal(A.coCheck([{ name: 'Strategy', btc: 860000.4 }], { co: second.co }, now).changes.length, 0, 'rounding noise is ignored');
+});
+
+test('the indicator check keeps the remembered company holdings', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'alerts.js'), 'utf8');
+  assert.match(src, /co: st\.co, at: now/);
+});
