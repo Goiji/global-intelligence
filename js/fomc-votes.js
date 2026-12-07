@@ -135,6 +135,28 @@
     }).join('');
   }
 
+  // latest published speech (auto, /.netlify/functions/fed-speeches); shown only when newer than the
+  // hand-written stance, so the row never looks stale while the lean itself stays our own read
+  let SPEECHES = {};
+  function latestSpeech(m){
+    const sp = SPEECHES[m.name.split(' ').pop().toLowerCase()];
+    if(!sp || !/^\d{4}-\d{2}-\d{2}$/.test(sp.date || '') || !/^https:\/\//.test(sp.url || '')) return null;
+    if(m.stance && m.stance.date && sp.date <= m.stance.date) return null;
+    return sp;
+  }
+  function speechHtml(m){
+    const sp = latestSpeech(m); if(!sp) return '';
+    return `<span class="fv-speech">🎤 ${esc(tr('พูดล่าสุด ', 'Latest speech '))}${esc(fmtDay(sp.date))}: ${esc(sp.title)} <a href="${esc(sp.url)}" target="_blank" rel="noopener">${esc(tr('อ่าน ↗', 'read ↗'))}</a></span>`;
+  }
+  async function loadSpeeches(){
+    try{
+      const r = await fetch('/.netlify/functions/fed-speeches');
+      if(!r.ok) return;
+      const j = await r.json();
+      if(j && j.latest && typeof j.latest === 'object'){ SPEECHES = j.latest; render(); }
+    }catch(e){ /* the hand-written notes still show */ }
+  }
+
   function rowHtml(m){
     let tagC, tagTxt, note = '', link = null;
     if(mode === 'vote'){
@@ -153,7 +175,7 @@
     return `<div class="fv-row" data-fv="${m.id}">`
       + `<span class="fv-sw${m.role === 'chair' ? ' chair' : ''}" style="${st.fill === 'none' ? 'border:1.5px dashed #6b7899' : `background:${st.alpha === 1 ? st.fill : st.fill + '55'};border:2px solid ${st.stroke}`}"></span>`
       + `<div class="fv-who"><b>${esc(m.name)}</b><span class="fv-role">${esc(tr(m.th, m.en))}</span>`
-      + `<span class="fv-note">${esc(note)}${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener">${esc(tr('ที่มา ↗', 'source ↗'))}</a>` : ''}</span></div>`
+      + `<span class="fv-note">${esc(note)}${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener">${esc(tr('ที่มา ↗', 'source ↗'))}</a>` : ''}</span>${mode === 'stance' ? speechHtml(m) : ''}</div>`
       + `<span class="fv-tag" style="${tagStyle}">${esc(tagTxt)}</span>`
       + `<span class="fv-hist">${historyHtml(m)}</span></div>`;
   }
@@ -231,5 +253,6 @@
     }catch(e){ /* the hand-edited data still shows */ }
   }
   loadAutoVotes();
-  window.FV = { CODES, mergeAuto, memberVote, sortMembers, summary, stanceLook, setMode, render, get mode(){ return mode; } };
+  loadSpeeches();
+  window.FV = { CODES, mergeAuto, latestSpeech, setSpeeches: (o) => { SPEECHES = o || {}; render(); }, memberVote, sortMembers, summary, stanceLook, setMode, render, get mode(){ return mode; } };
 })();
