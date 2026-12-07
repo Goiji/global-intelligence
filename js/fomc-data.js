@@ -14,7 +14,7 @@
 // 'holdHawk' = voted against a hold only over the statement's wording (wanted no hint of cuts).
 // stance.lean: -2 … +2 (cut big … hike big), ±0.5 = leaning only, null = has not said.
 window.FOMC_DATA = {
-  asOf: '2026-11-30',
+  asOf: '2026-12-07',
   year: 2026,
   nextMeeting: '2026-12-09',
   // Fed statement pages (primary source for the votes)
@@ -23,20 +23,22 @@ window.FOMC_DATA = {
   MEMBERS: [
     { id: 'warsh', name: 'Kevin Warsh', role: 'chair', from: '2026-06-01',
       th: 'ประธาน Fed', en: 'Fed Chair',
-      stance: { lean: null, th: 'ยังไม่บอกว่าจะขึ้นดอกเบี้ยอีกหรือไม่', en: 'Has not said whether more hikes are coming', date: '2026-11-10',
-        url: 'https://www.adn.com/business-economy/2026/11/11/as-higher-prices-seep-into-broader-economy-fed-officials-consider-faster-hikes/' } },
+      stance: { lean: null, th: 'บอกว่าเงินเฟ้อสูงเกินไปและพร้อมขยับ แต่ไม่บอกล่วงหน้าว่าจะขึ้นหรือไม่', en: 'Says inflation is too high and the Fed is ready to act, but will not say in advance', date: '2026-10-28',
+        url: 'https://investinglive.com/central-banks/fed-chairman-kevin-warsh-more-information-will-help-determine-appropriate-policy-steps/' } },
     { id: 'williams', name: 'John Williams', role: 'ny', th: 'ประธาน Fed นิวยอร์ก (รองประธาน FOMC)', en: 'New York Fed (FOMC vice chair)',
       stance: { lean: 0.5, th: 'อาจต้องขึ้นอีกครั้ง แต่ไม่ต้องขึ้นแรง', en: 'One more hike may be needed, but nothing dramatic', date: '2026-11-17',
         url: 'https://www.ksat.com/business/2026/11/18/fed-minutes-higher-interest-rates-needed-in-december-as-inflation-worries-mount/' } },
     { id: 'jefferson', name: 'Philip Jefferson', role: 'gov', th: 'บอร์ดผู้ว่าการ (รองประธาน Fed)', en: 'Governor (Fed vice chair)',
-      stance: { lean: null, th: 'ยังไม่มีความเห็นล่าสุด', en: 'No recent view', date: null, url: null } },
+      stance: { lean: null, th: 'ไม่เลือกข้าง บอกแค่ว่าจะดูเงินเฟ้อเป็นหลัก', en: 'Not taking a side; says inflation data will decide', date: '2026-11-13',
+        url: 'https://www.federalreserve.gov/newsevents/speech/files/jefferson20261113a.pdf' } },
     { id: 'bowman', name: 'Michelle Bowman', role: 'gov', th: 'บอร์ดผู้ว่าการ', en: 'Governor',
       stance: { lean: 0.5, th: 'เงินเฟ้อยังไม่ลง ยังมีงานต้องทำ', en: 'Inflation is not coming down; still work to do', date: '2026-11-10',
         url: 'https://federalreserve.gov/newsevents/speech/bowman20261110a.htm' } },
     { id: 'powell', name: 'Jerome Powell', role: 'gov', th: 'บอร์ดผู้ว่าการ (อดีตประธาน)', en: 'Governor (former chair)',
-      stance: { lean: null, th: 'ยังไม่มีความเห็นล่าสุด', en: 'No recent view', date: null, url: null } },
+      stance: { lean: null, th: 'ไม่ได้พูดเรื่องดอกเบี้ยเลยตั้งแต่ลงจากตำแหน่งประธาน', en: 'Has not spoken on rates since stepping down as chair', date: null, url: null } },
     { id: 'barr', name: 'Michael Barr', role: 'gov', th: 'บอร์ดผู้ว่าการ', en: 'Governor',
-      stance: { lean: null, th: 'ยังไม่มีความเห็นล่าสุด', en: 'No recent view', date: null, url: null } },
+      stance: { lean: 0.5, th: 'ถ้าเศรษฐกิจเป็นไปตามคาด น่าจะต้องขึ้นอีก', en: 'If the economy goes as expected, more hikes are likely appropriate', date: '2026-11-18',
+        url: 'https://www.newsquawk.com/headlines/fed-governor-barr-voter-says-he-supports-raising-rates-further-if-the-economy-performs-as-expected' } },
     { id: 'cook', name: 'Lisa Cook', role: 'gov', th: 'บอร์ดผู้ว่าการ', en: 'Governor',
       stance: { lean: 1, th: 'โหวตค้านเมื่อ ต.ค. เพราะอยากขึ้น 0.25%', en: 'Dissented in Oct for a 0.25% hike', date: '2026-10-28',
         url: 'https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm' } },
