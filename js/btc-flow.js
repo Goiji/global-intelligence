@@ -13,6 +13,7 @@
   const SPOT = 'https://api.binance.com/api/v3/klines?symbol=BTCUSDT';
   const PERP = 'https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT';
   const CB = 'https://api.exchange.coinbase.com/products/BTC-USD/candles';
+  const CBU = 'https://api.exchange.coinbase.com/products/USDT-USD/candles';
   // แท่งละ → interval ของ Binance + granularity ของ Coinbase (วินาที) · ดึง 300 แท่ง (Coinbase ให้สูงสุด 300)
   const PERIODS = { '15m': { bn: '15m', cb: 900 }, '1h': { bn: '1h', cb: 3600 }, '1d': { bn: '1d', cb: 86400 } };
   const N = 300;
@@ -36,10 +37,16 @@
     let s = 0;
     return rows.map((x) => { s += x.net; return { t: x.t, v: s }; });
   }
-  // ส่วนต่าง Coinbase เทียบ Binance แท่งต่อแท่ง (เวลาเปิดแท่งตรงกัน) → [{ t, p (สัดส่วน) }]
-  function premium(cb, bn){
+  // ส่วนต่าง Coinbase (USD) เทียบ Binance (USDT) แท่งต่อแท่ง (เวลาเปิดแท่งตรงกัน) → [{ t, p (สัดส่วน) }]
+  // แปลง USDT เป็นดอลลาร์ด้วยราคา USDT-USD ของ Coinbase ก่อน ไม่งั้นส่วนต่างติดลบตลอดเพราะ USDT ซื้อขายต่ำกว่า $1 นิดหน่อย
+  function premium(cb, bn, usdt){
     const m = new Map(bn.map((x) => [x.t, x.c]));
-    return cb.filter((x) => m.has(x.t)).map((x) => ({ t: x.t, p: x.c / m.get(x.t) - 1 }));
+    const u = new Map((usdt || []).map((x) => [x.t, x.c]));
+    let lastU = 1;
+    return cb.filter((x) => m.has(x.t)).map((x) => {
+      if(u.has(x.t)) lastU = u.get(x.t);
+      return { t: x.t, p: x.c / (m.get(x.t) * lastU) - 1 };
+    });
   }
   // VWAP ของ n แท่งท้าย: Σ(ราคากลางแท่ง × มูลค่า) ÷ Σ มูลค่า (ใช้มูลค่า $ เป็นน้ำหนัก)
   function vwap(rows, n){
@@ -107,17 +114,18 @@
     busy = true; loadedAt = Date.now();
     const p = period, P = PERIODS[p];
     // ชุด 1 ชม. ใช้ทำตัวเลขสรุป (24 ชม. / VWAP 30 วัน) เสมอ · ชุดของช่วงที่เลือกใช้วาดกราฟ
-    const [s1, f1, c1, sP, fP, cP] = await Promise.all([
-      safe(getJson(SPOT + '&interval=1h&limit=720')), safe(getJson(PERP + '&interval=1h&limit=' + N)), safe(getJson(CB + '?granularity=3600')),
+    const [s1, f1, c1, u1, sP, fP, cP, uP] = await Promise.all([
+      safe(getJson(SPOT + '&interval=1h&limit=720')), safe(getJson(PERP + '&interval=1h&limit=' + N)), safe(getJson(CB + '?granularity=3600')), safe(getJson(CBU + '?granularity=3600')),
       p === '1h' ? null : safe(getJson(SPOT + '&interval=' + P.bn + '&limit=' + N)),
       p === '1h' ? null : safe(getJson(PERP + '&interval=' + P.bn + '&limit=' + N)),
-      p === '1h' ? null : safe(getJson(CB + '?granularity=' + P.cb))
+      p === '1h' ? null : safe(getJson(CB + '?granularity=' + P.cb)),
+      p === '1h' ? null : safe(getJson(CBU + '?granularity=' + P.cb))
     ]);
     busy = false;
     if(p !== period) return load();
-    const spot1 = parseBn(s1), perp1 = parseBn(f1), cb1 = parseCb(c1);
+    const spot1 = parseBn(s1), perp1 = parseBn(f1), cb1 = parseCb(c1), us1 = parseCb(u1);
     if(!spot1.length && D) return; // ดึงไม่ได้รอบนี้: เก็บของเดิมไว้
-    const pr1 = premium(cb1.slice(-24), spot1);
+    const pr1 = premium(cb1.slice(-24), spot1, us1);
     const last = spot1[spot1.length - 1], ago = spot1[spot1.length - 25];
     S = {
       price: last ? last.c : null,
@@ -127,11 +135,11 @@
       prem24: pr1.length ? pr1.reduce((s, x) => s + x.p, 0) / pr1.length : null,
       vw1: vwap(spot1, 24), vw7: vwap(spot1, 168), vw30: spot1.length >= 700 ? vwap(spot1, 720) : null
     };
-    const spot = p === '1h' ? spot1.slice(-N) : parseBn(sP), perp = p === '1h' ? perp1 : parseBn(fP), cb = p === '1h' ? cb1 : parseCb(cP);
+    const spot = p === '1h' ? spot1.slice(-N) : parseBn(sP), perp = p === '1h' ? perp1 : parseBn(fP), cb = p === '1h' ? cb1 : parseCb(cP), us = p === '1h' ? us1 : parseCb(uP);
     // กราฟเริ่มที่จุดเดียวกันทุกเส้น: ตัดให้เหลือช่วงที่ spot กับ futures มีทั้งคู่
     const perpFull = perp;
     const t0 = Math.max(spot.length ? spot[0].t : 0, perpFull.length ? perpFull[0].t : 0);
-    D = { spot: cvd(spot.filter((x) => x.t >= t0)), perp: cvd(perpFull.filter((x) => x.t >= t0)), price: spot.filter((x) => x.t >= t0).map((x) => ({ t: x.t, v: x.c })), prem: premium(cb, spot) };
+    D = { spot: cvd(spot.filter((x) => x.t >= t0)), perp: cvd(perpFull.filter((x) => x.t >= t0)), price: spot.filter((x) => x.t >= t0).map((x) => ({ t: x.t, v: x.c })), prem: premium(cb, spot, us) };
     renderTop();
     loadLib().then(draw).catch(() => {});
   }

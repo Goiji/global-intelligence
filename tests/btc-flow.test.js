@@ -33,6 +33,10 @@ test('parseCb sorts oldest first; premium matches candles by open time', async (
   const pr = premium(cb, parseBn([k(0, 100, 1, 1), k(1, 110, 1, 1), k(2, 120, 1, 1)]));
   assert.equal(pr.length, 2);
   assert.ok(Math.abs(pr[0].p - 0.0005) < 1e-9);
+  // USDT at $0.999: Binance 100 USDT = $99.90, so Coinbase $100.05 is +0.15%
+  const pu = premium(cb, parseBn([k(0, 100, 1, 1), k(1, 110, 1, 1)]), [{ t: t0, c: 0.999 }]);
+  assert.ok(Math.abs(pu[0].p - (100.05 / 99.9 - 1)) < 1e-9);
+  assert.ok(Math.abs(pu[1].p - (110.11 / (110 * 0.999) - 1)) < 1e-9, 'carries the last USDT price forward');
 });
 
 test('assess reads price move against spot and futures buying', async () => {

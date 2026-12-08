@@ -843,14 +843,14 @@ body{margin:0}
   #flowTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
   #btcTab #flowTiles .cs-chip{cursor:default}
   .cs-chip .d.pos{color:var(--good)} .cs-chip .d.neg{color:var(--bad)}
-  .fl-chart{height:320px}
-  .fl-prem{height:110px}
+  .cs-chart.fl-chart{height:320px}
+  .cs-chart.fl-prem{height:120px}
   .fl-sub{font-size:11.5px;color:var(--sub);margin:10px 0 4px}
   .fl-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--sub);align-items:center}
   .fl-key>span{display:inline-flex;align-items:center;gap:6px}
   .fl-key i{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c)}
   @media(max-width:800px){ #flowTiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
-  @media(max-width:600px){ .fl-chart{height:270px} }
+  @media(max-width:600px){ .cs-chart.fl-chart{height:270px} }
   .cs-chart.vp-chart{height:470px}
   @media(max-width:600px){ .cs-chart.vp-chart{height:400px} }
   @media(max-width:600px){ #lsrChips{grid-template-columns:minmax(0,1fr)} .lsr-chart{height:280px} }
@@ -3267,7 +3267,7 @@ window.setHeaderStamp();
       <div class="fl-sub" data-en="Coinbase vs Binance price (green = US buying, red = US selling)">ราคา Coinbase เทียบ Binance (เขียว = ฝั่งอเมริกาซื้อ, แดง = ฝั่งอเมริกาขาย)</div>
       <div class="cs-chart fl-prem" id="flowPrem"></div>
       <div class="liq-foot">
-        <details class="src-note" style="margin-top:0;"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" data-en="Binance BTCUSDT spot and USDT futures candles (taker buy volume), Coinbase BTC-USD candles · loaded straight from the exchanges by your browser, refreshed every 2 minutes while this tab is open">แท่งเทียน Binance BTCUSDT spot และ futures (ยอดกดซื้อทันที) กับแท่งเทียน Coinbase BTC-USD · เบราว์เซอร์ดึงจากตลาดโดยตรง อัปเดตทุก 2 นาทีขณะเปิดแท็บนี้</div></details>
+        <details class="src-note" style="margin-top:0;"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" data-en="Binance BTCUSDT spot and USDT futures candles (taker buy volume), Coinbase BTC-USD candles (USDT converted to dollars with Coinbase's USDT-USD price) · loaded straight from the exchanges by your browser, refreshed every 2 minutes while this tab is open">แท่งเทียน Binance BTCUSDT spot และ futures (ยอดกดซื้อทันที) กับแท่งเทียน Coinbase BTC-USD (แปลง USDT เป็นดอลลาร์ด้วยราคา USDT-USD ของ Coinbase) · เบราว์เซอร์ดึงจากตลาดโดยตรง อัปเดตทุก 2 นาทีขณะเปิดแท็บนี้</div></details>
       </div>
     </div>
 
@@ -3694,7 +3694,7 @@ window.setHeaderStamp();
 </div>
 
 <script src="js/btc.js?v=d6dab36bc0"></script>
-<script src="js/btc-flow.js?v=50df8f4163"></script>
+<script src="js/btc-flow.js?v=b9f3a0b3aa"></script>
 <script src="js/btc-lsr.js?v=6bbbb3950f"></script>
 <script src="js/btc-orderbook.js?v=7d1c542e7c"></script>
 <script src="js/btc-vprofile.js?v=80245575d5"></script>
