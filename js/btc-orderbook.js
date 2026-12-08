@@ -1,6 +1,6 @@
 // 🧱 คำสั่งซื้อขาย BTC ที่รออยู่ (Order Book Heatmap) — #obPanel แท็บ Bitcoin ต่อจาก Liquidation Heatmap
-// ข้อมูล: สมุดคำสั่ง (order book) สาธารณะของ Binance spot + futures, Coinbase และ Kraken ดึงจากเบราว์เซอร์
-// โดยตรง (ทุกตลาดส่ง CORS มา · OKX/Bybit ถูกบล็อกจากเน็ตไทย จึงไม่ได้ใช้) · ไม่มีตลาดไหนให้ประวัติสมุดคำสั่งฟรี
+// ข้อมูล: สมุดคำสั่ง (order book) สาธารณะจากตลาดกลาง (CEX) และ DEX หลายแห่ง (ดู SOURCES) ดึงจากเบราว์เซอร์โดยตรง
+// (OKX/Bybit ถูกบล็อกจากเน็ตไทย) · ไม่มีตลาดไหนให้ประวัติสมุดคำสั่งฟรี
 // เว็บจึงถ่ายภาพทุก 30 วินาทีตอนเปิดการ์ดนี้ เก็บไว้ใน localStorage ของเครื่องคนดู ย้อนหลังสูงสุด 6 ชม.
 // ไม่มีโหวตในตาราง asset tilt (js/allocation.js): ข้อมูลเปลี่ยนทุกวินาทีและไม่มีประวัติให้ backtest
 (function(){
@@ -14,11 +14,38 @@
   const POLL = 30e3;            // ดึงใหม่ทุก 30 วินาที (Coinbase ทุก 60 วินาที เพราะไฟล์ใหญ่)
   const LS_KEY = 'gi-ob-hist-v1';
 
+  // ทุกแหล่งส่ง CORS ให้เบราว์เซอร์ (เช็กจากเน็ตไทย 2026-12-08) · OKX, Bybit, KuCoin, MEXC, Gemini, Bitfinex ดึงไม่ได้
+  // แปลงทุกแหล่งเป็น [[ราคา, จำนวน BTC]] · slow = ไฟล์ใหญ่ ดึงทุก 60 วินาที
+  const pairs = (l) => l;
+  const objs = (l, p, q) => l.map((x) => [x[p], x[q]]);
+  const HL = 'https://api.hyperliquid.xyz/info';
   const SOURCES = [
-    { k: 'bnSpot', name: 'Binance', url: 'https://api.binance.com/api/v3/depth?symbol=BTCUSDT&limit=5000', parse: (j) => [j.bids, j.asks] },
-    { k: 'bnPerp', name: 'Binance Futures', url: 'https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000', parse: (j) => [j.bids, j.asks] },
-    { k: 'cb', name: 'Coinbase', url: 'https://api.exchange.coinbase.com/products/BTC-USD/book?level=2', parse: (j) => [j.bids, j.asks], slow: true },
-    { k: 'kr', name: 'Kraken', url: 'https://api.kraken.com/0/public/Depth?pair=XBTUSD&count=500', parse: (j) => { const x = j && j.result && Object.values(j.result)[0]; return x ? [x.bids, x.asks] : null; } }
+    { k: 'bnSpot', name: 'Binance', kind: 'cex', url: 'https://api.binance.com/api/v3/depth?symbol=BTCUSDT&limit=5000', parse: (j) => [pairs(j.bids), pairs(j.asks)] },
+    { k: 'bnUsdc', name: 'Binance USDC', kind: 'cex', url: 'https://api.binance.com/api/v3/depth?symbol=BTCUSDC&limit=5000', parse: (j) => [j.bids, j.asks] },
+    { k: 'bnFd', name: 'Binance FDUSD', kind: 'cex', url: 'https://api.binance.com/api/v3/depth?symbol=BTCFDUSD&limit=5000', parse: (j) => [j.bids, j.asks] },
+    { k: 'bnPerp', name: 'Binance Futures', kind: 'cex', url: 'https://fapi.binance.com/fapi/v1/depth?symbol=BTCUSDT&limit=1000', parse: (j) => [j.bids, j.asks] },
+    // Coin-M: 1 สัญญา = $100
+    { k: 'bnCoinM', name: 'Binance Coin-M', kind: 'cex', url: 'https://dapi.binance.com/dapi/v1/depth?symbol=BTCUSD_PERP&limit=1000', parse: (j) => [j.bids.map((x) => [x[0], x[1] * 100 / x[0]]), j.asks.map((x) => [x[0], x[1] * 100 / x[0]])] },
+    { k: 'bnUs', name: 'Binance.US', kind: 'cex', url: 'https://api.binance.us/api/v3/depth?symbol=BTCUSD&limit=5000', parse: (j) => [j.bids, j.asks] },
+    { k: 'cb', name: 'Coinbase', kind: 'cex', url: 'https://api.exchange.coinbase.com/products/BTC-USD/book?level=2', parse: (j) => [j.bids, j.asks], slow: true },
+    { k: 'kr', name: 'Kraken', kind: 'cex', url: 'https://api.kraken.com/0/public/Depth?pair=XBTUSD&count=500', parse: (j) => { const x = j && j.result && Object.values(j.result)[0]; return x ? [x.bids, x.asks] : null; } },
+    { k: 'bs', name: 'Bitstamp', kind: 'cex', url: 'https://www.bitstamp.net/api/v2/order_book/btcusd/', parse: (j) => [j.bids, j.asks], slow: true },
+    { k: 'gate', name: 'Gate', kind: 'cex', url: 'https://api.gateio.ws/api/v4/spot/order_book?currency_pair=BTC_USDT&limit=1000', parse: (j) => [j.bids, j.asks] },
+    { k: 'bg', name: 'Bitget', kind: 'cex', url: 'https://api.bitget.com/api/v2/spot/market/orderbook?symbol=BTCUSDT&type=step0&limit=150', parse: (j) => [j.data.bids, j.data.asks] },
+    { k: 'cdc', name: 'Crypto.com', kind: 'cex', url: 'https://api.crypto.com/exchange/v1/public/get-book?instrument_name=BTC_USDT&depth=150', parse: (j) => { const d = j.result.data[0]; return [d.bids, d.asks]; } },
+    // Deribit perp: amount เป็นดอลลาร์
+    { k: 'der', name: 'Deribit', kind: 'cex', url: 'https://www.deribit.com/api/v2/public/get_order_book?instrument_name=BTC-PERPETUAL&depth=10000', parse: (j) => [j.result.bids.map((x) => [x[0], x[1] / x[0]]), j.result.asks.map((x) => [x[0], x[1] / x[0]])] },
+    // Hyperliquid ให้แค่ 20 ระดับ: ขอแบบละเอียด ($10) สำหรับใกล้ราคา + แบบหยาบ ($100) สำหรับไกลออกไป แล้วต่อกันไม่ให้นับซ้ำ
+    { k: 'hl', name: 'Hyperliquid', kind: 'dex', url: HL, body: { type: 'l2Book', coin: 'BTC', nSigFigs: 4 }, body2: { type: 'l2Book', coin: 'BTC', nSigFigs: 3 },
+      parse: (j, j2) => {
+        const f = (l) => objs(l || [], 'px', 'sz');
+        const nb = f(j.levels[0]), na = f(j.levels[1]);
+        if(!j2 || !j2.levels) return [nb, na];
+        const bEdge = nb.length ? Number(nb[nb.length - 1][0]) : Infinity, aEdge = na.length ? Number(na[na.length - 1][0]) : -Infinity;
+        // ระดับหยาบเป็นช่อง $100 (ราคาที่ให้มาคือขอบช่อง) ใช้เฉพาะช่องที่อยู่นอกช่วงละเอียดทั้งช่อง
+        return [nb.concat(f(j2.levels[0]).filter((x) => Number(x[0]) + 100 <= bEdge)), na.concat(f(j2.levels[1]).filter((x) => Number(x[0]) - 100 >= aEdge))];
+      } },
+    { k: 'dydx', name: 'dYdX', kind: 'dex', url: 'https://indexer.dydx.trade/v4/orderbooks/perpetualMarket/BTC-USD', parse: (j) => [objs(j.bids, 'price', 'size'), objs(j.asks, 'price', 'size')] }
   ];
 
   // ขนาดช่องราคาแบบเลขกลม ๆ ราว ๆ 0.05% ของราคา (BTC 47,000 → ช่องละ $25)
@@ -40,6 +67,8 @@
     const lo = mid * (1 - SPAN), hi = mid * (1 + SPAN);
     const bids = [], asks = [];
     ok.forEach((b) => {
+      const m = (Number(b.bids[0][0]) + Number(b.asks[0][0])) / 2;
+      if(!(Math.abs(m / mid - 1) < 0.01)) return; // ราคาเพี้ยนจากตลาดหลักเกิน 1% = ข้อมูลเสีย ข้าม
       b.bids.forEach((x) => { const p = Number(x[0]), q = Number(x[1]); if(p >= lo && p <= mid && q > 0) bids.push([p, p * q]); });
       b.asks.forEach((x) => { const p = Number(x[0]), q = Number(x[1]); if(p <= hi && p >= mid && q > 0) asks.push([p, p * q]); });
     });
@@ -58,26 +87,36 @@
     return { t, mid: Math.round(book.mid * 100) / 100, step, i0, v: v.map((x) => Math.round(x)) };
   }
 
-  // กำแพงใหญ่สุดแต่ละฝั่ง (รวม 2 ช่องติดกัน ≈ 0.1%) + สัดส่วนคำสั่งซื้อในช่วง ±range
-  function walls(snap, range){
+  // บันไดราคา: รวมช่องเป็นราว 40 ขั้นในช่วง ±range (ขั้นเป็นเลขกลม ๆ) · ขั้นที่มีราคาปัจจุบันอยู่ ไม่นับเป็นฝั่งไหน
+  function ladder(snap, range){
     if(!snap) return null;
     const { mid, step, i0, v } = snap;
-    let bid = null, ask = null, bSum = 0, aSum = 0;
-    for(let i = 0; i < v.length; i++){
-      const p = (i0 + i + 0.5) * step;
-      const d = (p - mid) / mid;
-      if(Math.abs(d) > range) continue;
-      const pair = v[i] + (v[i + 1] || 0);
-      if(p < mid){
-        bSum += v[i];
-        if(!bid || pair * 1000 > bid.usd) bid = { p: (i0 + i + ((v[i + 1] || 0) > v[i] ? 1 : 0)) * step, usd: pair * 1000, d };
-      }else{
-        aSum += v[i];
-        if(!ask || pair * 1000 > ask.usd) ask = { p: (i0 + i + ((v[i + 1] || 0) > v[i] ? 1 : 0)) * step, usd: pair * 1000, d };
-      }
+    const raw = mid * range * 2 / 40, pw = Math.pow(10, Math.floor(Math.log10(raw)));
+    const rs = Math.max(step, [1, 2, 2.5, 5, 10].map((m) => m * pw).find((x) => x >= raw));
+    const lo = Math.floor(mid * (1 - range) / rs) * rs, hi = Math.ceil(mid * (1 + range) / rs) * rs;
+    const n = Math.round((hi - lo) / rs), rows = [];
+    for(let k = 0; k < n; k++){
+      const a = lo + k * rs;
+      rows.push({ lo: a, hi: a + rs, usd: 0, side: a + rs <= mid ? 'bid' : a >= mid ? 'ask' : 'mid' });
     }
+    v.forEach((u, i) => {
+      const p = (i0 + i + 0.5) * step, k = Math.floor((p - lo) / rs);
+      if(k >= 0 && k < n) rows[k].usd += u * 1000;
+    });
+    return { rs, lo, hi, rows, mid };
+  }
+
+  // กำแพงใหญ่สุดแต่ละฝั่ง (ขั้นที่มีคำสั่งรอมากสุด) + สัดส่วนคำสั่งซื้อทั้งช่วง
+  function walls(L){
+    if(!L) return null;
+    let bid = null, ask = null, bSum = 0, aSum = 0;
+    L.rows.forEach((r) => {
+      if(r.side === 'bid'){ bSum += r.usd; if(!bid || r.usd > bid.usd) bid = r; }
+      else if(r.side === 'ask'){ aSum += r.usd; if(!ask || r.usd > ask.usd) ask = r; }
+    });
+    const pack = (r, side) => r && r.usd > 0 ? { p: side === 'bid' ? r.hi : r.lo, lo: r.lo, hi: r.hi, usd: r.usd, d: ((side === 'bid' ? r.hi : r.lo) - L.mid) / L.mid } : null;
     const tot = bSum + aSum;
-    return { bid, ask, bidUsd: bSum * 1000, askUsd: aSum * 1000, buyShare: tot > 0 ? bSum / tot : null };
+    return { bid: pack(bid, 'bid'), ask: pack(ask, 'ask'), bidUsd: bSum, askUsd: aSum, buyShare: tot > 0 ? bSum / tot : null };
   }
 
   function assess(w){
@@ -106,18 +145,20 @@
 
   // ---------- state ----------
   let kl = [], klAt = 0;
-  let hist = [], cur = null, range = 0.02, started = false, busy = false, lastAt = 0, lastSave = 0, cbBook = null, cbAt = 0, failed = [];
+  let view = 'now', hist = [], cur = null, range = 0.02, started = false, busy = false, lastAt = 0, lastSave = 0, slowBooks = {}, usedN = 0, failed = [];
   try{
     const r = Number(localStorage.getItem('gi-ob-range')); if([0.01, 0.02, 0.05].includes(r)) range = r;
     const h = JSON.parse(localStorage.getItem(LS_KEY) || '[]');
     if(Array.isArray(h)) hist = h.filter((s) => s && isNum(s.t) && Date.now() - s.t < KEEP_MS && Array.isArray(s.v));
   }catch(e){}
 
-  async function getJson(url){
+  async function getJson(url, body){
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
     const t = ctl ? setTimeout(() => ctl.abort(), 10000) : 0;
     try{
-      const r = await fetch(url, ctl ? { signal: ctl.signal } : {});
+      const opt = ctl ? { signal: ctl.signal } : {};
+      if(body){ opt.method = 'POST'; opt.headers = { 'Content-Type': 'application/json' }; opt.body = JSON.stringify(body); }
+      const r = await fetch(url, opt);
       if(!r.ok) throw new Error('HTTP ' + r.status);
       return await r.json();
     }finally{ clearTimeout(t); }
@@ -128,15 +169,18 @@
     busy = true; lastAt = Date.now();
     const now = Date.now();
     const got = await Promise.all(SOURCES.map(async (s) => {
-      if(s.slow && cbBook && now - cbAt < 55e3) return cbBook;
+      const old = slowBooks[s.k];
+      if(s.slow && old && now - old.at < 55e3) return old;
       try{
-        const pr = s.parse(await getJson(s.url));
-        if(!pr || !Array.isArray(pr[0]) || !Array.isArray(pr[1])) return null;
-        const b = { k: s.k, bids: pr[0], asks: pr[1] };
-        if(s.slow){ cbBook = b; cbAt = now; }
+        const [j, j2] = await Promise.all([getJson(s.url, s.body), s.body2 ? getJson(s.url, s.body2).catch(() => null) : null]);
+        const pr = s.parse(j, j2);
+        if(!pr || !Array.isArray(pr[0]) || !Array.isArray(pr[1]) || !pr[0].length || !pr[1].length) return null;
+        const b = { k: s.k, bids: pr[0], asks: pr[1], at: now };
+        if(s.slow) slowBooks[s.k] = b;
         return b;
-      }catch(e){ return s.slow && cbBook && now - cbAt < 180e3 ? cbBook : null; }
+      }catch(e){ return s.slow && old && now - old.at < 180e3 ? old : null; }
     }));
+    usedN = got.filter(Boolean).length;
     if(now - klAt >= 55e3){
       try{
         const j = await getJson('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=360');
@@ -160,7 +204,8 @@
 
   // ---------- drawing ----------
   let geo = null;
-  function draw(){
+  function draw(){ geo = null; if(view === 'hist') drawHist(); else drawNow(); }
+  function drawHist(){
     const cv = el('obCanvas'); if(!cv || !cv.getContext || !cur) return;
     const wrap = cv.parentNode;
     const W = wrap.clientWidth || 600, H = wrap.clientHeight || 360;
@@ -237,11 +282,87 @@
     for(let t = Math.ceil(tStart / tt) * tt; t <= tEnd; t += tt){ const xx = x(t); if(xx > 20 && xx < hmW - 40) g.fillText(hhmm(t), xx, H - 5); }
     g.textAlign = 'right'; g.fillText(tr('ตอนนี้', 'now'), hmW - 2, H - 5);
     g.textAlign = 'center'; g.fillText(tr('รออยู่ตอนนี้', 'waiting now'), bx + bw / 2, H - 5);
-    geo = { hmW, plotH, pLo, pHi, tStart, tEnd, bx, rows, rStep, agg, snaps };
+    geo = { kind: 'hist', hmW, plotH, pLo, pHi, tStart, tEnd, bx, rows, rStep, agg, snaps };
+  }
+
+  // ภาพหลัก "ตอนนี้": บันไดราคา แท่งยาว = คนรอเยอะ · ป้ายบอกกำแพงใหญ่สุดของแต่ละฝั่งบนภาพเลย
+  function drawNow(){
+    const cv = el('obCanvas'); if(!cv || !cv.getContext || !cur) return;
+    const wrap = cv.parentNode;
+    const W = wrap.clientWidth || 600, H = wrap.clientHeight || 360;
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#0b0e14'; g.fillRect(0, 0, W, H);
+    const L = ladder(cur, range), w = walls(L);
+    const padT = 26, padB = 26, labW = 64, x0 = labW + 8, x1 = W - 12;
+    const plotH = H - padT - padB;
+    const y = (p) => padT + (L.hi - p) / (L.hi - L.lo) * plotH;
+    const mx = Math.max(1, ...L.rows.map((r) => r.usd));
+    const small = W < 520;
+    g.font = (small ? '10px' : '11px') + ' system-ui, sans-serif'; g.textBaseline = 'middle';
+
+    // หัว/ท้ายภาพ: บอกว่าครึ่งบนคือคนรอขาย ครึ่งล่างคือคนรอซื้อ
+    g.textAlign = 'left';
+    g.fillStyle = 'rgba(232,92,92,.9)'; g.fillText(tr('▲ คนรอขาย (ถ้าราคาขึ้นไปจะเจอ)', '▲ Sellers waiting (price meets them if it rises)'), x0, 13);
+    g.fillStyle = 'rgba(76,194,120,.95)'; g.fillText(tr('▼ คนรอซื้อ (ถ้าราคาลงมาจะเจอ)', '▼ Buyers waiting (price meets them if it falls)'), x0, H - 12);
+
+    const big = new Set([w.bid && w.bid.lo, w.ask && w.ask.lo].filter((v) => v != null));
+    L.rows.forEach((r, k) => {
+      const yT = y(r.hi), yB = y(r.lo), hh = Math.max(1, yB - yT - 2);
+      if(k % 2 === 0){ g.fillStyle = 'rgba(255,255,255,.025)'; g.fillRect(x0, yT, x1 - x0, yB - yT); }
+      if(r.usd > 0 && r.side !== 'mid'){
+        const isBig = big.has(r.lo);
+        const len = Math.max(2, r.usd / mx * (x1 - x0) * (small ? 0.62 : 0.72));
+        const col = r.side === 'bid' ? [76, 194, 120] : [232, 92, 92];
+        g.fillStyle = 'rgba(' + col.join(',') + ',' + (isBig ? 1 : 0.55) + ')';
+        g.beginPath();
+        if(g.roundRect) g.roundRect(x0, yT + 1, len, hh, 3); else g.rect(x0, yT + 1, len, hh);
+        g.fill();
+        if(isBig && hh >= 6){
+          g.fillStyle = '#f2efe6'; g.textAlign = 'left';
+          g.font = '600 ' + (small ? '10px' : '12px') + ' system-ui, sans-serif';
+          const lbl = (r.side === 'bid' ? tr('กำแพงซื้อ ', 'Buy wall ') : tr('กำแพงขาย ', 'Sell wall ')) + fmtUsd(r.usd);
+          g.fillText(lbl, Math.min(x0 + len + 8, x1 - g.measureText(lbl).width), yT + hh / 2 + 1);
+          g.font = (small ? '10px' : '11px') + ' system-ui, sans-serif';
+        }
+      }
+    });
+    // ป้ายราคา: ทุก ~4 ขั้น + ขั้นที่เป็นกำแพง
+    g.textAlign = 'right';
+    const every = Math.max(1, Math.round(L.rows.length / 8));
+    L.rows.forEach((r, k) => {
+      const isBig = big.has(r.lo);
+      if(!(isBig || k % every === 0)) return;
+      g.fillStyle = isBig ? '#f2efe6' : '#8d95a6';
+      g.fillText(fmtPx(r.side === 'bid' ? r.hi : r.lo), labW, (y(r.hi) + y(r.lo)) / 2);
+    });
+    // เส้นราคาปัจจุบัน
+    const ym = y(cur.mid);
+    g.strokeStyle = '#d4b26a'; g.lineWidth = 1.5; g.setLineDash([5, 4]);
+    g.beginPath(); g.moveTo(x0, ym); g.lineTo(x1, ym); g.stroke(); g.setLineDash([]);
+    const pill = tr('ราคาตอนนี้ ', 'Price now ') + fmtPx(cur.mid);
+    g.font = '600 11px system-ui, sans-serif';
+    const pw = g.measureText(pill).width + 14;
+    g.fillStyle = '#d4b26a';
+    g.beginPath(); if(g.roundRect) g.roundRect(x1 - pw, ym - 10, pw, 20, 10); else g.rect(x1 - pw, ym - 10, pw, 20); g.fill();
+    g.fillStyle = '#0b0e14'; g.textAlign = 'center'; g.fillText(pill, x1 - pw / 2, ym + 1);
+    geo = { kind: 'now', L, y, padT, plotH, x0 };
   }
 
   function hoverAt(mx, my){
     const hv = el('obHover'); if(!hv || !geo) return;
+    if(geo.kind === 'now'){
+      const L = geo.L, p = L.hi - (my - geo.padT) / geo.plotH * (L.hi - L.lo);
+      const r = L.rows.find((z) => p >= z.lo && p < z.hi);
+      if(!r || r.side === 'mid'){ hv.hidden = true; return; }
+      hv.innerHTML = '<b>' + fmtPx(r.lo) + '–' + fmtPx(r.hi) + '</b><br>' + (r.side === 'bid' ? tr('คนรอซื้อ ', 'Buyers waiting ') : tr('คนรอขาย ', 'Sellers waiting ')) + fmtUsd(r.usd)
+        + '<br>' + fmtPct(((r.side === 'bid' ? r.hi : r.lo) - cur.mid) / cur.mid) + tr(' จากราคาตอนนี้', ' from price now');
+      hv.hidden = false;
+      const W0 = el('obWrap') ? el('obWrap').clientWidth : 600;
+      hv.style.left = Math.min(Math.max(4, mx + 12), W0 - 190) + 'px'; hv.style.top = Math.max(4, my - 50) + 'px';
+      return;
+    }
     if(my < 0 || my > geo.plotH){ hv.hidden = true; return; }
     const p = geo.pHi - my / geo.plotH * (geo.pHi - geo.pLo);
     let html = '';
@@ -268,32 +389,37 @@
     if(!cur){ if(msg){ msg.hidden = false; msg.textContent = tr('ดึงสมุดคำสั่งไม่ได้ตอนนี้ จะลองใหม่อัตโนมัติ', 'Could not load the order books right now; will retry automatically'); } return; }
     if(msg) msg.hidden = true;
     draw();
-    const w = walls(cur, range), a = assess(w);
+    const w = walls(ladder(cur, range)), a = assess(w);
     const sum = el('obSum');
     if(sum && w){
-      const r = Math.round(range * 100);
-      sum.innerHTML = (a ? '<div class="ob-verdict ' + a.cls + '"><b>' + a.head + '</b> · ' + a.why + '</div>' : '')
-        + '<div class="ob-tiles">'
-        + '<div class="ob-tile"><span>' + tr('กำแพงซื้อใหญ่สุด', 'Biggest buy wall') + '</span><b>' + (w.bid ? fmtPx(w.bid.p) : '–') + '</b><i>' + (w.bid ? fmtUsd(w.bid.usd) + ' · ' + fmtPct(w.bid.d) + tr(' จากราคา', ' from price') : '') + '</i></div>'
-        + '<div class="ob-tile"><span>' + tr('กำแพงขายใหญ่สุด', 'Biggest sell wall') + '</span><b>' + (w.ask ? fmtPx(w.ask.p) : '–') + '</b><i>' + (w.ask ? fmtUsd(w.ask.usd) + ' · ' + fmtPct(w.ask.d) + tr(' จากราคา', ' from price') : '') + '</i></div>'
-        + '<div class="ob-tile"><span>' + tr('รอซื้อ vs รอขาย (±' + r + '%)', 'Buy vs sell waiting (±' + r + '%)') + '</span><b>' + Math.round(w.buyShare * 100) + '% / ' + (100 - Math.round(w.buyShare * 100)) + '%</b><i>' + fmtUsd(w.bidUsd) + ' / ' + fmtUsd(w.askUsd) + '</i></div>'
-        + '</div>';
+      const r = Math.round(range * 100), bs = Math.round(w.buyShare * 100);
+      const side = (x, up) => x
+        ? '<div class="ob-card ' + (up ? 'r' : 'g') + '"><span>' + (up ? tr('▲ ถ้าราคาขึ้น จะเจอคนรอขายหนาสุดที่', '▲ If price rises, the most sellers wait at') : tr('▼ ถ้าราคาลง จะเจอคนรอซื้อหนาสุดที่', '▼ If price falls, the most buyers wait at')) + '</span>'
+          + '<b>' + fmtPx(x.p) + '</b><i>' + (up ? tr('สูงกว่าตอนนี้ ', 'above now by ') : tr('ต่ำกว่าตอนนี้ ', 'below now by ')) + Math.abs(x.d * 100).toFixed(1) + '% · ' + tr('รออยู่ ', 'waiting ') + fmtUsd(x.usd) + '</i></div>'
+        : '';
+      sum.innerHTML = '<div class="ob-cards">' + side(w.ask, true) + side(w.bid, false) + '</div>'
+        + '<div class="ob-bal"><div class="ob-bal-top"><span>' + tr('คนรอซื้อ ', 'Buyers ') + '<b>' + bs + '%</b> · ' + fmtUsd(w.bidUsd) + '</span><span>' + fmtUsd(w.askUsd) + ' · <b>' + (100 - bs) + '%</b>' + tr(' คนรอขาย', ' sellers') + '</span></div>'
+        + '<div class="ob-bal-bar"><i style="width:' + bs + '%"></i></div>'
+        + (a ? '<div class="ob-verdict"><b>' + a.head + '</b> · ' + a.why + tr(' (นับช่วง ±' + r + '% จากราคา)', ' (within ±' + r + '% of price)') + '</div>' : '') + '</div>';
     }
     const src = el('obSrc');
     if(src){
       const mins = hist.length ? Math.round((cur.t - hist[0].t) / 60e3) : 0;
       const span = mins >= 60 ? tr(Math.floor(mins / 60) + ' ชม. ' + (mins % 60) + ' นาที', Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm') : tr(mins + ' นาที', mins + ' min');
-      src.textContent = tr('Binance (spot + futures), Coinbase, Kraken · อัปเดต ' + hhmm(cur.t) + ' น. · ภาพย้อนหลัง ' + span + ' (เก็บในเครื่องนี้ตอนเปิดการ์ด สูงสุด 6 ชม.)',
-        'Binance (spot + futures), Coinbase, Kraken · updated ' + hhmm(cur.t) + ' · history ' + span + ' (kept on this device while the card is open, up to 6h)')
+      const names = (kind) => SOURCES.filter((x) => x.kind === kind && !failed.includes(x.name)).map((x) => x.name).join(', ');
+      src.textContent = tr('รวม ' + usedN + ' แหล่ง · ตลาดกลาง (CEX): ' + names('cex') + ' · DEX: ' + names('dex') + ' · อัปเดต ' + hhmm(cur.t) + ' น. · ภาพย้อนหลัง ' + span + ' (เก็บในเครื่องนี้ สูงสุด 6 ชม.)',
+        usedN + ' venues · exchanges (CEX): ' + names('cex') + ' · DEX: ' + names('dex') + ' · updated ' + hhmm(cur.t) + ' · history ' + span + ' (kept on this device, up to 6h)')
         + (failed.length ? tr(' · ดึงไม่ได้รอบนี้: ', ' · not loaded this time: ') + failed.join(', ') : '');
     }
     const note = el('obNew');
-    if(note) note.hidden = hist.length >= 10;
+    if(note) note.hidden = view !== 'hist' || hist.length >= 10;
   }
 
   function setPressed(){
     const g = el('obRanges'); if(!g || !g.querySelectorAll) return;
     Array.prototype.forEach.call(g.querySelectorAll('button'), (b) => b.classList.toggle('on', Number(b.getAttribute('data-r')) === range));
+    const v = el('obView');
+    if(v && v.querySelectorAll) Array.prototype.forEach.call(v.querySelectorAll('button'), (b) => b.classList.toggle('on', b.getAttribute('data-v') === view));
   }
   function wire(){
     const rg = el('obRanges');
@@ -301,6 +427,13 @@
       const b = e.target && e.target.closest ? e.target.closest('button[data-r]') : null; if(!b) return;
       range = Number(b.getAttribute('data-r')); setPressed();
       try{ localStorage.setItem('gi-ob-range', String(range)); }catch(err){}
+      render();
+    });
+    const vg = el('obView');
+    if(vg && vg.addEventListener) vg.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('button[data-v]') : null; if(!b) return;
+      view = b.getAttribute('data-v') === 'hist' ? 'hist' : 'now'; setPressed();
+      const hv = el('obHover'); if(hv) hv.hidden = true;
       render();
     });
     const cv = el('obCanvas');
@@ -325,7 +458,7 @@
   const due = () => started && document.body.classList.contains('theme-btc') && !document.hidden && Date.now() - lastAt >= POLL - 1e3;
 
   wire(); setPressed();
-  window.__obTest = { niceStep, combine, bucketize, walls, assess, pushHist, fmtUsd, SOURCES };
+  window.__obTest = { niceStep, combine, bucketize, ladder, walls, assess, pushHist, fmtUsd, SOURCES };
   if(typeof fetch === 'function' && el('obPanel')){
     whenVisible();
     setInterval(() => { if(due()) load(); }, 5e3);

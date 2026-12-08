@@ -334,14 +334,23 @@ body{margin:0}
   #btcTab .ob-new[hidden]{display:none;}
   #btcTab .liq-legend i.ob-g{width:50px; background:linear-gradient(90deg,rgba(76,194,120,.12),rgba(76,194,120,.95));}
   #btcTab .liq-legend i.ob-r{width:50px; background:linear-gradient(90deg,rgba(232,92,92,.95),rgba(232,92,92,.12));}
-  #btcTab .ob-sum{margin-top:8px;}
-  #btcTab .ob-verdict{font-size:12.5px; line-height:1.6; color:var(--text); margin-bottom:8px;}
-  #btcTab .ob-tiles{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;}
-  @media (max-width:600px){ #btcTab .ob-tiles{grid-template-columns:1fr;} }
-  #btcTab .ob-tile{border:1px solid var(--line); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; gap:2px;}
-  #btcTab .ob-tile span{font-size:11px; color:var(--sub);}
-  #btcTab .ob-tile b{font-size:16px; font-weight:600; color:var(--text);}
-  #btcTab .ob-tile i{font-style:normal; font-size:11px; color:var(--muted);}
+  #btcTab .ob-ctrls{display:flex; gap:8px; flex-wrap:wrap;}
+  #btcTab .ob-wrap{height:420px;}
+  @media (max-width:800px){ #btcTab .ob-wrap{height:380px;} }
+  #btcTab .ob-sum{margin-top:10px;}
+  #btcTab .ob-cards{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
+  @media (max-width:600px){ #btcTab .ob-cards{grid-template-columns:1fr;} }
+  #btcTab .ob-card{border:1px solid var(--line); border-left:3px solid; border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:3px;}
+  #btcTab .ob-card.r{border-left-color:#e85c5c;} #btcTab .ob-card.g{border-left-color:#4cc278;}
+  #btcTab .ob-card span{font-size:12px; color:var(--sub);}
+  #btcTab .ob-card b{font-size:20px; font-weight:600; color:var(--text);}
+  #btcTab .ob-card i{font-style:normal; font-size:12px; color:var(--muted);}
+  #btcTab .ob-bal{margin-top:10px;}
+  #btcTab .ob-verdict{font-size:12.5px; line-height:1.6; color:var(--text);}
+  #btcTab .ob-bal-top{display:flex; justify-content:space-between; font-size:12px; color:var(--sub);}
+  #btcTab .ob-bal-top span:first-child b{color:#4cc278;} #btcTab .ob-bal-top span:last-child b{color:#e85c5c;}
+  #btcTab .ob-bal-bar{height:8px; border-radius:4px; background:#e85c5c; overflow:hidden; margin:5px 0 8px;}
+  #btcTab .ob-bal-bar i{display:block; height:100%; background:#4cc278;}
   /* ยอดล้างพอร์ต BTC 1/4/12/24 ชม.: 4 กล่อง (2×2 บนมือถือ) แต่ละกล่องมียอดรวม, long/short และแถบสัดส่วน */
   #btcTab .rekt-grid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px;}
   @media (max-width:800px){ #btcTab .rekt-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;} }
@@ -3100,22 +3109,27 @@ window.setHeaderStamp();
       <div class="liq-head">
         <h2 style="margin-bottom:0;"><span data-en="BTC Order Book Heatmap: orders waiting">คำสั่งซื้อขาย BTC ที่รออยู่ (Order Book Heatmap)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Order Book Heatmap คืออะไร" data-en-aria="What is the order book heatmap?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
           <div class="i18n-th">
-          <p><b>คืออะไร:</b> ราคาไหนมีคนตั้งคำสั่งรอซื้อหรือรอขาย BTC ไว้ล่วงหน้าเยอะ · แกนนอน = เวลา แกนตั้ง = ราคา · เส้นขาว = ราคา BTC</p>
-          <p><b>อ่านสี:</b> 🟢 สีเขียวใต้ราคา = คำสั่งรอซื้อ (ถ้าราคาลงมาถึงจะมีคนรับ) · 🔴 สีแดงเหนือราคา = คำสั่งรอขาย (ถ้าราคาขึ้นไปถึงจะมีคนขาย) · ยิ่งเข้ม = รอยิ่งเยอะ</p>
-          <p><b>ใช้ยังไง:</b> แถบเข้มยาว ๆ คือ "กำแพง" ราคาวิ่งมาชนแล้วมักชะลอหรือเด้งกลับ · ถ้ากำแพงหายไปก่อนราคาถึง แปลว่าคนถอนคำสั่งออก · แท่งด้านขวาคือคำสั่งที่รออยู่ตอนนี้</p>
+          <p><b>คืออะไร:</b> ราคาไหนมีคนตั้งคำสั่งรอซื้อหรือรอขาย BTC ไว้ล่วงหน้าเยอะ · แท่งยิ่งยาว = คนรอยิ่งเยอะ · เส้นประสีทอง = ราคาตอนนี้</p>
+          <p><b>อ่านสี:</b> 🔴 แท่งแดงเหนือราคา = คนรอขาย (ถ้าราคาขึ้นไปถึงจะมีคนขายใส่) · 🟢 แท่งเขียวใต้ราคา = คนรอซื้อ (ถ้าราคาลงมาถึงจะมีคนรับ)</p>
+          <p><b>ใช้ยังไง:</b> แท่งที่ยาวที่สุดมีป้าย "กำแพง" ราคาวิ่งมาชนแล้วมักชะลอหรือเด้งกลับ · กด "ย้อนหลัง" ดูว่ากำแพงอยู่ตรงนั้นมานานหรือเพิ่งโผล่ ถ้าหายไปก่อนราคาถึง แปลว่าคนถอนคำสั่งออก</p>
           <p><b>ต่างจากการ์ดล้างพอร์ตยังไง:</b> การ์ดด้านบนคือราคาที่คนกู้เงินเทรดจะโดนบังคับปิด (คำนวณประมาณ) · การ์ดนี้คือคำสั่งที่คนตั้งใจรอซื้อ/ขายเองจริง ๆ · ราคาไหนหนาทั้งสองการ์ด มักเป็นจุดที่ราคาไปแตะ</p>
-          <p><b>⚠️ ข้อควรรู้:</b> คำสั่งพวกนี้ยกเลิกได้ตลอด บางทีวางหลอกแล้วถอน · รวม 4 ตลาด (Binance spot + futures, Coinbase, Kraken) ไม่ใช่ทั้งโลก · ไกลกว่า ±3% จากราคา ส่วนใหญ่มาจาก Coinbase ตลาดเดียว · ตลาดไม่ให้ภาพย้อนหลังฟรี เว็บจึงเก็บภาพทุก 1 นาทีตอนเปิดการ์ดนี้ไว้ในเครื่องคุณ สูงสุด 6 ชม.</p>
+          <p><b>⚠️ ข้อควรรู้:</b> คำสั่งพวกนี้ยกเลิกได้ตลอด บางทีวางหลอกแล้วถอน · รวมตลาดกลาง (CEX) และ DEX ทุกแห่งที่ดึงได้ฟรี ดูรายชื่อใต้การ์ด · OKX กับ Bybit ดึงจากไทยไม่ได้ · ตลาดไม่ให้ภาพย้อนหลังฟรี เว็บจึงเก็บภาพทุก 1 นาทีตอนเปิดการ์ดนี้ไว้ในเครื่องคุณ สูงสุด 6 ชม.</p>
           </div>
           <div class="i18n-en" lang="en">
-          <p><b>What it is:</b> the prices where people have placed orders in advance to buy or sell BTC · horizontal = time, vertical = price · white line = BTC price</p>
-          <p><b>Colours:</b> 🟢 green below price = buy orders waiting (buyers there if price drops) · 🔴 red above price = sell orders waiting (sellers there if price rises) · darker = more waiting</p>
-          <p><b>How to use it:</b> long dark bands are "walls"; price often stalls or bounces when it reaches one · a wall that vanishes before price gets there means the orders were pulled · the bars on the right are what is waiting now</p>
+          <p><b>What it is:</b> the prices where people have placed orders in advance to buy or sell BTC · the longer the bar, the more is waiting · dashed gold line = price now</p>
+          <p><b>Colours:</b> 🔴 red bars above price = sellers waiting (they sell into a rise) · 🟢 green bars below price = buyers waiting (they buy a dip)</p>
+          <p><b>How to use it:</b> the longest bar on each side is labelled as a "wall"; price often stalls or bounces when it reaches one · tap "History" to see whether a wall has been there a while or just appeared; one that vanishes before price gets there was pulled</p>
           <p><b>How it differs from the liquidation card:</b> the card above is where leveraged traders would be force-closed (an estimate) · this card is orders people placed on purpose · a price that is thick on both cards is often where price heads</p>
-          <p><b>⚠️ Good to know:</b> orders can be cancelled any time, and some are placed only to mislead · it combines 4 venues (Binance spot + futures, Coinbase, Kraken), not the whole market · beyond ±3% from price it is mostly Coinbase alone · exchanges give no free history, so the site saves a snapshot every minute while this card is open, on your device, up to 6 hours</p>
+          <p><b>⚠️ Good to know:</b> orders can be cancelled any time, and some are placed only to mislead · it combines every exchange (CEX) and DEX we can read for free, listed under the card · OKX and Bybit can't be reached from Thailand · exchanges give no free history, so the site saves a snapshot every minute while this card is open, on your device, up to 6 hours</p>
           </div>
         </div></div></h2>
-        <div class="liq-ranges" id="obRanges" role="group" aria-label="ช่วงราคา" data-en-aria="Price range">
-          <button type="button" data-r="0.01">±1%</button><button type="button" data-r="0.02" class="on">±2%</button><button type="button" data-r="0.05">±5%</button>
+        <div class="ob-ctrls">
+          <div class="liq-ranges" id="obView" role="group" aria-label="มุมมอง" data-en-aria="View">
+            <button type="button" data-v="now" class="on" data-en="Now">ตอนนี้</button><button type="button" data-v="hist" data-en="History">ย้อนหลัง</button>
+          </div>
+          <div class="liq-ranges" id="obRanges" role="group" aria-label="ช่วงราคา" data-en-aria="Price range">
+            <button type="button" data-r="0.01">±1%</button><button type="button" data-r="0.02" class="on">±2%</button><button type="button" data-r="0.05">±5%</button>
+          </div>
         </div>
       </div>
       <div class="liq-wrap ob-wrap" id="obWrap">
@@ -3123,9 +3137,6 @@ window.setHeaderStamp();
         <div class="liq-hover" id="obHover" hidden></div>
         <div class="liq-msg" id="obMsg" data-en="Loading…">กำลังโหลด…</div>
         <div class="ob-new" id="obNew" hidden data-en="Just started saving: leave this card open and the picture grows every minute">เพิ่งเริ่มเก็บภาพ: เปิดการ์ดนี้ทิ้งไว้ ภาพจะยาวขึ้นทุกนาที</div>
-      </div>
-      <div class="liq-foot">
-        <div class="liq-legend"><span data-en="Buy orders">รอซื้อ</span><i class="ob-g"></i><i class="ob-r"></i><span data-en="Sell orders">รอขาย</span></div>
       </div>
       <div class="ob-sum" id="obSum"></div>
       <div class="liq-foot">
@@ -3625,7 +3636,7 @@ window.setHeaderStamp();
 
 <script src="js/btc.js?v=d6dab36bc0"></script>
 <script src="js/btc-lsr.js?v=6bbbb3950f"></script>
-<script src="js/btc-orderbook.js?v=30af5d7512"></script>
+<script src="js/btc-orderbook.js?v=7d1c542e7c"></script>
 <script src="js/btc-vprofile.js?v=80245575d5"></script>
 
 <style>
