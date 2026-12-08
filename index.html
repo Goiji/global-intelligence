@@ -840,6 +840,17 @@ body{margin:0}
   #btcTab #lsrPeriod button{border:0!important;border-radius:99px!important;background:none!important;color:var(--muted)!important;font-size:12px!important;font-weight:700;padding:5px 12px!important;margin:0!important}
   #btcTab #lsrPeriod button[aria-pressed="true"]{background:rgba(212,178,106,.14)!important;color:var(--accent-hi)!important}
   .lsr-chart{height:340px}
+  #flowTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  #btcTab #flowTiles .cs-chip{cursor:default}
+  .cs-chip .d.pos{color:var(--good)} .cs-chip .d.neg{color:var(--bad)}
+  .cs-chart.fl-chart{height:320px}
+  .cs-chart.fl-prem{height:120px}
+  .fl-sub{font-size:11.5px;color:var(--sub);margin:10px 0 4px}
+  .fl-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:var(--sub);align-items:center}
+  .fl-key>span{display:inline-flex;align-items:center;gap:6px}
+  .fl-key i{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c)}
+  @media(max-width:800px){ #flowTiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media(max-width:600px){ .cs-chart.fl-chart{height:270px} }
   .cs-chart.vp-chart{height:470px}
   @media(max-width:600px){ .cs-chart.vp-chart{height:400px} }
   @media(max-width:600px){ #lsrChips{grid-template-columns:minmax(0,1fr)} .lsr-chart{height:280px} }
@@ -1883,7 +1894,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=27ead11db7"></script>
-<script src="js/site-news.js?v=277dbd11db"></script>
+<script src="js/site-news.js?v=1fd52e4306"></script>
 <script src="js/alerts.js?v=7c9a77616e"></script>
 <script src="js/allocation.js?v=83e58288a8"></script>
 <script src="js/credit-spreads.js?v=12bb577450"></script>
@@ -2704,6 +2715,7 @@ window.setHeaderStamp();
     <button type="button" data-sec="btcSecLiq" data-en="Liquidations">ล้างพอร์ต</button>
     <button type="button" data-sec="obPanel" data-en="Order book">คำสั่งรอ</button>
     <button type="button" data-sec="lsrPanel" data-en="Long/Short">Long/Short</button>
+    <button type="button" data-sec="flowPanel" data-en="Who's buying">ใครซื้อ ใครขาย</button>
     <button type="button" data-sec="btcSecOpt" data-en="Options">Options</button>
     <button type="button" data-sec="vpPanel">POC</button>
     <button type="button" data-sec="cotPanel" data-en="COT">COT</button>
@@ -3216,6 +3228,49 @@ window.setHeaderStamp();
       </div>
     </div>
 
+    <!-- WHO IS BUYING: spot vs futures net taker buying (CVD), Coinbase premium, price vs VWAP; js/btc-flow.js, fetched from the browser -->
+    <div class="panel chart-panel flow-panel" id="flowPanel">
+      <div class="liq-head">
+        <h2 style="margin-bottom:0;"><span data-en="Who is buying BTC, who is selling">ใครกำลังซื้อ ใครกำลังขาย BTC</span> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้คืออะไร" data-en-aria="What is this card?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+          <div class="i18n-th">
+          <p><b>คืออะไร:</b> ดูว่าราคา BTC ขยับเพราะใคร · คนซื้อของจริง (ตลาด spot) หรือคนเทรดกู้เงิน (futures) · และฝั่งอเมริกากำลังซื้อหรือขาย</p>
+          <p><b>เส้นฟ้า / เส้นทอง (CVD):</b> ทุกครั้งที่มีคนกดซื้อทันทีเส้นจะขึ้น กดขายทันทีเส้นจะลง สะสมไปเรื่อย ๆ · เส้นฟ้า = ตลาดจริง Binance spot · เส้นทอง = Binance futures (เทรดกู้เงิน) · เส้นเทาจาง = ราคา BTC (แกนซ้าย)</p>
+          <p><b>อ่านยังไง:</b> ราคาขึ้นพร้อมเส้นฟ้าขึ้น = มีคนซื้อของจริง ขึ้นแบบแข็งแรง · ราคาขึ้นแต่เส้นฟ้าลง เส้นทองขึ้น = ขึ้นเพราะคนกู้เงินเทรด มักย่อกลับง่าย · ราคาลงแต่เส้นฟ้าขึ้น = มีคนซื้อของจริงรอรับ</p>
+          <p><b>แท่งด้านล่าง (Coinbase Premium):</b> ราคาบน Coinbase (ตลาดที่คนอเมริกาและกองทุนใช้) เทียบ Binance</p>
+          <p><b>อ่านสีแท่ง:</b> 🟢 เขียว = Coinbase แพงกว่า ฝั่งอเมริกากำลังซื้อ · 🔴 แดง = Coinbase ถูกกว่า ฝั่งอเมริกากำลังขาย</p>
+          <p><b>VWAP:</b> ราคาเฉลี่ยที่ทุกคนซื้อขายกันจริงในช่วงนั้น โดยให้น้ำหนักตามปริมาณ · ราคาต่ำกว่า VWAP = ได้ราคาถูกกว่าคนส่วนใหญ่ที่ซื้อในช่วงเดียวกัน · ไม่ได้แปลว่า BTC ถูกในภาพใหญ่ ดู MVRV ในการ์ด On-chain ประกอบ</p>
+          <p><b>⚠️ ข้อควรรู้:</b> นับเฉพาะ Binance (spot + futures) และ Coinbase ไม่ใช่ทั้งโลก · กราฟเริ่มนับจากซ้ายสุดของภาพ ดูทิศทางของเส้น ไม่ใช่ตัวเลขเป๊ะ</p>
+          </div>
+          <div class="i18n-en" lang="en">
+          <p><b>What it is:</b> who is moving the BTC price · real buyers (spot) or leveraged traders (futures) · and whether US buyers are buying or selling</p>
+          <p><b>Blue / gold lines (CVD):</b> each market buy pushes the line up, each market sell pushes it down, added up over time · blue = Binance spot · gold = Binance futures (leveraged) · faint grey = BTC price (left axis)</p>
+          <p><b>How to read it:</b> price up with the blue line up = real buying, a healthy rise · price up while blue falls and gold rises = a leverage-driven rise that often pulls back · price down while blue rises = real buyers absorbing the drop</p>
+          <p><b>Bars below (Coinbase Premium):</b> the price on Coinbase (used by US buyers and funds) vs Binance</p>
+          <p><b>Bar colours:</b> 🟢 green = Coinbase higher, US buying · 🔴 red = Coinbase lower, US selling</p>
+          <p><b>VWAP:</b> the average price everyone actually traded at over a period, weighted by size · price below VWAP = cheaper than what most buyers paid in that period · it does not mean BTC is cheap long-term; check MVRV in the On-chain cards</p>
+          <p><b>⚠️ Good to know:</b> covers Binance (spot + futures) and Coinbase only, not the whole market · the lines start counting at the left edge, so read their direction rather than exact values</p>
+          </div>
+        </div></div></h2>
+        <div class="sl-sub rekt-live off" id="flowAt"></div>
+      </div>
+      <div class="cs-verdict" id="flowVerdict" data-en="Loading…">กำลังโหลด…</div>
+      <div class="cs-chips fl-tiles" id="flowTiles"></div>
+      <div class="cs-tools">
+        <div class="fl-key"><span style="--c:#5aa7e0"><i></i><span data-en="Spot buyers − sellers">คนซื้อของจริง (spot)</span></span><span style="--c:#d4b26a"><i></i><span data-en="Futures buyers − sellers">คนเทรดกู้เงิน (futures)</span></span><span style="--c:rgba(201,195,180,.7)"><i></i><span data-en="BTC price">ราคา BTC</span></span></div>
+        <div class="ug-seg" id="flowPeriod" role="group" aria-label="แท่งละ" data-en-aria="Step">
+          <button type="button" data-p="15m" aria-pressed="false" data-en="15 min">15 นาที</button>
+          <button type="button" data-p="1h" aria-pressed="true" data-en="1 hour">1 ชม.</button>
+          <button type="button" data-p="1d" aria-pressed="false" data-en="1 day">1 วัน</button>
+        </div>
+      </div>
+      <div class="cs-chart fl-chart" id="flowChart"><div class="cs-hover" id="flowHover" hidden></div></div>
+      <div class="fl-sub" data-en="Coinbase vs Binance price (green = US buying, red = US selling)">ราคา Coinbase เทียบ Binance (เขียว = ฝั่งอเมริกาซื้อ, แดง = ฝั่งอเมริกาขาย)</div>
+      <div class="cs-chart fl-prem" id="flowPrem"></div>
+      <div class="liq-foot">
+        <details class="src-note" style="margin-top:0;"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" data-en="Binance BTCUSDT spot and USDT futures candles (taker buy volume), Coinbase BTC-USD candles (USDT converted to dollars with Coinbase's USDT-USD price) · loaded straight from the exchanges by your browser, refreshed every 2 minutes while this tab is open">แท่งเทียน Binance BTCUSDT spot และ futures (ยอดกดซื้อทันที) กับแท่งเทียน Coinbase BTC-USD (แปลง USDT เป็นดอลลาร์ด้วยราคา USDT-USD ของ Coinbase) · เบราว์เซอร์ดึงจากตลาดโดยตรง อัปเดตทุก 2 นาทีขณะเปิดแท็บนี้</div></details>
+      </div>
+    </div>
+
     <!-- DEALER GAMMA (GEX) from Deribit + OKX + Bybit + Binance options; see /.netlify/functions/options-gex -->
     <div class="panel chart-panel gex-panel" id="btcSecOpt">
       <div class="liq-head">
@@ -3639,6 +3694,7 @@ window.setHeaderStamp();
 </div>
 
 <script src="js/btc.js?v=d6dab36bc0"></script>
+<script src="js/btc-flow.js?v=b9f3a0b3aa"></script>
 <script src="js/btc-lsr.js?v=6bbbb3950f"></script>
 <script src="js/btc-orderbook.js?v=7d1c542e7c"></script>
 <script src="js/btc-vprofile.js?v=80245575d5"></script>
