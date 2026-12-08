@@ -81,6 +81,20 @@ test('site news: listed in the bell, new ones counted on the badge, first-time v
   assert.equal(b.hidden, true, 'opening the bell clears the count');
 });
 
+test('opening the bell clears the count even for a news entry timed a little in the future', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  const now = Date.now();
+  sb.GI_NEWS = [{ at: new Date(now + 30 * 60000).toISOString(), th: 'ตั้งเวลาล่วงหน้า', en: 'ahead' }];
+  sb.localStorage.setItem(A.KEY + ':seen', String(now - 86400000));
+  const b = sb.document.getElementById('alertsBadge');
+  A.badge([]);
+  assert.equal(b.textContent, '1');
+  A.setOpen(true);
+  A.badge([]);
+  assert.equal(b.hidden, true, 'badge gone after opening');
+});
+
 test('every site-news entry has a valid time, Thai text, and points at a real element', () => {
   const fs = require('node:fs'), path = require('node:path');
   const src = fs.readFileSync(path.join(__dirname, '..', 'js', 'site-news.js'), 'utf8');
