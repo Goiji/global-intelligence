@@ -335,6 +335,7 @@ body{margin:0}
   #btcTab .liq-legend i.ob-g{width:50px; background:linear-gradient(90deg,rgba(76,194,120,.12),rgba(76,194,120,.95));}
   #btcTab .liq-legend i.ob-r{width:50px; background:linear-gradient(90deg,rgba(232,92,92,.95),rgba(232,92,92,.12));}
   #btcTab .ob-ctrls{display:flex; gap:8px; flex-wrap:wrap;}
+  #btcTab .ob-lbl{font-size:11px; color:var(--sub); align-self:center; margin-right:2px;}
   #btcTab .ob-wrap{height:420px;}
   @media (max-width:800px){ #btcTab .ob-wrap{height:380px;} }
   #btcTab .ob-sum{margin-top:10px;}
@@ -3112,6 +3113,7 @@ window.setHeaderStamp();
           <p><b>คืออะไร:</b> ราคาไหนมีคนตั้งคำสั่งรอซื้อหรือรอขาย BTC ไว้ล่วงหน้าเยอะ · แท่งยิ่งยาว = คนรอยิ่งเยอะ · เส้นประสีทอง = ราคาตอนนี้</p>
           <p><b>อ่านสี:</b> 🔴 แท่งแดงเหนือราคา = คนรอขาย (ถ้าราคาขึ้นไปถึงจะมีคนขายใส่) · 🟢 แท่งเขียวใต้ราคา = คนรอซื้อ (ถ้าราคาลงมาถึงจะมีคนรับ)</p>
           <p><b>ใช้ยังไง:</b> แท่งที่ยาวที่สุดมีป้าย "กำแพง" ราคาวิ่งมาชนแล้วมักชะลอหรือเด้งกลับ · กด "ย้อนหลัง" ดูว่ากำแพงอยู่ตรงนั้นมานานหรือเพิ่งโผล่ ถ้าหายไปก่อนราคาถึง แปลว่าคนถอนคำสั่งออก</p>
+          <p><b>ปุ่ม ±1% / ±2% / ±5%:</b> เลือกว่าจะดูคำสั่งที่รออยู่ห่างจากราคาตอนนี้ไกลแค่ไหน · ±1% = ใกล้ ๆ ราคา ภาพละเอียด · ±5% = มองกว้าง เห็นกำแพงไกล ๆ · กำแพงและตัวเลขสรุปคิดตามช่วงที่เลือก</p>
           <p><b>ต่างจากการ์ดล้างพอร์ตยังไง:</b> การ์ดด้านบนคือราคาที่คนกู้เงินเทรดจะโดนบังคับปิด (คำนวณประมาณ) · การ์ดนี้คือคำสั่งที่คนตั้งใจรอซื้อ/ขายเองจริง ๆ · ราคาไหนหนาทั้งสองการ์ด มักเป็นจุดที่ราคาไปแตะ</p>
           <p><b>⚠️ ข้อควรรู้:</b> คำสั่งพวกนี้ยกเลิกได้ตลอด บางทีวางหลอกแล้วถอน · รวมตลาดกลาง (CEX) และ DEX ทุกแห่งที่ดึงได้ฟรี ดูรายชื่อใต้การ์ด · OKX กับ Bybit ดึงจากไทยไม่ได้ · ตลาดไม่ให้ภาพย้อนหลังฟรี เว็บจึงเก็บภาพทุก 1 นาทีตอนเปิดการ์ดนี้ไว้ในเครื่องคุณ สูงสุด 6 ชม.</p>
           </div>
@@ -3119,6 +3121,7 @@ window.setHeaderStamp();
           <p><b>What it is:</b> the prices where people have placed orders in advance to buy or sell BTC · the longer the bar, the more is waiting · dashed gold line = price now</p>
           <p><b>Colours:</b> 🔴 red bars above price = sellers waiting (they sell into a rise) · 🟢 green bars below price = buyers waiting (they buy a dip)</p>
           <p><b>How to use it:</b> the longest bar on each side is labelled as a "wall"; price often stalls or bounces when it reaches one · tap "History" to see whether a wall has been there a while or just appeared; one that vanishes before price gets there was pulled</p>
+          <p><b>±1% / ±2% / ±5% buttons:</b> how far from the current price to look · ±1% = close to price, finer detail · ±5% = wide view, shows far walls · the walls and summary use the range you pick</p>
           <p><b>How it differs from the liquidation card:</b> the card above is where leveraged traders would be force-closed (an estimate) · this card is orders people placed on purpose · a price that is thick on both cards is often where price heads</p>
           <p><b>⚠️ Good to know:</b> orders can be cancelled any time, and some are placed only to mislead · it combines every exchange (CEX) and DEX we can read for free, listed under the card · OKX and Bybit can't be reached from Thailand · exchanges give no free history, so the site saves a snapshot every minute while this card is open, on your device, up to 6 hours</p>
           </div>
@@ -3127,7 +3130,8 @@ window.setHeaderStamp();
           <div class="liq-ranges" id="obView" role="group" aria-label="มุมมอง" data-en-aria="View">
             <button type="button" data-v="now" class="on" data-en="Now">ตอนนี้</button><button type="button" data-v="hist" data-en="History">ย้อนหลัง</button>
           </div>
-          <div class="liq-ranges" id="obRanges" role="group" aria-label="ช่วงราคา" data-en-aria="Price range">
+          <div class="liq-ranges" id="obRanges" role="group" aria-label="ช่วงราคาที่ดู" data-en-aria="Price range shown">
+            <span class="ob-lbl" data-en="Range from price:">ช่วงราคาที่ดู:</span>
             <button type="button" data-r="0.01">±1%</button><button type="button" data-r="0.02" class="on">±2%</button><button type="button" data-r="0.05">±5%</button>
           </div>
         </div>
