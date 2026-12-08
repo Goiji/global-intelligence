@@ -122,7 +122,9 @@
     if(bell) bell.setAttribute('aria-expanded', open ? 'true' : 'false');
     if(open){
       markSince = seenAt();
-      try{ localStorage.setItem(KEY + ':seen', String(Date.now())); }catch(e){}
+      // รายการอัปเดตเว็บที่ตั้งเวลาไว้ล่วงหน้าเล็กน้อย (at หลังเวลาตอนนี้) ก็นับว่าเห็นแล้ว ไม่ให้ตัวเลขค้าง
+      const seen = Math.max(Date.now(), ...news().map((n) => n.t));
+      try{ localStorage.setItem(KEY + ':seen', String(seen)); }catch(e){}
       render(load());
     } else markSince = null;
   }
