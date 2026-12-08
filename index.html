@@ -329,6 +329,19 @@ body{margin:0}
   #btcTab .liq-legend i{display:inline-block; width:110px; height:7px; border-radius:4px; background:linear-gradient(90deg,#1b0b3a,#3b1d78,#2c5fb0,#1fa3a8,#4fd27a,#f4e04d);}
   #btcTab .liq-sum{font-size:12px; color:var(--text); line-height:1.6;}
   #btcTab .liq-sum b{font-weight:600;}
+  #btcTab .ob-wrap{background:#0b0e14;}
+  #btcTab .ob-new{position:absolute; left:10px; top:8px; font-size:11px; color:var(--sub); background:rgba(11,14,20,.85); padding:3px 8px; border-radius:6px; pointer-events:none;}
+  #btcTab .ob-new[hidden]{display:none;}
+  #btcTab .liq-legend i.ob-g{width:50px; background:linear-gradient(90deg,rgba(76,194,120,.12),rgba(76,194,120,.95));}
+  #btcTab .liq-legend i.ob-r{width:50px; background:linear-gradient(90deg,rgba(232,92,92,.95),rgba(232,92,92,.12));}
+  #btcTab .ob-sum{margin-top:8px;}
+  #btcTab .ob-verdict{font-size:12.5px; line-height:1.6; color:var(--text); margin-bottom:8px;}
+  #btcTab .ob-tiles{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;}
+  @media (max-width:600px){ #btcTab .ob-tiles{grid-template-columns:1fr;} }
+  #btcTab .ob-tile{border:1px solid var(--line); border-radius:10px; padding:8px 10px; display:flex; flex-direction:column; gap:2px;}
+  #btcTab .ob-tile span{font-size:11px; color:var(--sub);}
+  #btcTab .ob-tile b{font-size:16px; font-weight:600; color:var(--text);}
+  #btcTab .ob-tile i{font-style:normal; font-size:11px; color:var(--muted);}
   /* ยอดล้างพอร์ต BTC 1/4/12/24 ชม.: 4 กล่อง (2×2 บนมือถือ) แต่ละกล่องมียอดรวม, long/short และแถบสัดส่วน */
   #btcTab .rekt-grid{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px;}
   @media (max-width:800px){ #btcTab .rekt-grid{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;} }
@@ -1860,7 +1873,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=27ead11db7"></script>
-<script src="js/site-news.js?v=9ccd151683"></script>
+<script src="js/site-news.js?v=9b14d0fded"></script>
 <script src="js/alerts.js?v=2542791b15"></script>
 <script src="js/allocation.js?v=83e58288a8"></script>
 <script src="js/credit-spreads.js?v=12bb577450"></script>
@@ -2679,6 +2692,7 @@ window.setHeaderStamp();
     <button type="button" data-sec="btcSecChart" data-en="Chart">กราฟ</button>
     <button type="button" data-sec="btcSecDeriv" data-en="Sentiment &amp; leverage">อารมณ์ตลาด &amp; เลเวอเรจ</button>
     <button type="button" data-sec="btcSecLiq" data-en="Liquidations">ล้างพอร์ต</button>
+    <button type="button" data-sec="obPanel" data-en="Order book">คำสั่งรอ</button>
     <button type="button" data-sec="lsrPanel" data-en="Long/Short">Long/Short</button>
     <button type="button" data-sec="btcSecOpt" data-en="Options">Options</button>
     <button type="button" data-sec="vpPanel">POC</button>
@@ -3048,7 +3062,7 @@ window.setHeaderStamp();
     <!-- LIQUIDATION HEATMAP (estimated from public OI + candles; see fetchLiqHeatmap) -->
     <div class="panel chart-panel liq-panel" id="btcSecLiq">
       <div class="liq-head">
-        <h2 style="margin-bottom:0;"><span data-en="BTC Liquidation Heatmap (estimate)">BTC Liquidation Heatmap (ประมาณการ)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Liquidation Heatmap คืออะไร" data-en-aria="What is the liquidation heatmap?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+        <h2 style="margin-bottom:0;"><span data-en="BTC Liquidation Heatmap: where leverage gets wiped (estimate)">จุดที่จะโดนล้างพอร์ต BTC (Liquidation Heatmap · ประมาณการ)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Liquidation Heatmap คืออะไร" data-en-aria="What is the liquidation heatmap?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
           <div class="i18n-th">
           <p><b>คืออะไร:</b> แผนที่ว่าราคาไหนมีสถานะเลเวอเรจ (long/short บน perpetual) รอโดน liquidate หนาแน่น แกนนอน = เวลา แกนตั้ง = ราคา แถบยิ่งสว่าง (ม่วง → ฟ้า → เหลือง) = ยอด liquidation ที่คาดว่ากองอยู่ตรงนั้นยิ่งมาก เส้นขาวคือราคา BTC</p>
           <p><b>อ่านยังไง:</b> แถบสว่างเหนือราคา = short ที่จะโดนบังคับปิด (ถ้าราคาขึ้นไปแตะจะเกิดแรงซื้อดันต่อ) · แถบสว่างใต้ราคา = long ที่จะโดนล้าง (ถ้าราคาลงไปแตะจะเกิดแรงขายกดต่อ) · ราคามักถูก "ดูด" ไปหากลุ่มที่หนาแน่น แถบจะหายไปเมื่อราคาวิ่งผ่าน เพราะสถานะเหล่านั้นโดนล้างไปแล้ว · กราฟแท่งด้านขวาคือยอดที่ยังค้างอยู่ตอนนี้ (แดง = long, เขียว = short)</p>
@@ -3078,6 +3092,44 @@ window.setHeaderStamp();
       <div class="liq-foot">
         <div class="sl-sub" id="liqSrc"></div>
         <a class="tv-btn" style="margin-top:0;" href="https://www.coinglass.com/pro/futures/LiquidationHeatMap" target="_blank" rel="noopener noreferrer"><span data-en="Open on Coinglass ↗">ดูบน Coinglass ↗</span></a>
+      </div>
+    </div>
+
+    <!-- ORDER BOOK HEATMAP: Binance spot+perp, Coinbase, Kraken order books fetched from the browser; history kept in localStorage (js/btc-orderbook.js) -->
+    <div class="panel chart-panel ob-panel" id="obPanel">
+      <div class="liq-head">
+        <h2 style="margin-bottom:0;"><span data-en="BTC Order Book Heatmap: orders waiting">คำสั่งซื้อขาย BTC ที่รออยู่ (Order Book Heatmap)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="Order Book Heatmap คืออะไร" data-en-aria="What is the order book heatmap?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+          <div class="i18n-th">
+          <p><b>คืออะไร:</b> ราคาไหนมีคนตั้งคำสั่งรอซื้อหรือรอขาย BTC ไว้ล่วงหน้าเยอะ · แกนนอน = เวลา แกนตั้ง = ราคา · เส้นขาว = ราคา BTC</p>
+          <p><b>อ่านสี:</b> 🟢 สีเขียวใต้ราคา = คำสั่งรอซื้อ (ถ้าราคาลงมาถึงจะมีคนรับ) · 🔴 สีแดงเหนือราคา = คำสั่งรอขาย (ถ้าราคาขึ้นไปถึงจะมีคนขาย) · ยิ่งเข้ม = รอยิ่งเยอะ</p>
+          <p><b>ใช้ยังไง:</b> แถบเข้มยาว ๆ คือ "กำแพง" ราคาวิ่งมาชนแล้วมักชะลอหรือเด้งกลับ · ถ้ากำแพงหายไปก่อนราคาถึง แปลว่าคนถอนคำสั่งออก · แท่งด้านขวาคือคำสั่งที่รออยู่ตอนนี้</p>
+          <p><b>ต่างจากการ์ดล้างพอร์ตยังไง:</b> การ์ดด้านบนคือราคาที่คนกู้เงินเทรดจะโดนบังคับปิด (คำนวณประมาณ) · การ์ดนี้คือคำสั่งที่คนตั้งใจรอซื้อ/ขายเองจริง ๆ · ราคาไหนหนาทั้งสองการ์ด มักเป็นจุดที่ราคาไปแตะ</p>
+          <p><b>⚠️ ข้อควรรู้:</b> คำสั่งพวกนี้ยกเลิกได้ตลอด บางทีวางหลอกแล้วถอน · รวม 4 ตลาด (Binance spot + futures, Coinbase, Kraken) ไม่ใช่ทั้งโลก · ไกลกว่า ±3% จากราคา ส่วนใหญ่มาจาก Coinbase ตลาดเดียว · ตลาดไม่ให้ภาพย้อนหลังฟรี เว็บจึงเก็บภาพทุก 1 นาทีตอนเปิดการ์ดนี้ไว้ในเครื่องคุณ สูงสุด 6 ชม.</p>
+          </div>
+          <div class="i18n-en" lang="en">
+          <p><b>What it is:</b> the prices where people have placed orders in advance to buy or sell BTC · horizontal = time, vertical = price · white line = BTC price</p>
+          <p><b>Colours:</b> 🟢 green below price = buy orders waiting (buyers there if price drops) · 🔴 red above price = sell orders waiting (sellers there if price rises) · darker = more waiting</p>
+          <p><b>How to use it:</b> long dark bands are "walls"; price often stalls or bounces when it reaches one · a wall that vanishes before price gets there means the orders were pulled · the bars on the right are what is waiting now</p>
+          <p><b>How it differs from the liquidation card:</b> the card above is where leveraged traders would be force-closed (an estimate) · this card is orders people placed on purpose · a price that is thick on both cards is often where price heads</p>
+          <p><b>⚠️ Good to know:</b> orders can be cancelled any time, and some are placed only to mislead · it combines 4 venues (Binance spot + futures, Coinbase, Kraken), not the whole market · beyond ±3% from price it is mostly Coinbase alone · exchanges give no free history, so the site saves a snapshot every minute while this card is open, on your device, up to 6 hours</p>
+          </div>
+        </div></div></h2>
+        <div class="liq-ranges" id="obRanges" role="group" aria-label="ช่วงราคา" data-en-aria="Price range">
+          <button type="button" data-r="0.01">±1%</button><button type="button" data-r="0.02" class="on">±2%</button><button type="button" data-r="0.05">±5%</button>
+        </div>
+      </div>
+      <div class="liq-wrap ob-wrap" id="obWrap">
+        <canvas id="obCanvas" aria-label="BTC order book heatmap" role="img"></canvas>
+        <div class="liq-hover" id="obHover" hidden></div>
+        <div class="liq-msg" id="obMsg" data-en="Loading…">กำลังโหลด…</div>
+        <div class="ob-new" id="obNew" hidden data-en="Just started saving: leave this card open and the picture grows every minute">เพิ่งเริ่มเก็บภาพ: เปิดการ์ดนี้ทิ้งไว้ ภาพจะยาวขึ้นทุกนาที</div>
+      </div>
+      <div class="liq-foot">
+        <div class="liq-legend"><span data-en="Buy orders">รอซื้อ</span><i class="ob-g"></i><i class="ob-r"></i><span data-en="Sell orders">รอขาย</span></div>
+      </div>
+      <div class="ob-sum" id="obSum"></div>
+      <div class="liq-foot">
+        <div class="sl-sub" id="obSrc"></div>
       </div>
     </div>
 
@@ -3573,6 +3625,7 @@ window.setHeaderStamp();
 
 <script src="js/btc.js?v=d6dab36bc0"></script>
 <script src="js/btc-lsr.js?v=6bbbb3950f"></script>
+<script src="js/btc-orderbook.js?v=af6726d184"></script>
 <script src="js/btc-vprofile.js?v=80245575d5"></script>
 
 <style>
