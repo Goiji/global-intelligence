@@ -105,6 +105,7 @@
   const hhmm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
   // ---------- state ----------
+  let kl = [], klAt = 0;
   let hist = [], cur = null, range = 0.02, started = false, busy = false, lastAt = 0, lastSave = 0, cbBook = null, cbAt = 0, failed = [];
   try{
     const r = Number(localStorage.getItem('gi-ob-range')); if([0.01, 0.02, 0.05].includes(r)) range = r;
@@ -136,6 +137,12 @@
         return b;
       }catch(e){ return s.slow && cbBook && now - cbAt < 180e3 ? cbBook : null; }
     }));
+    if(now - klAt >= 55e3){
+      try{
+        const j = await getJson('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=360');
+        if(Array.isArray(j)){ kl = j.map((k) => [Number(k[0]), Number(k[4])]).filter((k) => isNum(k[0]) && k[1] > 0); klAt = now; }
+      }catch(e){}
+    }
     busy = false;
     failed = SOURCES.filter((s, i) => !got[i]).map((s) => s.name);
     const book = combine(got);
@@ -167,7 +174,7 @@
     const mid = cur.mid, pLo = mid * (1 - range), pHi = mid * (1 + range);
     const y = (p) => (pHi - p) / (pHi - pLo) * plotH;
     const snaps = hist.length && hist[hist.length - 1].t >= cur.t - 5e3 ? hist.slice() : hist.concat([cur]);
-    const tEnd = cur.t, tStart = Math.min(snaps[0].t, tEnd - 30 * 60e3);
+    const tEnd = cur.t + SAVE_EVERY, tStart = Math.min(snaps[0].t, tEnd - 30 * 60e3);
     const x = (t) => hmX + (t - tStart) / (tEnd - tStart || 1) * hmW;
 
     // สเกลสี: ค่าที่ 97% ของช่องทั้งหมดที่มองเห็น = เข้มสุด
@@ -177,9 +184,10 @@
     const ref = vis.length ? vis[Math.floor(vis.length * 0.97)] || vis[vis.length - 1] : 1;
     const alpha = (u) => Math.min(1, Math.sqrt(u / ref)) * 0.95;
 
+    g.save(); g.beginPath(); g.rect(0, 0, hmW, plotH); g.clip();
     // heatmap: เขียว = คำสั่งซื้อ (ใต้ราคา), แดง = คำสั่งขาย (เหนือราคา)
     snaps.forEach((s, k) => {
-      const nx = k + 1 < snaps.length ? snaps[k + 1].t : tEnd + 60e3;
+      const nx = k + 1 < snaps.length ? snaps[k + 1].t : tEnd;
       const x0 = x(s.t), x1 = x(Math.min(nx, s.t + 2 * SAVE_EVERY));
       const w = Math.max(1, x1 - x0 + 0.5);
       s.v.forEach((u, i) => {
@@ -192,15 +200,15 @@
         g.fillRect(x0, yT, w, Math.max(1, yB - yT));
       });
     });
-    // เส้นราคา
+    // เส้นราคา: แท่ง 1 นาทีของ Binance (มีครบแม้เพิ่งเริ่มเก็บภาพ) ถ้าไม่มีใช้ราคากลางของแต่ละภาพ
+    const pts = (kl.length ? kl.filter((k) => k[0] >= tStart).map((k) => [k[0] + 30e3, k[1]]) : snaps.map((s) => [s.t, s.mid])).concat([[cur.t, mid]]);
     g.strokeStyle = '#f2efe6'; g.lineWidth = 1.5; g.beginPath();
-    let gap = true;
-    snaps.forEach((s, k) => {
-      if(k && s.t - snaps[k - 1].t > 2.5 * SAVE_EVERY) gap = true;
-      const px = x(s.t), py = y(s.mid);
-      if(gap){ g.moveTo(px, py); gap = false; } else g.lineTo(px, py);
+    pts.forEach((q, k) => {
+      const px = x(q[0]), py = y(q[1]);
+      if(!k || q[0] - pts[k - 1][0] > 2.5 * SAVE_EVERY) g.moveTo(px, py); else g.lineTo(px, py);
     });
-    g.lineTo(x(tEnd), y(mid)); g.stroke();
+    g.stroke();
+    g.restore();
 
     // แท่งด้านขวา: คำสั่งที่รออยู่ตอนนี้ รวมเป็นราว 60 แถว
     const rows = 60, rStep = (pHi - pLo) / rows, agg = new Array(rows).fill(0);
@@ -226,7 +234,7 @@
     // แกนเวลา
     g.fillStyle = '#8d95a6'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     const tt = (tEnd - tStart) > 3 * 3600e3 ? 3600e3 : (tEnd - tStart) > 3600e3 ? 30 * 60e3 : 10 * 60e3;
-    for(let t = Math.ceil(tStart / tt) * tt; t <= tEnd; t += tt){ const xx = x(t); if(xx > 20 && xx < hmW - 20) g.fillText(hhmm(t), xx, H - 5); }
+    for(let t = Math.ceil(tStart / tt) * tt; t <= tEnd; t += tt){ const xx = x(t); if(xx > 20 && xx < hmW - 40) g.fillText(hhmm(t), xx, H - 5); }
     g.textAlign = 'right'; g.fillText(tr('ตอนนี้', 'now'), hmW - 2, H - 5);
     g.textAlign = 'center'; g.fillText(tr('รออยู่ตอนนี้', 'waiting now'), bx + bw / 2, H - 5);
     geo = { hmW, plotH, pLo, pHi, tStart, tEnd, bx, rows, rStep, agg, snaps };
