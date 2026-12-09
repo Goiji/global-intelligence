@@ -99,10 +99,33 @@
     try{ const r = await fetch(url, { signal: ctrl.signal }); if(!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
     finally{ clearTimeout(t); }
   }
+  // The server copy can lag for days when Deribit refuses Cloudflare's IPs (Dec 2026: it stopped at 4 Dec
+  // and every table measured "today" from that old price). Add the missing days straight from Deribit
+  // (DVOL) and Binance (price) in the browser; S&P 500 and gold stay blank on those days.
+  async function bdvTopUp(d, now){
+    now = now || Date.now();
+    const lastT = Date.parse(d.dates[d.dates.length - 1] + 'T00:00:00Z');
+    if(!isFinite(lastT) || now - lastT < 2 * 86400000) return d;
+    try{
+      const from = lastT + 86400000, day = t => new Date(Number(t)).toISOString().slice(0, 10), dv = {}, px = {};
+      const [j, rows] = await Promise.all([
+        bdvGet('https://www.deribit.com/api/v2/public/get_volatility_index_data?currency=BTC&resolution=1D&start_timestamp=' + from + '&end_timestamp=' + now),
+        bdvGet('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000&startTime=' + from)
+      ]);
+      ((j && j.result && j.result.data) || []).forEach(c => { const x = Number(c && c[4]); if(isFinite(x) && x > 5 && x < 400) dv[day(c[0])] = Math.round(x * 100) / 100; });
+      (Array.isArray(rows) ? rows : []).forEach(r => { const x = Number(r[4]); if(isFinite(x) && x > 0) px[day(r[0])] = x; });
+      const add = Object.keys(dv).filter(k => k in px && k > d.dates[d.dates.length - 1]).sort();
+      if(!add.length) return d;
+      const out = Object.assign({}, d, { dates: d.dates.concat(add), dvol: d.dvol.concat(add.map(k => dv[k])), btc: d.btc.concat(add.map(k => px[k])),
+        source: (d.source || 'deribit') + ' + deribit/binance (browser)' });
+      ['spx', 'gold'].forEach(k => { if(Array.isArray(d[k]) && d[k].length === d.dates.length) out[k] = d[k].concat(add.map(() => null)); });
+      return out;
+    }catch(e){ return d; }
+  }
   async function bdvLoad(){
     try{
       const d = await bdvGet('/.netlify/functions/dvol-history?v=g1');
-      if(d && d.dates && d.dates.length >= 400 && d.dvol.length === d.dates.length && d.btc.length === d.dates.length) return d;
+      if(d && d.dates && d.dates.length >= 400 && d.dvol.length === d.dates.length && d.btc.length === d.dates.length) return await bdvTopUp(d);
       throw new Error('bad payload');
     }catch(e){
       const API = 'https://www.deribit.com/api/v2/public/', start = Date.UTC(2021, 2, 1), now = Date.now();
@@ -122,7 +145,7 @@
       return bdvAlign(candles, { ticks, close });
     }
   }
-  window.bdvStats = bdvStats; window.bdvAlign = bdvAlign; window.bdvLoad = bdvLoad; window.BDV_FALLS = BDV_FALLS;   // tests
+  window.bdvStats = bdvStats; window.bdvAlign = bdvAlign; window.bdvLoad = bdvLoad; window.bdvTopUp = bdvTopUp; window.BDV_FALLS = BDV_FALLS;   // tests
 
   const tr = window.tr || ((th) => th);
   const pct = (x, d) => x == null ? '–' : (x > 0 ? '+' : '') + (x * 100).toFixed(d == null ? 0 : d) + '%';

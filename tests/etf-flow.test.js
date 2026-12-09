@@ -118,3 +118,16 @@ test('parseFarside: live layout (Total in the row above the tickers) and a day s
   assert.equal(full.partial, false);
   assert.deepEqual(full.missing, []);
 });
+
+test('parseFarside: a new day where no fund has reported yet (all "-", total 0) is left out, not shown as a flat $0 day', () => {
+  const html = `<table class="etf">
+<tr><th></th><th>IBIT</th><th>FBTC</th><th>GBTC</th><th>Total</th></tr>
+<tr><td>08 Dec 2026</td><td>300.0</td><td>100.0</td><td>18.2</td><td>418.2</td></tr>
+<tr><td>09 Dec 2026</td><td>-</td><td>-</td><td>-</td><td>0.0</td></tr>
+</table>`;
+  const d = T.parseFarside(html);
+  assert.equal(d.date, '2026-12-08');
+  assert.equal(d.net, 418.2);
+  assert.equal(d.partial, false);
+  assert.equal(d.hist.length, 1);
+});

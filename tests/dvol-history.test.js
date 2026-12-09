@@ -105,3 +105,25 @@ test('backtest tab is split into a stocks/VIX group and a bitcoin/DVOL group, ea
   assert.equal((HTML.match(/class="card full bt-g spx"/g) || []).length, 4);
   assert.equal((HTML.match(/class="card full bt-g btc"/g) || []).length, 5);
 });
+
+test('bdvTopUp: a server copy days behind gets the missing days from Deribit + Binance in the browser', async () => {
+  const D = series(500);
+  D.spx = D.btc.map(() => 4000);
+  const lastT = t0 + 499 * DAY;
+  const fetchImpl = async (url) => {
+    const body = /deribit/.test(url)
+      ? { result: { data: [[lastT + DAY, 0, 0, 0, 61.5], [lastT + 2 * DAY, 0, 0, 0, 63]] } }
+      : [[lastT + DAY, '0', '0', '0', '51000'], [lastT + 2 * DAY, '0', '0', '0', '52000']];
+    return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+  };
+  const sb = await runAllScripts(makeSandbox({ fetchImpl }));
+  const out = await sb.bdvTopUp(D, lastT + 3 * DAY);
+  assert.equal(out.dates.length, 502);
+  assert.equal(out.dates[501], iso(501));
+  assert.equal(out.dvol[501], 63);
+  assert.equal(out.btc[500], 51000);
+  assert.equal(out.spx.length, 502);
+  assert.equal(out.spx[501], null);
+  // up to date already → untouched
+  assert.equal(await sb.bdvTopUp(D, lastT + DAY), D);
+});
