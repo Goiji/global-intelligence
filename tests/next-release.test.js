@@ -205,3 +205,23 @@ test('an Investing.com actual for the month FRED already has changes nothing', a
   const p = fred();
   assert.equal(sb.window.withLiveActuals(p), p);
 });
+
+test('FOMC day: the new Fed range from Investing.com shows before FRED has it, and the hike is not called "on hold"', async () => {
+  const rel = iso(NOW);   // decision announced today (UTC)
+  const payload = fred({
+    upper: { value: 4, date: rel, source: 'fred-api', prevValue: 3.75, prevDate: '2026-09-16', changePp: 0.25, sinceDate: '2026-09-17', meetingsSinceChange: 2 },
+    lower: { value: 3.75, date: rel, source: 'fred-api', prevValue: 3.5, prevDate: '2026-09-16', changePp: 0.25, sinceDate: '2026-09-17', meetingsSinceChange: 2 }
+  });
+  const cons = consensus();
+  cons.events.fed = { actual: 4.25, forecast: 4.25, previous: 4, releaseDate: rel };
+  const sb = await runAllScripts(makeSandbox({ fetchImpl: stub({ fredPayload: payload, cons }) }));
+  assert.equal(node(sb, 'fedRange').textContent, '4.00–4.25%');
+  const merged = sb.window.withLiveActuals(payload);
+  assert.equal(merged.upper.changePp, 0.25);
+  assert.equal(merged.lower.prevValue, 3.75);
+  assert.ok(merged.liveActuals.includes('fed'));
+  // once FRED has the effective day, FRED wins again
+  const eff = iso(NOW + DAY);
+  const later = fred({ upper: { value: 4.25, date: eff }, lower: { value: 4, date: eff } });
+  assert.equal(sb.window.withLiveActuals(later), later);
+});

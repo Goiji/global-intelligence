@@ -74,6 +74,8 @@ function parseFarside(html) {
     const funds = named.filter((f) => f[1] != null && f[1] !== 0);
     // "-" = that fund has not reported the day yet, so the total so far is incomplete (often IBIT, which reports last)
     const missing = named.filter((f) => f[1] == null).map((f) => f[0]);
+    // a day no fund has reported yet (every cell "-", total 0) is not a flat day: leave it out
+    if (named.length && missing.length === named.length) continue;
     rows.push({ date, net: Math.round(total * 10) / 10, funds, missing });
   }
   if (!rows.length) throw new Error(/challenge|cf-chl|Just a moment/i.test(html) ? 'cloudflare challenge' : 'no flow rows');

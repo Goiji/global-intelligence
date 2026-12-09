@@ -1330,7 +1330,7 @@
   var LIVE_CONS = {};       // ทั้งก้อน events จาก /consensus (ตามจริง/คาด ของรอบล่าสุดทุกตัว) — ใช้แจ้งเตือนตัวเลขออกในกระดิ่ง
   var lastFedRaw = null;    // payload จาก /fred-data ก่อนเติมตัวเลขจาก Investing.com
   const LIVE_ACTUAL_KEYS = ['cpi', 'coreCpi', 'ppi', 'unrate', 'nfp'];
-  const LIVE_ACTUAL_LABELS = { cpi:'CPI', coreCpi:'Core CPI', ppi:'PPI', unrate:tr('ว่างงาน', 'Unemployment'), nfp:'NFP' };
+  const LIVE_ACTUAL_LABELS = { fed:tr('ดอกเบี้ย Fed', 'Fed rate'), cpi:'CPI', coreCpi:'Core CPI', ppi:'PPI', unrate:tr('ว่างงาน', 'Unemployment'), nfp:'NFP' };
   const LIVE_ACTUAL_MAX_DAYS = 3;
   function liveActualField(k, L, f, ref){
     const base = { value: L.actual, date: ref, source: 'investing', provisional: true, releaseDate: L.releaseDate };
@@ -1365,6 +1365,22 @@
       out[k] = liveActualField(k, L, f, ref);
       out.liveActuals.push(k);
     });
+    // วันประชุม FOMC: Fed ประกาศ 02:00 น. ไทย แต่ FRED (DFEDTARU/DFEDTARL) ขึ้นกรอบใหม่ในวันที่มีผล (วันถัดไป)
+    // และมักช้าอีกหลายชั่วโมง ระหว่างนั้นการ์ดเคยบอก "คงดอกเบี้ย" ทั้งที่ Fed เพิ่งขึ้น/ลด (9 ธ.ค. 2026)
+    const F = LIVE_ACTUALS.fed, up = data.upper;
+    if(F && isValidNum(F.actual) && up && isValidNum(up.value) && /^\d{4}-\d{2}-\d{2}$/.test(String(F.releaseDate || ''))
+       && F.releaseDate <= today && dayDiff(today, F.releaseDate) <= LIVE_ACTUAL_MAX_DAYS && Math.abs(F.actual - up.value) > 0.004){
+      const eff = new Date(Date.parse(F.releaseDate + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+      if(!(String(up.date || '') >= eff)){
+        const ch = Math.round((F.actual - up.value) * 100) / 100;
+        const lo = data.lower && isValidNum(data.lower.value) ? data.lower.value : up.value - 0.25;
+        const meta = { date: eff, source: 'investing', provisional: true, releaseDate: F.releaseDate, prevDate: up.date, changePp: ch, sinceDate: eff, meetingsSinceChange: 0 };
+        if(!out) out = Object.assign({}, data, { liveActuals: [] });
+        out.upper = Object.assign({}, up, meta, { value: F.actual, prevValue: up.value });
+        out.lower = Object.assign({}, data.lower || {}, meta, { value: Math.round((lo + ch) * 100) / 100, prevValue: lo });
+        out.liveActuals.push('fed');
+      }
+    }
     if(!out) return data;
     if(Array.isArray(out.awaiting)){
       out.awaiting = out.awaiting.filter(k => out.liveActuals.indexOf(k) < 0);
@@ -1437,6 +1453,7 @@
         const e = ev[k];
         if(e && isValidNum(e.actual) && /^\d{4}-\d{2}-\d{2}$/.test(String(e.releaseDate || ''))) la[k] = { actual: e.actual, previous: isValidNum(e.previous) ? e.previous : null, releaseDate: e.releaseDate };
       });
+      if(ev.fed && isValidNum(ev.fed.actual) && /^\d{4}-\d{2}-\d{2}$/.test(String(ev.fed.releaseDate || ''))) la.fed = { actual: ev.fed.actual, previous: isValidNum(ev.fed.previous) ? ev.fed.previous : null, releaseDate: ev.fed.releaseDate };
       LIVE_ACTUALS = la;
       try{
         // FRED ยังเป็นเดือนเก่าแต่ Investing.com มีเลขใหม่แล้ว — วาดการ์ดใหม่ทันที ไม่ต้องรอรอบดึง /fred-data
@@ -1461,7 +1478,8 @@
         unrate: numOf('unrate','forecast'),
         nfp: numOf('nfp','forecast'),
         ppi: numOf('ppi','forecast'),
-        fed: (ev.fed && isValidNum(ev.fed.actual)) ? { lo: null, hi: ev.fed.actual } : null,
+        // ค่าคาดของรอบล่าสุด (ไม่ใช่ผลจริง ไม่งั้นการ์ดจะ "ตรงคาด" เสมอ หรือ "ผ่อนคลายกว่าคาด" ตอน FRED ยังช้า)
+        fed: (ev.fed && isValidNum(ev.fed.forecast)) ? { lo: null, hi: ev.fed.forecast } : (ev.fed && isValidNum(ev.fed.actual)) ? { lo: null, hi: ev.fed.actual } : null,
         actuals: {
           cpi: numOf('cpi','actual'), coreCpi: numOf('coreCpi','actual'),
           unrate: numOf('unrate','actual'), nfp: numOf('nfp','actual'),
@@ -1559,7 +1577,12 @@
         const dir = up ? 'ขึ้น' : 'ลด';
         accent = up ? RED : GREEN;
         verdict = (up ? '🔴 ' : '🟢 ') + tr(dir + 'ดอกเบี้ย ', up ? 'Rate hike ' : 'Rate cut ') + Math.abs(d.upper.changePp).toFixed(2) + 'pp';
-        body += tr(' — FOMC ' + dir + 'เมื่อ ' + esc(thMonth(since)) + ' (มีผลมาระยะหนึ่งแล้ว)', ' — the FOMC ' + (up ? 'raised' : 'cut') + ' rates in ' + esc(thMonth(since)) + ' (already in effect for a while)');
+        if(age != null && age <= 3) body += tr(' — FOMC ' + dir + 'ดอกเบี้ยในการประชุมล่าสุด', ' — the FOMC ' + (up ? 'raised' : 'cut') + ' rates at its latest meeting');
+        else body += tr(' — FOMC ' + dir + 'เมื่อ ' + esc(thMonth(since)) + ' (มีผลมาระยะหนึ่งแล้ว)', ' — the FOMC ' + (up ? 'raised' : 'cut') + ' rates in ' + esc(thMonth(since)) + ' (already in effect for a while)');
+        if(isValidNum(d.upper.prevValue)){
+          const pLo = isValidNum(d.lower.prevValue) ? d.lower.prevValue : d.upper.prevValue - 0.25;
+          body += tr(' · กรอบก่อนหน้า ', ' · previous range ') + pLo.toFixed(2) + '–' + d.upper.prevValue.toFixed(2) + '%';
+        }
       }else{
         body += since ? tr(' — ยังไม่ขยับตั้งแต่ ', ' — unchanged since ') + esc(thMonth(since)) : '';
         if(meetings != null) body += tr(' (ผ่านการประชุม FOMC มาแล้ว ' + meetings + ' ครั้ง)', ' (' + meetings + ' FOMC meeting' + (meetings === 1 ? '' : 's') + ' since)');

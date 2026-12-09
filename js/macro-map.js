@@ -76,7 +76,9 @@
 
   const D = { fred: null, mk: null, ex: null, mm: null, btc: null, gold: null };
   const S = (k) => D.mk && D.mk.series && D.mk.series[k];
-  const it = (src, k) => D[src] && (src === 'fred' ? D.fred[k] : D[src].items && D[src].items[k]);
+  // fred: same Investing.com overlay as the Overview card (e.g. the new Fed range on FOMC day, before FRED has it)
+  const fredLive = () => (typeof window.withLiveActuals === 'function' ? window.withLiveActuals(D.fred) : D.fred) || D.fred;
+  const it = (src, k) => D[src] && (src === 'fred' ? fredLive()[k] : D[src].items && D[src].items[k]);
 
   // Each reader returns { v: big text, s: small text, score, th, en } (score null = not scored)
   const READ = {
