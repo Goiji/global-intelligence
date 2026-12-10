@@ -139,3 +139,13 @@ test('wired: calendar row jumps to the card, tilt table has the oil vote, site n
   const NEWS = fs.readFileSync(path.join(__dirname, '../js/site-news.js'), 'utf8');
   assert.match(NEWS, /go: 'oilStocks'/);
 });
+
+test('parseEiaWeekly reads EIA history rows (both quote styles, January week in a December row)', () => {
+  const row = (label, cells, q = "'") => `<tr>\r <td class=${q}B6${q}>&nbsp;&nbsp;${label}</td>` + cells.map(([d, v]) => `\r <td class=${q}B5${q}>${d}&nbsp;</td>\r <td class=${q}B3${q}>${v}&nbsp;&nbsp;&nbsp;</td>`).join('') + '</tr>';
+  const html = row('2025-Dec', [['12/26', '420,100'], ['01/02', '421,000'], ['&nbsp;', '&nbsp;']]) +
+    row('2026-Nov', [['11/27', '422,194']], '"') + row('2026-Dec', [['12/04', '424,555']], '"');
+  const obs = T.parseEiaWeekly(html);
+  assert.deepEqual(obs.map((o) => o.date), ['2026-12-04', '2026-11-27', '2026-01-02', '2025-12-26']);
+  assert.equal(obs[0].value, 424555);
+  assert.throws(() => T.parseEiaWeekly('<html>Access Restricted</html>'), /no weekly rows/);
+});

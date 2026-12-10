@@ -3214,8 +3214,8 @@
     const note = el('econExtraNote');
     if(note && EXTRA){
       const errs = EXTRA.__errors ? Object.keys(EXTRA.__errors) : [];
-      note.textContent = tr('ที่มา: ยอดขายบ้าน NAR · ดอกเบี้ยบ้าน Freddie Mac · ค้าปลีก Census · Breakeven และ Real Yield ผ่าน FRED · ISM และค่าคาดจาก Investing.com · GDP (BEA), JOLTS และอัตราว่างงานสำหรับ Sahm Rule (BLS), ความเชื่อมั่นผู้บริโภค (มหาวิทยาลัยมิชิแกน) ผ่าน FRED · สต็อกน้ำมัน EIA ผ่าน FRED (ค่าคาดน้ำมันดิบจาก Investing.com) · กราฟเล็ก = ย้อนหลัง 12 เดือน (GDP 8 ไตรมาส)',
-        'Sources: home sales NAR · mortgage rates Freddie Mac · retail sales Census · breakevens and real yield via FRED · ISM and forecasts from Investing.com · GDP (BEA), JOLTS and the unemployment rate behind the Sahm rule (BLS), consumer sentiment (University of Michigan) via FRED · oil stocks EIA via FRED (crude forecast from Investing.com) · mini charts = last 12 months (GDP: 8 quarters)');
+      note.textContent = tr('ที่มา: ยอดขายบ้าน NAR · ดอกเบี้ยบ้าน Freddie Mac · ค้าปลีก Census · Breakeven และ Real Yield ผ่าน FRED · ISM และค่าคาดจาก Investing.com · GDP (BEA), JOLTS และอัตราว่างงานสำหรับ Sahm Rule (BLS), ความเชื่อมั่นผู้บริโภค (มหาวิทยาลัยมิชิแกน) ผ่าน FRED · สต็อกน้ำมันจาก EIA โดยตรง (ค่าคาดน้ำมันดิบจาก Investing.com) · กราฟเล็ก = ย้อนหลัง 12 เดือน (GDP 8 ไตรมาส)',
+        'Sources: home sales NAR · mortgage rates Freddie Mac · retail sales Census · breakevens and real yield via FRED · ISM and forecasts from Investing.com · GDP (BEA), JOLTS and the unemployment rate behind the Sahm rule (BLS), consumer sentiment (University of Michigan) via FRED · oil stocks straight from EIA (crude forecast from Investing.com) · mini charts = last 12 months (GDP: 8 quarters)');
       const warn = el('econExtraWarn');
       if(warn) warn.textContent = errs.length ? tr('⚠️ ยังดึงไม่ได้: ', '⚠️ Not available right now: ') + errs.join(', ') : '';
     }

@@ -30,9 +30,11 @@
 //                has marked the start of every US recession since 1970.
 //   • umich      University of Michigan consumer sentiment index (monthly) — FRED UMCSENT.
 //   • oilStocks  US commercial oil inventories from the EIA Weekly Petroleum Status Report (Wednesday
-//                10:30 ET, for the week that ended the Friday before) — FRED WCESTUS1 (crude oil, excl.
-//                the Strategic Petroleum Reserve), WGTSTUS1 (total motor gasoline) and WDISTUS1
-//                (distillate fuel oil = diesel + heating oil), in thousand barrels. Carries each
+//                10:30 ET, for the week that ended the Friday before) — EIA's own history pages
+//                (www.eia.gov/dnav/pet/hist/LeafHandler.ashx) for WCESTUS1 (crude oil, excl. the
+//                Strategic Petroleum Reserve), WGTSTUS1 (total motor gasoline) and WDISTUS1 (distillate
+//                fuel oil = diesel + heating oil), in thousand barrels. FRED does not carry these series
+//                (WCESTUS1 there is HTTP 400), and ir.eia.gov's CSV tables answer 403. Carries each
 //                product's weekly change, the 3-product total, the 4-week total change and crude vs
 //                its 5-year average for the same week (the comparison EIA itself quotes). `hist` = the
 //                3 products' combined stock level (million barrels), weekly, about a year.
@@ -555,14 +557,43 @@ async function loadUmich(apiKey, deadline) {
   return { ...levelSummary(obs, RANGE.umich, { digits: 1 }), source };
 }
 
+const EIA_LEAF = 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&f=W&s=';
+const EIA_IDS = { crude: 'WCESTUS1', gasoline: 'WGTSTUS1', distillates: 'WDISTUS1' };
+// EIA weekly history page → [{ date, value }] newest first. Each table row starts with a
+// "2026-Dec" cell, then pairs of "12/04" + "424,555" cells (the week-ending Friday and the stock).
+function parseEiaWeekly(html) {
+  const out = [];
+  const rx = /<td class=['"]?(B6|B5|B3)['"]?[^>]*>([^<]*)<\/td>/gi;
+  let year = null, month = null, md = null, m;
+  while ((m = rx.exec(String(html || '')))) {
+    const text = m[2].replace(/&nbsp;/g, ' ').trim();
+    if (m[1].toUpperCase() === 'B6') {
+      const ym = /^(\d{4})-([A-Za-z]{3})/.exec(text);
+      year = ym ? Number(ym[1]) : null;
+      month = ym ? MONTHS.findIndex((x) => x.startsWith(ym[2].toLowerCase())) + 1 : null;
+      md = null;
+    } else if (m[1].toUpperCase() === 'B5') {
+      const d = /^(\d{2})\/(\d{2})$/.exec(text);
+      md = d && year ? [Number(d[1]), Number(d[2])] : null;
+    } else if (md) {
+      const v = parseFloat(text.replace(/,/g, ''));
+      // a row is labelled by its first week's month; a January week inside a December row is next year
+      const y = month === 12 && md[0] === 1 ? year + 1 : year;
+      if (isFinite(v)) out.push({ date: `${y}-${String(md[0]).padStart(2, '0')}-${String(md[1]).padStart(2, '0')}`, value: v });
+      md = null;
+    }
+  }
+  out.sort((a, b) => b.date.localeCompare(a.date));
+  if (!out.length) throw new Error('no weekly rows in the EIA page');
+  return out;
+}
+
 async function loadOilStocks(apiKey, deadline) {
-  const start = daysAgoIso(365 * 5 + 40);
-  const ids = { crude: 'WCESTUS1', gasoline: 'WGTSTUS1', distillates: 'WDISTUS1' };
-  const got = await Promise.allSettled(OIL_PRODUCTS.map((k) => fredObs(ids[k], { apiKey, deadline, start })));
-  if (got[0].status !== 'fulfilled') throw got[0].reason;
+  const got = await Promise.allSettled(OIL_PRODUCTS.map((k) => fetchText(EIA_LEAF + EIA_IDS[k], deadline, 'text/html').then(parseEiaWeekly)));
+  if (got[0].status !== 'fulfilled') throw new Error('eia ' + EIA_IDS.crude + ': ' + got[0].reason.message);
   const series = {};
-  got.forEach((r, i) => { if (r.status === 'fulfilled') series[OIL_PRODUCTS[i]] = r.value.obs; });
-  return { ...oilStocksSummary(series), source: got[0].value.source };
+  got.forEach((r, i) => { if (r.status === 'fulfilled') series[OIL_PRODUCTS[i]] = r.value; });
+  return { ...oilStocksSummary(series), source: 'eia' };
 }
 
 async function buildPayload(apiKey) {
@@ -655,6 +686,7 @@ module.exports.__test = {
   joltsSummary,
   sahmFromUnrate,
   oilStocksSummary,
+  parseEiaWeekly,
   parseSbcharts,
   summaryFromReleases,
   releaseFor,
