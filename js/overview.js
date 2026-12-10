@@ -2990,6 +2990,30 @@
       : v >= 60 ? extraVerdict('🟡', 'กังวลบ้าง', 'Somewhat worried')
       : extraVerdict('🔴', 'กังวลมาก มักใช้จ่ายระวังขึ้น', 'Very worried: tends to spend more carefully');
   }
+  // สต็อกน้ำมันสหรัฐ: สีตามผลรวมที่เปลี่ยนใน 1 สัปดาห์ของ น้ำมันดิบ+เบนซิน+ดีเซล (ล้านบาร์เรล)
+  // เพิ่ม = ของล้น ราคาน้ำมันมักอ่อน เงินเฟ้อเบาลง (สีเขียว) · ลด = ของตึง กดดันเงินเฟ้อ (สีแดง) · ตารางน้ำหนักสินทรัพย์ใช้เกณฑ์เดียวกัน
+  var OIL_MOVE = 3;
+  function oilStocksVerdict(total){
+    return total >= OIL_MOVE ? extraVerdict('🟢', 'ของล้น ราคาน้ำมันมักอ่อน เงินเฟ้อเบาลง', 'Plenty of oil: prices tend to soften, inflation eases')
+      : total <= -OIL_MOVE ? extraVerdict('🔴', 'ของตึง ราคาน้ำมันมักขึ้น กดดันเงินเฟ้อ', 'Tight supply: prices tend to rise, pressure on inflation')
+      : extraVerdict('🟡', 'ทรงตัว', 'Steady');
+  }
+  // "+2.4M บาร์เรล" (ล้านบาร์เรล มีเครื่องหมาย)
+  function fmtBarrels(mb){
+    if(!isValidNum(mb)) return '–';
+    const t = Math.abs(mb).toFixed(1);
+    return (t === '0.0' ? '±' : mb > 0 ? '+' : '−') + t + tr(' ล้านบาร์เรล', 'M barrels');
+  }
+  function fmtBarrelsShort(mb){ return isValidNum(mb) ? (Math.abs(mb).toFixed(1) === '0.0' ? '±' : mb > 0 ? '+' : '−') + Math.abs(mb).toFixed(1) + 'M' : '–'; }
+  // ค่าคาดของน้ำมันดิบจาก Investing.com (/consensus → crude) ใช้ได้ก็ต่อเมื่อเป็นรอบเดียวกับข้อมูลบนการ์ด:
+  // ประกาศวันพุธ/พฤหัสฯ หลังสัปดาห์ที่จบวันศุกร์ (ห่าง 3–8 วัน) · ถ้าห่างกว่านั้นแปลว่า Investing.com มีรอบใหม่กว่าแล้ว
+  function oilCrudeRelease(oil, c){
+    if(!oil || !c || !isValidNum(c.actual) || !/^\d{4}-\d{2}-\d{2}$/.test(String(c.releaseDate || ''))) return null;
+    const gap = dayDiff(c.releaseDate, oil.date);
+    if(gap >= 3 && gap <= 8) return { same: true, actual: c.actual / 1e6, forecast: isValidNum(c.forecast) ? c.forecast / 1e6 : null, releaseDate: c.releaseDate };
+    if(gap > 8 && gap <= 20) return { same: false, actual: c.actual / 1e6, forecast: isValidNum(c.forecast) ? c.forecast / 1e6 : null, releaseDate: c.releaseDate };
+    return null;
+  }
   // "Q3 2026" จากวันแรกของไตรมาส
   function quarterLabel(date){
     const m = /^(\d{4})-(\d{2})/.exec(String(date || ''));
@@ -3000,7 +3024,7 @@
     return near ? tr('ตรงคาด', 'in line') : dev > 0 ? tr('สูงกว่าคาด', 'above forecast') : tr('ต่ำกว่าคาด', 'below forecast');
   }
   window.extraVerdicts = { homeSales: homeSalesVerdict, mortgage: mortgageVerdict, retail: retailVerdict, ism: ismVerdict, breakeven: breakevenVerdict,
-    gdp: gdpVerdict, jolts: joltsVerdict, sahm: sahmVerdict, umich: umichVerdict, quarterLabel: quarterLabel };   // tests
+    gdp: gdpVerdict, jolts: joltsVerdict, sahm: sahmVerdict, umich: umichVerdict, oilStocks: oilStocksVerdict, oilCrudeRelease: oilCrudeRelease, quarterLabel: quarterLabel };   // tests
 
   // Real Yield 10 ปี (DFII10) — เกณฑ์เดียว ใช้ทั้งสีการ์ดและกล่องวิเคราะห์ · ทิศทาง 1 เดือนสำคัญกว่าระดับ
   var RY_FAST = 0.25, RY_HIGH = 2, RY_LOW = 1;   // จุด % (0.25 = 25 bp)
@@ -3137,6 +3161,44 @@
       el('umichInfo').innerHTML = bits.join(' · ');
       setSpark('spUmich', um, { dec:1 });
     }
+    // ── สต็อกน้ำมันสหรัฐ (EIA รายสัปดาห์) ──
+    const oil = EXTRA && EXTRA.oilStocks;
+    if(oil && isValidNum(oil.value)){
+      const ov = oilStocksVerdict(oil.value);
+      setExtraNum('oilStocks', esc(fmtBarrelsShort(oil.value)));
+      toneNum('oilStocks', ov.accent);
+      const bits = [ov.dot + ' ' + ov.label, tr('รวม 3 ชนิด (ล้านบาร์เรล) สัปดาห์ที่จบ ', 'all 3 (million barrels), week to ') + esc(thDay(oil.date))];
+      if(isValidNum(oil.total4w)) bits.push(tr('รวม 4 สัปดาห์ ', '4 weeks in total ') + '<b>' + esc(fmtBarrelsShort(oil.total4w)) + '</b>');
+      el('oilStocksInfo').innerHTML = bits.join(' · ');
+      const P = oil.products || {};
+      const rel = oilCrudeRelease(oil, LIVE_CONS && LIVE_CONS.crude);
+      const part = (k, th, en) => {
+        const p = P[k];
+        if(!p || !isValidNum(p.change)) return '';
+        const col = p.change >= 0.05 ? 'var(--good)' : p.change <= -0.05 ? 'var(--bad)' : 'inherit';
+        let t = tr(th, en) + ' <b style="color:' + col + '">' + esc(fmtBarrelsShort(p.change)) + '</b>';
+        if(k === 'crude' && rel && rel.same && isValidNum(rel.forecast)){
+          const dev = p.change - rel.forecast;
+          t += ' (' + tr('คาด ', 'forecast ') + esc(fmtBarrelsShort(rel.forecast)) + ', ' + surpriseWord(dev, Math.abs(dev) < 0.15) + ')';
+        }
+        return t;
+      };
+      const parts = [part('crude', 'น้ำมันดิบ', 'Crude'), part('gasoline', 'เบนซิน', 'Gasoline'), part('distillates', 'ดีเซล', 'Diesel')].filter(Boolean);
+      let extra = '';
+      if(P.crude && isValidNum(oil.crudeVsAvg5Pct)){
+        const pct = oil.crudeVsAvg5Pct;
+        extra = tr('น้ำมันดิบในคลัง ', 'Crude in storage ') + esc(P.crude.level.toFixed(1)) + tr(' ล้านบาร์เรล ', 'M barrels, ')
+          + (Math.abs(pct) < 0.5 ? tr('ใกล้ค่าเฉลี่ย 5 ปี', 'near its 5-year average') : (pct > 0 ? tr('สูงกว่า', '') : tr('ต่ำกว่า', '')) + tr('ค่าเฉลี่ย 5 ปีช่วงเดียวกัน ', '') + Math.abs(pct).toFixed(1) + '%' + (pct > 0 ? tr('', ' above the 5-year average for this week') : tr('', ' below the 5-year average for this week')));
+      }
+      let fresh = '';
+      if(rel && !rel.same){
+        // Investing.com มีรอบใหม่กว่าข้อมูลบนการ์ด (FRED ยังไม่อัปเดต) → บอกตัวเลขน้ำมันดิบรอบใหม่ไว้ก่อน
+        fresh = '🆕 ' + tr('ประกาศ ', 'Released ') + esc(thDay(rel.releaseDate)) + ': ' + tr('น้ำมันดิบ ', 'crude ') + '<b>' + esc(fmtBarrelsShort(rel.actual)) + '</b>'
+          + (isValidNum(rel.forecast) ? ' (' + tr('คาด ', 'forecast ') + esc(fmtBarrelsShort(rel.forecast)) + ')' : '') + tr(' · เบนซิน/ดีเซลจะตามมาเร็วๆ นี้', ' · gasoline/diesel coming shortly');
+      }
+      el('oilStocksParts').innerHTML = [parts.join(' · '), extra, fresh].filter(Boolean).join('<br>');
+      setSpark('spOilStocks', oil, { dec:0, cap: tr('สต็อกรวม 12 เดือน', 'total stocks, 12 months') });
+    }
     // ── Real Yield 10 ปี (รายวัน) · สีจาก realYieldVerdict() ตัวเดียวกับกล่องวิเคราะห์ ──
     const ry = EXTRA && EXTRA.ry10;
     if(ry && isValidNum(ry.value)){
@@ -3152,8 +3214,8 @@
     const note = el('econExtraNote');
     if(note && EXTRA){
       const errs = EXTRA.__errors ? Object.keys(EXTRA.__errors) : [];
-      note.textContent = tr('ที่มา: ยอดขายบ้าน NAR · ดอกเบี้ยบ้าน Freddie Mac · ค้าปลีก Census · Breakeven และ Real Yield ผ่าน FRED · ISM และค่าคาดจาก Investing.com · GDP (BEA), JOLTS และอัตราว่างงานสำหรับ Sahm Rule (BLS), ความเชื่อมั่นผู้บริโภค (มหาวิทยาลัยมิชิแกน) ผ่าน FRED · กราฟเล็ก = ย้อนหลัง 12 เดือน (GDP 8 ไตรมาส)',
-        'Sources: home sales NAR · mortgage rates Freddie Mac · retail sales Census · breakevens and real yield via FRED · ISM and forecasts from Investing.com · GDP (BEA), JOLTS and the unemployment rate behind the Sahm rule (BLS), consumer sentiment (University of Michigan) via FRED · mini charts = last 12 months (GDP: 8 quarters)');
+      note.textContent = tr('ที่มา: ยอดขายบ้าน NAR · ดอกเบี้ยบ้าน Freddie Mac · ค้าปลีก Census · Breakeven และ Real Yield ผ่าน FRED · ISM และค่าคาดจาก Investing.com · GDP (BEA), JOLTS และอัตราว่างงานสำหรับ Sahm Rule (BLS), ความเชื่อมั่นผู้บริโภค (มหาวิทยาลัยมิชิแกน) ผ่าน FRED · สต็อกน้ำมัน EIA ผ่าน FRED (ค่าคาดน้ำมันดิบจาก Investing.com) · กราฟเล็ก = ย้อนหลัง 12 เดือน (GDP 8 ไตรมาส)',
+        'Sources: home sales NAR · mortgage rates Freddie Mac · retail sales Census · breakevens and real yield via FRED · ISM and forecasts from Investing.com · GDP (BEA), JOLTS and the unemployment rate behind the Sahm rule (BLS), consumer sentiment (University of Michigan) via FRED · oil stocks EIA via FRED (crude forecast from Investing.com) · mini charts = last 12 months (GDP: 8 quarters)');
       const warn = el('econExtraWarn');
       if(warn) warn.textContent = errs.length ? tr('⚠️ ยังดึงไม่ได้: ', '⚠️ Not available right now: ') + errs.join(', ') : '';
     }
@@ -3166,7 +3228,7 @@
       const j = await r.json();
       if(!j || !j.items) throw new Error((j && j.error) || 'HTTP ' + r.status);
       EXTRA = Object.assign({}, j.items, { __errors: j.errors || null });
-      try{ giPub('extra', { ry10: EXTRA.ry10, be10: EXTRA.be10, ism: extraView('ismMfg'), gdp: EXTRA.gdp, jolts: EXTRA.jolts, sahm: EXTRA.sahm, umich: EXTRA.umich }); }catch(e){}
+      try{ giPub('extra', { ry10: EXTRA.ry10, be10: EXTRA.be10, ism: extraView('ismMfg'), gdp: EXTRA.gdp, jolts: EXTRA.jolts, sahm: EXTRA.sahm, umich: EXTRA.umich, oil: EXTRA.oilStocks }); }catch(e){}
       const nextIn = (isValidNum(j.ttl) && j.ttl > 0) ? Math.min(j.ttl * 1000, EXTRA_POLL_MS) : EXTRA_POLL_MS;
       extraNextAt = Date.now() + Math.max(nextIn, 60 * 1000);
     }catch(e){
@@ -3419,7 +3481,8 @@
     fomc:  ['FOMC meeting: rate decision', 'Fed statement + press conference'],
     retail: ['US Retail Sales', 'Advance Retail Sales (Census)'],
     ismMfg: ['ISM Manufacturing PMI', 'above 50 = expanding'],
-    ismSvc: ['ISM Services PMI', 'above 50 = expanding']
+    ismSvc: ['ISM Services PMI', 'above 50 = expanding'],
+    oil:   ['US oil stocks (EIA, weekly)', 'crude · gasoline · diesel']
   } : {
     cpi:   ['CPI เงินเฟ้อสหรัฐฯ', 'Consumer Price Index'],
     jobs:  ['ตัวเลขจ้างงาน (Non-farm Payrolls)', 'Employment Situation · อัตราว่างงาน'],
@@ -3431,7 +3494,8 @@
     fomc:  ['ประชุม FOMC — ประกาศดอกเบี้ย', 'Fed statement + แถลงข่าว'],
     retail: ['ยอดค้าปลีกสหรัฐฯ', 'Retail Sales (Census)'],
     ismMfg: ['ISM ภาคการผลิต', 'เกิน 50 = ขยายตัว'],
-    ismSvc: ['ISM ภาคบริการ', 'เกิน 50 = ขยายตัว']
+    ismSvc: ['ISM ภาคบริการ', 'เกิน 50 = ขยายตัว'],
+    oil:   ['สต็อกน้ำมันสหรัฐ (EIA รายสัปดาห์)', 'น้ำมันดิบ · เบนซิน · ดีเซล']
   };
   const CAL_HIGH = { cpi:1, jobs:1, fomc:1, pce:1 };
   const TH_DOW = EN ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] : ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
@@ -3445,7 +3509,7 @@
   }
   // ค่าคาดของรอบนั้น (ถ้า Investing.com มีแล้ว) ต่อท้ายรายการในปฏิทิน — วันที่ต้องตรงกัน ±1 วัน
   const CAL_FORECAST_KEYS = { cpi:[['cpi','CPI YoY'], ['coreCpi','Core']], ppi:[['ppi','MoM']], jobs:[['nfp','NFP'], ['unrate',tr('ว่างงาน','Unemployment')]], fomc:[['fed',tr('ดอกเบี้ย','Rate')]], claims:[['claims','Claims']],
-    retail:[['retail','MoM']], ismMfg:[['ismMfg','PMI']], ismSvc:[['ismSvc','PMI']] };
+    retail:[['retail','MoM']], ismMfg:[['ismMfg','PMI']], ismSvc:[['ismSvc','PMI']], oil:[['crude',tr('น้ำมันดิบ','Crude')]] };
   function calForecast(e){
     try{
       const parts = (CAL_FORECAST_KEYS[e.key] || []).map(([k, label]) => {
@@ -3458,7 +3522,7 @@
   }
   // แถวในปฏิทินที่มีการ์ดตัวเลขบนหน้านี้ → กดแล้วเลื่อนไปการ์ดนั้น (แถวที่ไม่มีการ์ดกดไม่ได้)
   const CAL_CARD = { cpi:'cpiYoy', jobs:'nfp', ppi:'ppiHead', claims:'claims', pce:'corePce', fomc:'fedRange',
-    retail:'retailSales', ismMfg:'ismMfg', ismSvc:'ismSvc', gdp:'gdp', jolts:'jolts' };
+    retail:'retailSales', ismMfg:'ismMfg', ismSvc:'ismSvc', gdp:'gdp', jolts:'jolts', oil:'oilStocks' };
   function calTarget(key){ const id = CAL_CARD[key]; const n = id && el(id); return n && n.closest && n.closest('.metric') ? id : ''; }
   (function(){
     const box = el('calList'); if(!box || !box.addEventListener) return;
@@ -3478,7 +3542,8 @@
   // บรรทัดในกระดิ่งเมื่อตัวเลขออก: "จ้างงานใหม่ (NFP) −6,000 ตำแหน่ง · คาด +92,000 → ต่ำกว่าคาด 98,000"
   const CAL_ALERT_NAME = { cpi:['เงินเฟ้อ CPI (ต่อปี)', 'CPI inflation (YoY)'], coreCpi:['CPI พื้นฐาน (ต่อปี)', 'Core CPI (YoY)'], ppi:['PPI ราคาผู้ผลิต (ต่อเดือน)', 'PPI (MoM)'],
     nfp:['จ้างงานใหม่ (NFP)', 'New jobs (NFP)'], unrate:['อัตราว่างงาน', 'Unemployment rate'], fed:['ดอกเบี้ย Fed (ขอบบน)', 'Fed rate (upper bound)'],
-    claims:['คนขอรับสวัสดิการว่างงาน', 'Jobless claims'], retail:['ยอดค้าปลีก (ต่อเดือน)', 'Retail sales (MoM)'], ismMfg:['ISM ภาคการผลิต', 'ISM manufacturing'], ismSvc:['ISM ภาคบริการ', 'ISM services'] };
+    claims:['คนขอรับสวัสดิการว่างงาน', 'Jobless claims'], retail:['ยอดค้าปลีก (ต่อเดือน)', 'Retail sales (MoM)'], ismMfg:['ISM ภาคการผลิต', 'ISM manufacturing'], ismSvc:['ISM ภาคบริการ', 'ISM services'],
+    crude:['สต็อกน้ำมันดิบสหรัฐ (ต่อสัปดาห์)', 'US crude stocks (weekly)'] };
   function calReleaseLine(k, actual, forecast){
     const nm = CAL_ALERT_NAME[k] ? tr(CAL_ALERT_NAME[k][0], CAL_ALERT_NAME[k][1]) : k;
     let line = nm + ' ' + fmtForecast(k, actual);
@@ -3582,7 +3647,7 @@
   var CAL_EVENTS = [];
   const NEXT_CAL_KEY = { cpi:'cpi', coreCpi:'cpi', ppi:'ppi', unrate:'jobs', nfp:'jobs', fed:'fomc', claims:'claims', pce:'pce',
     retail:'retail', homeSales:'homeSales', ismMfg:'ismMfg', ismSvc:'ismSvc', mort30:'mort', mort15:'mort',
-    gdp:'gdp', jolts:'jolts', sahm:'jobs' };
+    gdp:'gdp', jolts:'jolts', sahm:'jobs', crude:'oil' };
   // เวลาประกาศปกติ (นิวยอร์ก) — ใช้เมื่อมีแค่วันที่จาก Investing.com ไม่มีในปฏิทิน
   const NEXT_DEFAULT_ET = { retail:[8, 30], homeSales:[10, 0], ismMfg:[10, 0], ismSvc:[10, 0], mort30:[12, 0], mort15:[12, 0] };
   // ตัวที่ตลาดไม่มีค่าคาด → ไม่ต้องเขียน "ยังไม่มีค่าคาด"
@@ -3671,6 +3736,7 @@
     if(key === 'retail') return signedPct(v, 1) + '%';
     if(key === 'homeSales') return (v / 1e6).toFixed(2) + 'M';
     if(key === 'ismMfg' || key === 'ismSvc') return v.toFixed(1);
+    if(key === 'crude') return fmtBarrels(v / 1e6);
     return v.toFixed(1) + '%';
   }
   // "พฤ. 13 พ.ย. 19:30 น." (เวลาไทย) · วันนี้/พรุ่งนี้ใช้คำแทนวันที่
@@ -3688,7 +3754,7 @@
     const n = nextRelease(key);
     if(!n) return '';
     const w = fmtReleaseWhen(n);
-    let fc = NO_FORECAST_KEYS[key] ? '' : isValidNum(n.forecast) ? (key === 'fed' ? tr('ตลาดคาดเพดานดอกเบี้ยรอบนี้ ', 'Forecast upper bound ') : tr('ตลาดคาด ', 'Forecast ')) + '<b>' + esc(fmtForecast(key, n.forecast)) + '</b>' : tr('ยังไม่มีค่าคาด', 'No forecast yet');
+    let fc = NO_FORECAST_KEYS[key] ? '' : isValidNum(n.forecast) ? (key === 'fed' ? tr('ตลาดคาดเพดานดอกเบี้ยรอบนี้ ', 'Forecast upper bound ') : key === 'crude' ? tr('ตลาดคาดน้ำมันดิบ ', 'Crude forecast ') : tr('ตลาดคาด ', 'Forecast ')) + '<b>' + esc(fmtForecast(key, n.forecast)) + '</b>' : tr('ยังไม่มีค่าคาด', 'No forecast yet');
     if(key === 'cpi' && isValidNum(n.forecast)){
       const core = nextRelease('coreCpi');
       if(core && isValidNum(core.forecast) && core.date === n.date) fc += ' (Core ' + esc(fmtForecast('coreCpi', core.forecast)) + ')';
@@ -3710,7 +3776,7 @@
   function renderNextReleases(){
     [['nextFed','fed'], ['nextCpi','cpi'], ['nextPpi','ppi'], ['nextUnrate','unrate'], ['nextNfp','nfp'], ['nextClaims','claims'], ['nextPce','pce'],
      ['nextHomeSales','homeSales'], ['nextMort30','mort30'], ['nextMort15','mort15'], ['nextRetail','retail'], ['nextIsmMfg','ismMfg'], ['nextIsmSvc','ismSvc'],
-     ['nextGdp','gdp'], ['nextJolts','jolts'], ['nextSahm','sahm']].forEach(([id, key]) => {
+     ['nextGdp','gdp'], ['nextJolts','jolts'], ['nextSahm','sahm'], ['nextOilStocks','crude']].forEach(([id, key]) => {
       const node = el(id);
       if(!node) return;
       const h = nextReleaseHtml(key);

@@ -39,7 +39,7 @@ test('a risk-off mix turns stocks/BTC red and bonds/gold green, and every vote s
       dollar: ser(end, 100, 102), spxew: { rel1m: -2.1 }, usjp10y: Object.assign(ser(end, 3.0, 2.6), { chg1m: -0.4 })
     },
     extra: { ry10: { value: 2.1, change1m: -0.3 }, be10: { value: 2.6 }, ism: { value: 48.5 },
-      gdp: { value: -0.6, date: '2026-07-01' }, jolts: { value: 6200, perUnemployed: 0.82 }, sahm: { value: 0.6, change: 0.15 }, umich: { value: 52 } },
+      gdp: { value: -0.6, date: '2026-07-01' }, jolts: { value: 6200, perUnemployed: 0.82 }, sahm: { value: 0.6, change: 0.15 }, umich: { value: 52 }, oil: { value: 8.1, total4w: 14 } },
     btcScore: { v: 3.2 }, dvol: ser(end, 50, 82), etf: { sum5: -900 }, gex: { total: -5e6 }, stable: { key: 'out', p30: -2 },
     pi: { v: 0.95, ch: 0.08, sinceCross: null }, cot: { pct: -4, am: 9000 },
     credit: { ccc: { v: 12.5, ch1m: 1.6 }, b: { v: 5.2, ch1m: 0.9 }, bb: { v: 2.9, ch1m: 0.6 }, bbb: { v: 1.6, ch1m: 0.3 } }

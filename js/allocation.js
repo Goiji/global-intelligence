@@ -1,6 +1,6 @@
 // ⚖️ ตารางน้ำหนักสินทรัพย์ (Asset tilt) — สรุปจากตัวชี้วัดที่มีอยู่แล้วบนเว็บ ไม่ได้ดึงข้อมูลใหม่เอง
 // สคริปต์อื่นส่งค่าเข้ามาทาง window.GI_SIG แล้วเรียก window.giAllocUpdate(key):
-//   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM / GDP / JOLTS / Sahm / UMich)
+//   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM / GDP / JOLTS / Sahm / UMich / สต็อกน้ำมัน)
 //   btc.js      → btcScore, dvol, etf, stable, gex
 //   btc-onchain.js → pi (Pi Cycle Top: ดึงเฉพาะราคารายวันหลังหน้าโหลด แม้ยังไม่เปิดแท็บ BTC)
 //                    cot (รายงาน COT ของ CFTC: ฟิวเจอร์ส BTC ใน CME ดึงหลังหน้าโหลดเช่นกัน)
@@ -56,6 +56,7 @@
     if(X.jolts && isNum(X.jolts.perUnemployed)) s.jolts = { v: X.jolts.perUnemployed };
     if(X.sahm && isNum(X.sahm.value)) s.sahm = { v: X.sahm.value, ch: isNum(X.sahm.change) ? X.sahm.change : null };
     if(X.umich && isNum(X.umich.value)) s.umich = { v: X.umich.value };
+    if(X.oil && isNum(X.oil.value)) s.oil = { v: X.oil.value, m4: isNum(X.oil.total4w) ? X.oil.total4w : null };
     if(isNum(lat('us10y')) && isNum(lat('us2y'))){
       s.curve = { v: Math.round((lat('us10y') - lat('us2y')) * 100) / 100 };
     }
@@ -189,6 +190,20 @@
         if(x.v >= 80){ o.now = { spx: 1 }; o.nowWhy = tr('80 ขึ้นไป: คนมั่นใจ ใช้จ่ายดี', '80 or more: confident consumers keep spending'); }
         else if(x.v < 60){ o.now = { bond: 1 }; o.nowWhy = tr('ต่ำกว่า 60: คนกังวลมาก มักใช้จ่ายน้อยลง บอนด์ได้เปรียบ', 'below 60: very worried consumers tend to spend less, bonds favoured'); }
         else o.nowWhy = tr('60–80: กังวลบ้าง', '60–80: somewhat worried');
+        return o;
+      } },
+    // สต็อกน้ำมันสหรัฐ (EIA): เกณฑ์ "ตอนนี้" = สีบนการ์ด (รวม 3 ชนิดเปลี่ยน ±3 ล้านบาร์เรลใน 1 สัปดาห์)
+    { key: 'oil', go: 'oilStocks', name: tr('สต็อกน้ำมันสหรัฐ', 'US oil stocks'),
+      watch: { now: ['bond'], next: ['bond'] },
+      read(x){
+        const mb = (v) => sgn(v, 1) + tr(' ล้านบาร์เรล', 'M barrels');
+        const o = { txt: tr('สัปดาห์ล่าสุด ', 'last week ') + mb(x.v) + (isNum(x.m4) ? tr(' · 4 สัปดาห์ ', ' · 4 weeks ') + mb(x.m4) : '') };
+        if(x.v >= 3){ o.now = { bond: 1 }; o.nowWhy = tr('เพิ่ม 3 ล้านบาร์เรลขึ้นไป: ของล้น น้ำมันมักถูกลง เงินเฟ้อเบาลง บอนด์ได้เปรียบ', 'up 3M barrels or more: plenty of oil, prices tend to fall, inflation eases, bonds favoured'); }
+        else if(x.v <= -3){ o.now = { bond: -1 }; o.nowWhy = tr('ลด 3 ล้านบาร์เรลขึ้นไป: ของตึง น้ำมันมักแพงขึ้น กดดันเงินเฟ้อ บอนด์เสียเปรียบ', 'down 3M barrels or more: tight supply, prices tend to rise, inflation pressure, bonds lose out'); }
+        else o.nowWhy = tr('ขยับไม่ถึง 3 ล้านบาร์เรล: ทรงตัว', 'moved less than 3M barrels: steady');
+        if(isNum(x.m4) && x.m4 >= 10){ o.next = { bond: 1 }; o.nextWhy = tr('4 สัปดาห์เพิ่ม 10 ล้านบาร์เรลขึ้นไป: ของกำลังล้นขึ้นเรื่อยๆ', 'up 10M barrels or more over 4 weeks: oil keeps piling up'); }
+        else if(isNum(x.m4) && x.m4 <= -10){ o.next = { bond: -1 }; o.nextWhy = tr('4 สัปดาห์ลด 10 ล้านบาร์เรลขึ้นไป: ของกำลังตึงขึ้น', 'down 10M barrels or more over 4 weeks: supply getting tighter'); }
+        else o.nextWhy = isNum(x.m4) ? tr('4 สัปดาห์ขยับไม่ถึง 10 ล้านบาร์เรล', 'moved less than 10M barrels over 4 weeks') : tr('ยังไม่มีข้อมูล 4 สัปดาห์', 'no 4-week data yet');
         return o;
       } },
     { key: 'be', go: 'be10', name: tr('เงินเฟ้อคาดการณ์ 10 ปี', '10Y breakeven inflation'),

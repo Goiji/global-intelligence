@@ -15,6 +15,9 @@
 //   5. ISM Manufacturing / Services PMI (10:00 ET on the 1st / 3rd US business day of the month) —
 //      computed from that fixed rule (ISM is a private survey with no feed of its own). The page also
 //      cross-checks the date against Investing.com's next-release row.
+//   6. EIA weekly oil inventories (Weekly Petroleum Status Report, Wednesday 10:30 ET; Thursday 11:00 ET
+//      when a federal holiday falls on the Monday–Wednesday of that week) — computed from that rule,
+//      next two only, like jobless claims.
 // If 1 and 2 both fail the card still shows FOMC, so it never comes back empty.
 
 const { __test: fred } = require('./fred-data.js');
@@ -36,7 +39,7 @@ const BLS_MATCH = [
 // 9 = Advance Monthly Sales for Retail and Food Services (Census)
 const FRED_RELEASES = { 10: 'cpi', 50: 'jobs', 53: 'gdp', 54: 'pce', 9: 'retail' };
 // Usual release time (ET) when a source gives only a date.
-const DEFAULT_ET = { cpi: '08:30', jobs: '08:30', ppi: '08:30', jolts: '10:00', gdp: '08:30', pce: '08:30', fomc: '14:00', claims: '08:30', retail: '08:30', ismMfg: '10:00', ismSvc: '10:00' };
+const DEFAULT_ET = { cpi: '08:30', jobs: '08:30', ppi: '08:30', jolts: '10:00', gdp: '08:30', pce: '08:30', fomc: '14:00', claims: '08:30', retail: '08:30', ismMfg: '10:00', ismSvc: '10:00', oil: '10:30' };
 
 let memCache = { data: null, expiresAt: 0, lastGood: null };
 
@@ -144,6 +147,45 @@ function claimsEvents(now = new Date()) {
   return fred.upcomingClaimsDates(2, now).map((date) => ({ key: 'claims', date, at: etToUtcIso(date, DEFAULT_ET.claims), source: 'dol-schedule' }));
 }
 
+// US federal holidays (observed) — used to move the EIA weekly oil report from Wednesday to Thursday.
+function nthWeekday(y, m, dow, n) { // n-th `dow` (0=Sun) of month m; n = -1 → the last one
+  if (n > 0) { let d = 1; while (new Date(Date.UTC(y, m - 1, d)).getUTCDay() !== dow) d++; return d + (n - 1) * 7; }
+  let d = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  while (new Date(Date.UTC(y, m - 1, d)).getUTCDay() !== dow) d--;
+  return d;
+}
+function isFederalHoliday(y, m, d) {
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  if (dow === 0 || dow === 6) return false;
+  const observed = (fm, fd) => {
+    // a fixed-date holiday on Saturday is observed the Friday before, on Sunday the Monday after
+    const t = new Date(Date.UTC(y, fm - 1, fd));
+    const shift = t.getUTCDay() === 6 ? -1 : t.getUTCDay() === 0 ? 1 : 0;
+    const o = new Date(t.getTime() + shift * 86400000);
+    return o.getUTCMonth() + 1 === m && o.getUTCDate() === d;
+  };
+  if (observed(1, 1) || observed(6, 19) || observed(7, 4) || observed(11, 11) || observed(12, 25)) return true;
+  if (m === 12 && d === 31 && dow === 5) return true; // next year's Jan 1 on a Saturday
+  const mon = (mm, n) => m === mm && dow === 1 && d === nthWeekday(y, mm, 1, n);
+  return mon(1, 3) || mon(2, 3) || mon(5, -1) || mon(9, 1) || mon(10, 2) || (m === 11 && dow === 4 && d === nthWeekday(y, 11, 4, 4));
+}
+// Release dates of the next `n` EIA Weekly Petroleum Status Reports from `now`.
+function oilEvents(now = new Date(), n = 2) {
+  const out = [];
+  const base = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const monday = base - ((now.getUTCDay() + 6) % 7) * 86400000;
+  for (let w = 0; out.length < n && w < n + 2; w++) {
+    const mon = monday + w * 7 * 86400000;
+    const day = (k) => new Date(mon + k * 86400000);
+    const late = [0, 1, 2].some((k) => { const t = day(k); return isFederalHoliday(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()); });
+    const date = isoDate(day(late ? 3 : 2));
+    const at = etToUtcIso(date, late ? '11:00' : DEFAULT_ET.oil);
+    if (Date.parse(at) > now.getTime() - 2 * 3600e3) out.push({ key: 'oil', date, at, source: 'eia-schedule' });
+  }
+  return out;
+}
+function isoDate(d) { return d.toISOString().slice(0, 10); }
+
 // US federal holidays that can fall in the first days of a month (when ISM publishes): New Year's
 // Day and Independence Day (each observed on the Friday/Monday when it lands on a weekend) and Labor Day.
 function isEarlyMonthHoliday(y, m, d) {
@@ -216,7 +258,7 @@ function mergeEvents(lists, now = new Date()) {
 }
 
 async function buildPayload(apiKey) {
-  const lists = [fomcEvents(), claimsEvents(), ismEvents()], sources = ['fomc', 'dol-schedule', 'ism-schedule'], errors = {};
+  const lists = [fomcEvents(), claimsEvents(), ismEvents(), oilEvents()], sources = ['fomc', 'dol-schedule', 'ism-schedule', 'eia-schedule'], errors = {};
   try { lists.push(blsEvents(await fetchText(BLS_ICS))); sources.push('bls'); }
   catch (e) { errors.bls = e.message; }
   if (apiKey) {
@@ -255,8 +297,8 @@ exports.handler = async function () {
     memCache = { data, expiresAt: now + ttl * 1000, lastGood: fetched ? data : memCache.lastGood };
     if (!fetched && memCache.lastGood) {
       // the claims dates are computed, so always take today's rather than the cached copy's
-      const kept = memCache.lastGood.events.filter((e) => e.key !== 'claims' && e.key !== 'ismMfg' && e.key !== 'ismSvc');
-      return { statusCode: 200, headers, body: JSON.stringify({ ...memCache.lastGood, events: mergeEvents([kept, claimsEvents(), ismEvents()]), stale: true }) };
+      const kept = memCache.lastGood.events.filter((e) => e.key !== 'claims' && e.key !== 'ismMfg' && e.key !== 'ismSvc' && e.key !== 'oil');
+      return { statusCode: 200, headers, body: JSON.stringify({ ...memCache.lastGood, events: mergeEvents([kept, claimsEvents(), ismEvents(), oilEvents()]), stale: true }) };
     }
     return { statusCode: 200, headers, body: JSON.stringify(data) };
   } catch (e) {
@@ -264,4 +306,4 @@ exports.handler = async function () {
   }
 };
 
-module.exports.__test = { nthBusinessDay, ismEvents, jobsRuleEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, mergeEvents, etToUtcIso, nyOffsetMinutes };
+module.exports.__test = { nthBusinessDay, ismEvents, jobsRuleEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, oilEvents, isFederalHoliday, mergeEvents, etToUtcIso, nyOffsetMinutes };

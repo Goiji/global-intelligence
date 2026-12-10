@@ -43,7 +43,9 @@ const EVENTS = {
   homeSales: { slug: 'existing-home-sales-99', label: 'Existing Home Sales', kind: 'homes', range: [1e6, 1e7] },
   // ISM, 1st / 3rd business day 10:00 ET
   ismMfg: { slug: 'ism-manufacturing-pmi-173', label: 'ISM Manufacturing PMI', kind: 'index', range: [20, 80] },
-  ismSvc: { slug: 'ism-non-manufacturing-pmi-176', label: 'ISM Services PMI', kind: 'index', range: [20, 80] }
+  ismSvc: { slug: 'ism-non-manufacturing-pmi-176', label: 'ISM Services PMI', kind: 'index', range: [20, 80] },
+  // EIA weekly crude oil inventories, Wednesday 10:30 ET — weekly change printed as "2.400M" / "-1.300M"
+  crude: { slug: 'eia-crude-oil-inventories-75', label: 'EIA Crude Oil Inventories', kind: 'barrels', range: [-3e7, 3e7] }
 };
 
 const THAI_MONTHS = {

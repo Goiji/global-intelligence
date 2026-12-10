@@ -104,7 +104,7 @@ test('parseEventPage is honest about pages it cannot read', () => {
 });
 
 test('the event table points at the pages the dashboard needs', () => {
-  assert.deepEqual(Object.keys(EVENTS).sort(), ['claims', 'coreCpi', 'cpi', 'fed', 'homeSales', 'ismMfg', 'ismSvc', 'nfp', 'ppi', 'retail', 'unrate']);
+  assert.deepEqual(Object.keys(EVENTS).sort(), ['claims', 'coreCpi', 'cpi', 'crude', 'fed', 'homeSales', 'ismMfg', 'ismSvc', 'nfp', 'ppi', 'retail', 'unrate']);
   for (const [key, spec] of Object.entries(EVENTS)) {
     assert.match(spec.slug, /-\d+$/, `${key} must end with the Investing.com event id`);
     assert.ok(Array.isArray(spec.range) && spec.range.length === 2, `${key} needs a sanity range`);
