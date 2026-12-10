@@ -3,7 +3,8 @@
   // The votes are the asset tilt table's own RULES (js/allocation.js, window.__allocTest.RULES), replayed on
   // every week of history, so the score matches what the table says today. Only indicators with free
   // history are tested (IH_HAVE); the rest are listed as "not testable yet".
-  // Data: /.netlify/functions/indicator-history (weekly) + /.netlify/functions/dvol-history (daily → weekly).
+  // Data: /.netlify/functions/indicator-history (weekly) + DVOL daily → weekly via window.bdvLoad (js/backtest-btc.js),
+  // which adds the days the server copy is missing (Deribit refuses Cloudflare, so that copy can stop updating).
   // For each indicator, column (now = today's level, next = 1-month direction) and asset:
   //   up signal (vote +1) is right when the price is higher H weeks later; down signal (−1) when it is not.
   //   "Guessing" = how often the price rose (or fell) over H weeks anyway, on the same weeks the indicator had data.
@@ -256,7 +257,7 @@
     finally{ clearTimeout(t); }
   }
   async function load(){
-    const [d, dv, nl] = await Promise.all([getJson('/.netlify/functions/indicator-history?v=g1', 30000), getJson('/.netlify/functions/dvol-history?v=g1', 20000).catch(() => (window.bdvLoad ? window.bdvLoad().catch(() => null) : null)),
+    const [d, dv, nl] = await Promise.all([getJson('/.netlify/functions/indicator-history?v=g1', 30000), (window.bdvLoad ? window.bdvLoad() : getJson('/.netlify/functions/dvol-history?v=g1', 20000)).catch(() => null),
       getJson('/.netlify/functions/netliq-history?v=g1', 25000).catch(() => null)]);
     if(!d || !Array.isArray(d.weeks) || d.weeks.length < 100) throw new Error('bad payload');
     return ihMergeNl(ihMergeDvol(d, dv), nl);

@@ -100,3 +100,13 @@ test('bank-reserves section is wired: cards, buttons, lazy load, nav button, Clo
   const cf = fs.readFileSync(path.join(__dirname, '..', 'functions', '[[path]].js'), 'utf8');
   assert.match(cf, /'reserves-history': reservesHistory/);
 });
+
+test('rsStats: a Wednesday reserves level is only used from the Friday after (it comes out Thursday after the close)', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const P = payload(), S = sb.rsStats(P.res, P.btc, 'btc');
+  // reserves weeks sit on days 0, 7, 14 …: on day 7·k + 1 the new level is not out yet, on day 7·k + 2 it is
+  const k = 40, lvlAt = (w) => P.res.find((r) => r[0] === iso(w * 7))[1];
+  assert.equal(S.lvl[7 * k], lvlAt(k - 1));
+  assert.equal(S.lvl[7 * k + 1], lvlAt(k - 1));
+  assert.equal(S.lvl[7 * k + 2], lvlAt(k));
+});

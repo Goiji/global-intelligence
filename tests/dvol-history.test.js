@@ -127,3 +127,21 @@ test('bdvTopUp: a server copy days behind gets the missing days from Deribit + B
   // up to date already → untouched
   assert.equal(await sb.bdvTopUp(D, lastT + DAY), D);
 });
+
+test('bdvTopUp also replaces the last stored day (the server may have saved it before the day closed)', async () => {
+  const D = series(500);
+  const lastT = t0 + 499 * DAY;
+  const fetchImpl = async (url) => {
+    const body = /deribit/.test(url)
+      ? { result: { data: [[lastT, 0, 0, 0, 132.15], [lastT + DAY, 0, 0, 0, 102.4], [lastT + 2 * DAY, 0, 0, 0, 88.8]] } }
+      : [[lastT, '0', '0', '0', '47000'], [lastT + DAY, '0', '0', '0', '48000'], [lastT + 2 * DAY, '0', '0', '0', '49000']];
+    return { ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) };
+  };
+  const sb = await runAllScripts(makeSandbox({ fetchImpl }));
+  const out = await sb.bdvTopUp(D, lastT + 3 * DAY);
+  assert.equal(out.dates.length, 502);
+  assert.equal(out.dates[499], iso(499));
+  assert.equal(out.dvol[499], 132.15);
+  assert.equal(out.btc[499], 47000);
+  assert.equal(out.dvol[501], 88.8);
+});

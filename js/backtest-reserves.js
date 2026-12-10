@@ -17,11 +17,12 @@
   function rsStats(res, P, asset){
     const n = P.dates.length, dn = P.dates.map(dnum), px = P.px, th = RS_DROP[asset];
     const rd = res.map(r => dnum(r[0]));
-    // reserves direction known on each day: latest weekly value strictly before the day vs RS_WEEKS earlier
+    // reserves direction known on each day: the Wednesday level comes out Thursday 4:30 pm New York time,
+    // after that day's close, so a level is used from the Friday after it (2 days later) vs RS_WEEKS earlier
     const dir = new Array(n), lvl = new Array(n), chg = new Array(n);
     let r = -1;
     for(let i = 0; i < n; i++){
-      while(r + 1 < res.length && rd[r + 1] < dn[i]) r++;
+      while(r + 1 < res.length && rd[r + 1] + 2 <= dn[i]) r++;
       if(r >= RS_WEEKS){ lvl[i] = res[r][1]; chg[i] = res[r][1] / res[r - RS_WEEKS][1] - 1; dir[i] = chg[i] > 0 ? 'rise' : 'fall'; }
       else { lvl[i] = null; chg[i] = null; dir[i] = null; }
     }
