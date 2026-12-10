@@ -149,3 +149,21 @@ test('parseEiaWeekly reads EIA history rows (both quote styles, January week in 
   assert.equal(obs[0].value, 424555);
   assert.throws(() => T.parseEiaWeekly('<html>Access Restricted</html>'), /no weekly rows/);
 });
+
+test('parseEiaSummary: 6-week table fills a product whose history page failed', () => {
+  const th = ['10/30/26', '11/06/26', '11/13/26', '11/20/26', '11/27/26', '12/04/26'].map((d) => `<th class="Series5">${d}</th>`).join('\r\n');
+  const row = (id, vals) => `<tr class="DataRow"><td class="DataStub"><table><tr><td class="DataStub1">x</td></tr></table></td>`
+    + vals.map((v, i) => `<td width="76" class="${i === vals.length - 1 ? 'Current2' : 'DataB'}">${v}</td>`).join('')
+    + `<td class="DataHist"><a href="./hist/LeafHandler.ashx?n=PET&s=${id}&f=W">1982-2026</a></td></tr>`;
+  const html = `<tr>${th}</tr>` + row('WCESTUS1', ['409,760', '414,417', '417,797', '418,906', '422,194', '424,555'])
+    + row('WD0ST_NUS_1', ['1', '2', '3', '4', '5', '6']) + row('WDISTUS1', ['99,259', '103,330', '104,901', '105,616', '106,809', '112,703']);
+  const r = T.parseEiaSummary(html, ['WCESTUS1', 'WGTSTUS1', 'WDISTUS1']);
+  assert.equal(r.WDISTUS1[0].date, '2026-12-04');
+  assert.equal(r.WDISTUS1[0].value, 112703);
+  assert.equal(r.WCESTUS1.length, 6);
+  assert.equal(r.WGTSTUS1, undefined);
+  const m = T.mergeWeekly([{ date: '2026-11-27', value: 1 }, { date: '2026-11-20', value: 0 }], r.WCESTUS1);
+  assert.equal(m[0].date, '2026-12-04');
+  assert.equal(m.find((o) => o.date === '2026-11-27').value, 422194);
+  assert.equal(m[m.length - 1].date, '2026-10-30');
+});

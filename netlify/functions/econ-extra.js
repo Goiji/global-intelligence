@@ -588,12 +588,50 @@ function parseEiaWeekly(html) {
   return out;
 }
 
+// EIA's 6-week summary table (one small page with every product): { WCESTUS1: [{date, value}], … }
+// newest first. Used to fill a product whose long history page failed or lags behind.
+const EIA_SUMMARY = 'https://www.eia.gov/dnav/pet/pet_stoc_wstk_dcu_nus_w.htm';
+function parseEiaSummary(html, ids) {
+  const text = String(html || '');
+  const dates = [...text.matchAll(/<th class=['"]?Series5['"]?>(\d{2})\/(\d{2})\/(\d{2})<\/th>/gi)].map((m) => `20${m[3]}-${m[1]}-${m[2]}`);
+  if (!dates.length) throw new Error('no week columns in the EIA summary');
+  const out = {};
+  for (const row of text.split(/<tr class=['"]?DataRow['"]?>/i).slice(1)) {
+    const id = ids.find((x) => row.includes(`s=${x}&`));
+    if (!id || out[id]) continue;
+    const vals = [...row.matchAll(/<td[^>]*class=['"]?(?:DataB|Current2)['"]?[^>]*>([^<]*)<\/td>/gi)].map((m) => parseFloat(m[1].replace(/,/g, '')));
+    const obs = [];
+    vals.slice(-dates.length).forEach((v, i) => { if (isFinite(v)) obs.push({ date: dates[dates.length - vals.slice(-dates.length).length + i], value: v }); });
+    if (obs.length) out[id] = obs.sort((x, y) => y.date.localeCompare(x.date));
+  }
+  return out;
+}
+// history page rows + any newer summary weeks, newest first, one row per date
+function mergeWeekly(hist, recent) {
+  const byDate = new Map((hist || []).map((o) => [o.date, o]));
+  (recent || []).forEach((o) => byDate.set(o.date, o));
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
 async function loadOilStocks(apiKey, deadline) {
-  const got = await Promise.allSettled(OIL_PRODUCTS.map((k) => fetchText(EIA_LEAF + EIA_IDS[k], deadline, 'text/html').then(parseEiaWeekly)));
-  if (got[0].status !== 'fulfilled') throw new Error('eia ' + EIA_IDS.crude + ': ' + got[0].reason.message);
+  const leaf = (k) => fetchText(EIA_LEAF + EIA_IDS[k], deadline, 'text/html').then(parseEiaWeekly);
+  const [summary, ...pages] = await Promise.allSettled([
+    fetchText(EIA_SUMMARY, deadline, 'text/html').then((h) => parseEiaSummary(h, Object.values(EIA_IDS))),
+    ...OIL_PRODUCTS.map(leaf)
+  ]);
+  const recent = summary.status === 'fulfilled' ? summary.value : {};
   const series = {};
-  got.forEach((r, i) => { if (r.status === 'fulfilled') series[OIL_PRODUCTS[i]] = r.value; });
-  return { ...oilStocksSummary(series), source: 'eia' };
+  const trail = [];
+  pages.forEach((r, i) => {
+    const k = OIL_PRODUCTS[i];
+    if (r.status !== 'fulfilled') trail.push(`${EIA_IDS[k]}: ${r.reason.message}`);
+    const merged = mergeWeekly(r.status === 'fulfilled' ? r.value : [], recent[EIA_IDS[k]]);
+    if (merged.length) series[k] = merged;
+  });
+  if (!series.crude) throw new Error('eia: ' + (trail.join(' | ') || 'no crude data') + (summary.status === 'rejected' ? ` | summary: ${summary.reason.message}` : ''));
+  const out = { ...oilStocksSummary(series), source: 'eia' };
+  if (trail.length) out.partial = trail;
+  return out;
 }
 
 async function buildPayload(apiKey) {
@@ -687,6 +725,8 @@ module.exports.__test = {
   sahmFromUnrate,
   oilStocksSummary,
   parseEiaWeekly,
+  parseEiaSummary,
+  mergeWeekly,
   parseSbcharts,
   summaryFromReleases,
   releaseFor,
