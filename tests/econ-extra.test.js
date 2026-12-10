@@ -182,21 +182,21 @@ test('calendar: ISM on the 1st / 3rd US business day, skipping holidays', () => 
 });
 
 // ── the page ────────────────────────────────────────────────────────────────────────────────
-test('markup: 10 cards, each with an (i) explainer in Thai and English', () => {
+test('markup: 11 cards, each with an (i) explainer in Thai and English', () => {
   const m = /<div class="metrics" id="extraMetrics">([\s\S]*?)<div class="muted"[^>]*id="econExtraNote"/.exec(HTML);
   assert.ok(m, '#extraMetrics missing');
-  assert.equal((m[1].match(/class="tip-btn"/g) || []).length, 10);
-  for (const id of ['homeSales', 'mort30', 'mort15', 'retailSales', 'ismMfg', 'ismSvc', 'be5', 'be10', 'ry10', 'umich', 'spUmich', 'spHome', 'spMort30', 'spMort15', 'spRetail', 'spIsmMfg', 'spIsmSvc', 'spBe5', 'spBe10', 'spRy10']) {
+  assert.equal((m[1].match(/class="tip-btn"/g) || []).length, 11);
+  for (const id of ['homeSales', 'mort30', 'mort15', 'retailSales', 'ismMfg', 'ismSvc', 'be5', 'be10', 'ry10', 'umich', 'spUmich', 'spHome', 'spMort30', 'spMort15', 'spRetail', 'spIsmMfg', 'spIsmSvc', 'spBe5', 'spBe10', 'spRy10', 'oilStocks', 'spOilStocks', 'oilStocksInfo', 'oilStocksParts', 'nextOilStocks']) {
     assert.match(m[1], new RegExp(`id="${id}"`), `missing #${id}`);
   }
   assert.match(m[1], /ยังไม่หักเงินเฟ้อ/, 'retail tooltip must say it is not inflation-adjusted');
   assert.match(m[1], /not adjusted for inflation/);
   assert.match(m[1], /เส้นแบ่งคือ 50/);
   assert.match(m[1], /TIPS/);
-  assert.equal((m[1].match(/<b>สีบนการ์ด[^<]*:<\/b>/g) || []).length, 10, 'every card explains its colours');
-  assert.equal((m[1].match(/<b>Colours on the card[^<]*:<\/b>/g) || []).length, 10);
+  assert.equal((m[1].match(/<b>สีบนการ์ด[^<]*:<\/b>/g) || []).length, 11, 'every card explains its colours');
+  assert.equal((m[1].match(/<b>Colours on the card[^<]*:<\/b>/g) || []).length, 11);
   assert.match(m[1], /2\.5%/);
-  assert.equal((m[1].match(/class="tv-btn" href="https:\/\/www\.tradingview\.com\/chart\/\?symbol=/g) || []).length, 10, 'each card links to TradingView');
+  assert.equal((m[1].match(/class="tv-btn" href="https:\/\/www\.tradingview\.com\/chart\/\?symbol=/g) || []).length, 11, 'each card links to TradingView');
   assert.match(m[1], /symbol=FRED%3ADFII10/, 'real yield card opens FRED:DFII10');
   assert.match(m[1], /ทองคำมักวิ่งสวน/);
   assert.equal((m[1].match(/<b>ผลต่อทอง\/BTC:<\/b> Breakeven/g) || []).length, 2, 'both breakeven tooltips say what it means for gold/BTC');

@@ -2,7 +2,7 @@
 // market inflation expectations.
 //
 //   GET /.netlify/functions/econ-extra
-//   → { items: { homeSales, mort30, mort15, retail, ismMfg, ismSvc, be5, be10, ry10, gdp, jolts, sahm, umich }, errors?, ttl, fetchedAt }
+//   → { items: { homeSales, mort30, mort15, retail, ismMfg, ismSvc, be5, be10, ry10, gdp, jolts, sahm, umich, oilStocks }, errors?, ttl, fetchedAt }
 //     each item: { value, date, prev?, change?, hist: [[isoDate, value], ...], source, ... }
 //
 // Sources (all public, no key needed; FRED_API_KEY is used first when it is set, like fred-data.js):
@@ -29,6 +29,13 @@
 //                3-month average minus the lowest 3-month average of the previous 12 months. 0.5 or more
 //                has marked the start of every US recession since 1970.
 //   • umich      University of Michigan consumer sentiment index (monthly) — FRED UMCSENT.
+//   • oilStocks  US commercial oil inventories from the EIA Weekly Petroleum Status Report (Wednesday
+//                10:30 ET, for the week that ended the Friday before) — FRED WCESTUS1 (crude oil, excl.
+//                the Strategic Petroleum Reserve), WGTSTUS1 (total motor gasoline) and WDISTUS1
+//                (distillate fuel oil = diesel + heating oil), in thousand barrels. Carries each
+//                product's weekly change, the 3-product total, the 4-week total change and crude vs
+//                its 5-year average for the same week (the comparison EIA itself quotes). `hist` = the
+//                3 products' combined stock level (million barrels), weekly, about a year.
 //
 // Investing.com's chart data also gives the analyst forecast of each past release, so the page can say
 // "ดีกว่า/แย่กว่าที่คาด" for retail sales, home sales and ISM without another lookup. The forecast for the
@@ -62,7 +69,11 @@ const RANGE = {
   jolts: [1000, 20000], // thousands of openings
   unemployed: [1000, 30000], // thousands of people
   unrate: [1, 30], // %
-  umich: [20, 120]
+  umich: [20, 120],
+  // thousand barrels (2020–2026: crude ~410–540k, gasoline ~200–260k, distillates ~105–180k)
+  crude: [200000, 800000],
+  gasoline: [100000, 400000],
+  distillates: [50000, 300000]
 };
 
 let memCache = { data: null, expiresAt: 0, lastGood: null };
@@ -254,6 +265,74 @@ function sahmFromUnrate(obsNewestFirst) {
     low12: round(latest.low12, 2),
     unrate: latest.rate,
     hist: sahm.slice(-13).map((x) => [x.date, round(x.value, 2)])
+  };
+}
+
+// EIA weekly inventories (three FRED series, newest-first, thousand barrels) → card payload in
+// MILLION barrels. Weekly changes are taken only between consecutive weeks (6–8 days apart), so a
+// missing week can't show up as a two-week jump. The 5-year average uses the same week (±3 days) of
+// each of the 5 previous years, like EIA's own "compared with the five-year average" line.
+const OIL_PRODUCTS = ['crude', 'gasoline', 'distillates'];
+function oilStocksSummary(seriesByKey) {
+  const dayMs = 86400000;
+  const gap = (a, b) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / dayMs);
+  const clean = {};
+  OIL_PRODUCTS.forEach((k) => { clean[k] = (seriesByKey[k] || []).filter((o) => inRange(o.value, RANGE[k])); });
+  const crude = clean.crude;
+  if (crude.length < 2) throw new Error('not enough crude weeks');
+  const date = crude[0].date;
+  const mb = (v) => round(v / 1000, 2);
+  const weekChange = (obs, at) => {
+    const i = obs.findIndex((o) => o.date === at);
+    if (i < 0 || !obs[i + 1]) return null;
+    const g = gap(obs[i].date, obs[i + 1].date);
+    return g >= 6 && g <= 8 ? obs[i].value - obs[i + 1].value : null;
+  };
+  const products = {};
+  OIL_PRODUCTS.forEach((k) => {
+    const obs = clean[k];
+    const latest = obs.find((o) => o.date === date);
+    if (!latest) return;
+    const ch = weekChange(obs, date);
+    products[k] = { level: mb(latest.value), change: ch === null ? null : mb(ch) };
+  });
+  const parts = OIL_PRODUCTS.map((k) => products[k] && products[k].change);
+  const total = parts.every((v) => v !== null && v !== undefined) ? round(parts.reduce((a, b) => a + b, 0), 2) : null;
+  // 4-week total change = level now − level 4 weeks earlier (28 days, ±3), summed over the 3 products
+  let total4w = 0;
+  for (const k of OIL_PRODUCTS) {
+    const obs = clean[k];
+    const now = obs.find((o) => o.date === date);
+    const back = obs.find((o) => { const g = gap(date, o.date); return g >= 25 && g <= 31; });
+    if (!now || !back) { total4w = null; break; }
+    total4w += now.value - back.value;
+  }
+  // crude vs the 5-year average of the same week
+  const same = [];
+  for (let y = 1; y <= 5; y++) {
+    const target = Date.parse(date + 'T00:00:00Z') - y * 364 * dayMs;
+    const hit = crude.find((o) => Math.abs(Date.parse(o.date + 'T00:00:00Z') - target) <= 3 * dayMs);
+    if (hit) same.push(hit.value);
+  }
+  const avg5 = same.length === 5 ? same.reduce((a, b) => a + b, 0) / 5 : null;
+  // total stocks of the 3 products, weekly, last ~12 months (million barrels) for the mini chart
+  const hist = [];
+  const yearAgo = daysAgoIso(372, new Date(date + 'T00:00:00Z'));
+  const byDate = OIL_PRODUCTS.map((k) => new Map(clean[k].map((o) => [o.date, o.value])));
+  for (const o of crude) {
+    if (o.date < yearAgo) break;
+    const lv = byDate.map((m) => m.get(o.date));
+    if (lv.every((v) => v !== undefined)) hist.push([o.date, round(lv.reduce((a, b) => a + b, 0) / 1000, 1)]);
+  }
+  hist.reverse();
+  return {
+    value: total,
+    date, // the Friday the survey week ended
+    products,
+    total4w: total4w === null ? null : mb(total4w),
+    crudeAvg5: avg5 === null ? null : mb(avg5),
+    crudeVsAvg5Pct: avg5 === null ? null : round(((crude[0].value - avg5) / avg5) * 100, 1),
+    hist
   };
 }
 
@@ -476,6 +555,16 @@ async function loadUmich(apiKey, deadline) {
   return { ...levelSummary(obs, RANGE.umich, { digits: 1 }), source };
 }
 
+async function loadOilStocks(apiKey, deadline) {
+  const start = daysAgoIso(365 * 5 + 40);
+  const ids = { crude: 'WCESTUS1', gasoline: 'WGTSTUS1', distillates: 'WDISTUS1' };
+  const got = await Promise.allSettled(OIL_PRODUCTS.map((k) => fredObs(ids[k], { apiKey, deadline, start })));
+  if (got[0].status !== 'fulfilled') throw got[0].reason;
+  const series = {};
+  got.forEach((r, i) => { if (r.status === 'fulfilled') series[OIL_PRODUCTS[i]] = r.value.obs; });
+  return { ...oilStocksSummary(series), source: got[0].value.source };
+}
+
 async function buildPayload(apiKey) {
   const deadline = Date.now() + HARD_DEADLINE_MS;
   const jobs = {
@@ -490,7 +579,8 @@ async function buildPayload(apiKey) {
     gdp: () => loadGdp(apiKey, deadline),
     jolts: () => loadJolts(apiKey, deadline),
     sahm: () => loadSahm(apiKey, deadline),
-    umich: () => loadUmich(apiKey, deadline)
+    umich: () => loadUmich(apiKey, deadline),
+    oilStocks: () => loadOilStocks(apiKey, deadline)
   };
   const keys = Object.keys(jobs);
   const settled = await Promise.allSettled(keys.map((k) => jobs[k]()));
@@ -564,6 +654,7 @@ module.exports.__test = {
   gdpSummary,
   joltsSummary,
   sahmFromUnrate,
+  oilStocksSummary,
   parseSbcharts,
   summaryFromReleases,
   releaseFor,
