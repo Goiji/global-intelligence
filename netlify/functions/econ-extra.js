@@ -30,9 +30,11 @@
 //                has marked the start of every US recession since 1970.
 //   • umich      University of Michigan consumer sentiment index (monthly) — FRED UMCSENT.
 //   • oilStocks  US commercial oil inventories from the EIA Weekly Petroleum Status Report (Wednesday
-//                10:30 ET, for the week that ended the Friday before) — FRED WCESTUS1 (crude oil, excl.
-//                the Strategic Petroleum Reserve), WGTSTUS1 (total motor gasoline) and WDISTUS1
-//                (distillate fuel oil = diesel + heating oil), in thousand barrels. Carries each
+//                10:30 ET, for the week that ended the Friday before) — EIA's own history pages
+//                (www.eia.gov/dnav/pet/hist/LeafHandler.ashx) for WCESTUS1 (crude oil, excl. the
+//                Strategic Petroleum Reserve), WGTSTUS1 (total motor gasoline) and WDISTUS1 (distillate
+//                fuel oil = diesel + heating oil), in thousand barrels. FRED does not carry these series
+//                (WCESTUS1 there is HTTP 400), and ir.eia.gov's CSV tables answer 403. Carries each
 //                product's weekly change, the 3-product total, the 4-week total change and crude vs
 //                its 5-year average for the same week (the comparison EIA itself quotes). `hist` = the
 //                3 products' combined stock level (million barrels), weekly, about a year.
@@ -555,14 +557,81 @@ async function loadUmich(apiKey, deadline) {
   return { ...levelSummary(obs, RANGE.umich, { digits: 1 }), source };
 }
 
+const EIA_LEAF = 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&f=W&s=';
+const EIA_IDS = { crude: 'WCESTUS1', gasoline: 'WGTSTUS1', distillates: 'WDISTUS1' };
+// EIA weekly history page → [{ date, value }] newest first. Each table row starts with a
+// "2026-Dec" cell, then pairs of "12/04" + "424,555" cells (the week-ending Friday and the stock).
+function parseEiaWeekly(html) {
+  const out = [];
+  const rx = /<td class=['"]?(B6|B5|B3)['"]?[^>]*>([^<]*)<\/td>/gi;
+  let year = null, month = null, md = null, m;
+  while ((m = rx.exec(String(html || '')))) {
+    const text = m[2].replace(/&nbsp;/g, ' ').trim();
+    if (m[1].toUpperCase() === 'B6') {
+      const ym = /^(\d{4})-([A-Za-z]{3})/.exec(text);
+      year = ym ? Number(ym[1]) : null;
+      month = ym ? MONTHS.findIndex((x) => x.startsWith(ym[2].toLowerCase())) + 1 : null;
+      md = null;
+    } else if (m[1].toUpperCase() === 'B5') {
+      const d = /^(\d{2})\/(\d{2})$/.exec(text);
+      md = d && year ? [Number(d[1]), Number(d[2])] : null;
+    } else if (md) {
+      const v = parseFloat(text.replace(/,/g, ''));
+      // a row is labelled by its first week's month; a January week inside a December row is next year
+      const y = month === 12 && md[0] === 1 ? year + 1 : year;
+      if (isFinite(v)) out.push({ date: `${y}-${String(md[0]).padStart(2, '0')}-${String(md[1]).padStart(2, '0')}`, value: v });
+      md = null;
+    }
+  }
+  out.sort((a, b) => b.date.localeCompare(a.date));
+  if (!out.length) throw new Error('no weekly rows in the EIA page');
+  return out;
+}
+
+// EIA's 6-week summary table (one small page with every product): { WCESTUS1: [{date, value}], … }
+// newest first. Used to fill a product whose long history page failed or lags behind.
+const EIA_SUMMARY = 'https://www.eia.gov/dnav/pet/pet_stoc_wstk_dcu_nus_w.htm';
+function parseEiaSummary(html, ids) {
+  const text = String(html || '');
+  const dates = [...text.matchAll(/<th class=['"]?Series5['"]?>(\d{2})\/(\d{2})\/(\d{2})<\/th>/gi)].map((m) => `20${m[3]}-${m[1]}-${m[2]}`);
+  if (!dates.length) throw new Error('no week columns in the EIA summary');
+  const out = {};
+  for (const row of text.split(/<tr class=['"]?DataRow['"]?>/i).slice(1)) {
+    const id = ids.find((x) => row.includes(`s=${x}&`));
+    if (!id || out[id]) continue;
+    const vals = [...row.matchAll(/<td[^>]*class=['"]?(?:DataB|Current2)['"]?[^>]*>([^<]*)<\/td>/gi)].map((m) => parseFloat(m[1].replace(/,/g, '')));
+    const obs = [];
+    vals.slice(-dates.length).forEach((v, i) => { if (isFinite(v)) obs.push({ date: dates[dates.length - vals.slice(-dates.length).length + i], value: v }); });
+    if (obs.length) out[id] = obs.sort((x, y) => y.date.localeCompare(x.date));
+  }
+  return out;
+}
+// history page rows + any newer summary weeks, newest first, one row per date
+function mergeWeekly(hist, recent) {
+  const byDate = new Map((hist || []).map((o) => [o.date, o]));
+  (recent || []).forEach((o) => byDate.set(o.date, o));
+  return [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
 async function loadOilStocks(apiKey, deadline) {
-  const start = daysAgoIso(365 * 5 + 40);
-  const ids = { crude: 'WCESTUS1', gasoline: 'WGTSTUS1', distillates: 'WDISTUS1' };
-  const got = await Promise.allSettled(OIL_PRODUCTS.map((k) => fredObs(ids[k], { apiKey, deadline, start })));
-  if (got[0].status !== 'fulfilled') throw got[0].reason;
+  const leaf = (k) => fetchText(EIA_LEAF + EIA_IDS[k], deadline, 'text/html').then(parseEiaWeekly);
+  const [summary, ...pages] = await Promise.allSettled([
+    fetchText(EIA_SUMMARY, deadline, 'text/html').then((h) => parseEiaSummary(h, Object.values(EIA_IDS))),
+    ...OIL_PRODUCTS.map(leaf)
+  ]);
+  const recent = summary.status === 'fulfilled' ? summary.value : {};
   const series = {};
-  got.forEach((r, i) => { if (r.status === 'fulfilled') series[OIL_PRODUCTS[i]] = r.value.obs; });
-  return { ...oilStocksSummary(series), source: got[0].value.source };
+  const trail = [];
+  pages.forEach((r, i) => {
+    const k = OIL_PRODUCTS[i];
+    if (r.status !== 'fulfilled') trail.push(`${EIA_IDS[k]}: ${r.reason.message}`);
+    const merged = mergeWeekly(r.status === 'fulfilled' ? r.value : [], recent[EIA_IDS[k]]);
+    if (merged.length) series[k] = merged;
+  });
+  if (!series.crude) throw new Error('eia: ' + (trail.join(' | ') || 'no crude data') + (summary.status === 'rejected' ? ` | summary: ${summary.reason.message}` : ''));
+  const out = { ...oilStocksSummary(series), source: 'eia' };
+  if (trail.length) out.partial = trail;
+  return out;
 }
 
 async function buildPayload(apiKey) {
@@ -655,6 +724,9 @@ module.exports.__test = {
   joltsSummary,
   sahmFromUnrate,
   oilStocksSummary,
+  parseEiaWeekly,
+  parseEiaSummary,
+  mergeWeekly,
   parseSbcharts,
   summaryFromReleases,
   releaseFor,
