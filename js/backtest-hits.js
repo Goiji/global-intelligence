@@ -10,6 +10,29 @@
   //   "Guessing" = how often the price rose (or fell) over H weeks anyway, on the same weeks the indicator had data.
   //   Edge = hit rate − that normal rate, in percentage points ("จุด").
   const IH_H = [4, 13, 26], IH_LAG = 4, IH_MIN_N = 26, IH_MIN_RUNS = 4, IH_GOOD = 5;
+  // Weekly readings overlap: a 3-month look-ahead from one week shares 12 of its 13 weeks with the next,
+  // so 46 signal weeks can be one or two real events. Two counts fix that:
+  //   eps   = separate times it happened (a new time after more than IH_EP_GAP weeks without it)
+  //   indep = signal weeks whose look-ahead windows do not overlap (taken H weeks apart) = how many
+  //           independent checks the hit rate really rests on, used by the chance test below
+  const IH_EP_GAP = 13, IH_P = 0.025;
+  // chance of k or more hits out of n if each hit had probability p (binomial upper tail)
+  function binomTail(k, n, p){
+    if(k <= 0) return 1; if(k > n) return 0;
+    if(p <= 0) return 0; if(p >= 1) return 1;
+    let lc = 0, sum = 0;   // lc = log C(n, i)
+    for(let i = 0; i <= n; i++){
+      if(i > 0) lc += Math.log(n - i + 1) - Math.log(i);
+      if(i >= k) sum += Math.exp(lc + i * Math.log(p) + (n - i) * Math.log(1 - p));
+    }
+    return Math.min(1, sum);
+  }
+  // p-value that the hit rate is this far from normal by luck alone, on m independent checks
+  function chanceP(hit, base, m){
+    if(!m || hit == null) return 1;
+    const k = Math.round(hit * m);
+    return hit >= base ? binomTail(k, m, base) : binomTail(m - k, m, 1 - base);
+  }
   const IH_ASSETS = ['btc', 'spx', 'gold'];
   const isNum = (v) => typeof v === 'number' && isFinite(v);
 
@@ -66,7 +89,7 @@
   function ihStat(D, t, H){
     const px = D[t.asset]; if(!px) return null;
     let n = 0, up = 0;
-    const s = { 1: { n: 0, ok: 0, runs: 0 }, '-1': { n: 0, ok: 0, runs: 0 } };
+    const s = { 1: { n: 0, ok: 0, runs: 0, eps: 0, indep: 0, lastI: -1e9, nextI: -1e9 }, '-1': { n: 0, ok: 0, runs: 0, eps: 0, indep: 0, lastI: -1e9, nextI: -1e9 } };
     let prev = 0, first = null, last = null;
     for(let i = 0; i < D.weeks.length; i++){
       const v = ihVote(D, t, i);
@@ -77,12 +100,18 @@
       if(first == null) first = D.weeks[i];
       last = D.weeks[i];
       n++; if(f > 0) up++;
-      if(v){ const g = s[v]; g.n++; if((v > 0 && f > 0) || (v < 0 && f <= 0)) g.ok++; if(prev !== v) g.runs++; }
+      if(v){
+        const g = s[v]; g.n++; if((v > 0 && f > 0) || (v < 0 && f <= 0)) g.ok++; if(prev !== v) g.runs++;
+        if(i - g.lastI > IH_EP_GAP) g.eps++;
+        g.lastI = i;
+        if(i >= g.nextI){ g.indep++; g.nextI = i + H; }
+      }
       prev = v;
     }
     if(!n) return null;
     const base = up / n;
-    const side = (g, b) => g.n ? { n: g.n, runs: g.runs, hit: g.ok / g.n, base: b, edge: g.ok / g.n - b } : { n: 0, runs: 0, hit: null, base: b, edge: null };
+    const side = (g, b) => g.n ? { n: g.n, runs: g.runs, eps: g.eps, indep: g.indep, hit: g.ok / g.n, base: b, edge: g.ok / g.n - b, p: chanceP(g.ok / g.n, b, g.indep) }
+      : { n: 0, runs: 0, eps: 0, indep: 0, hit: null, base: b, edge: null, p: 1 };
     const U = side(s[1], base), Dn = side(s[-1], 1 - base);
     const m = U.n + Dn.n;
     const edge = m ? ((U.n ? U.n * U.edge : 0) + (Dn.n ? Dn.n * Dn.edge : 0)) / m : null;
@@ -122,7 +151,7 @@
   function ihAll(D, RULES, H){
     return ihTests(RULES).map(t => ({ t, s: ihStat(D, t, H), today: ihToday(D, t) })).filter(x => x.s);
   }
-  window.__ihTest = { ihTests, ihMissing, ihVote, ihStat, ihToday, ihMergeDvol, ihMergeNl, ihAll, IH_INPUT };
+  window.__ihTest = { binomTail, chanceP, ihTests, ihMissing, ihVote, ihStat, ihToday, ihMergeDvol, ihMergeNl, ihAll, IH_INPUT };
 
   // ---------- drawing ----------
   const tr = window.tr || ((th) => th);
@@ -158,13 +187,18 @@
   }
   // one card per situation ("when X happens"): the price after it vs what normally happens
   const IH_SIDE_N = 13, IH_SIDE_RUNS = 3;
+  // ✅ / ❌ only when the gap from normal is big AND unlikely to be luck on the independent checks;
+  // a big gap that could still be luck is 'luck' (shown as ➖ with its own words)
   function sitGrade(g){
-    if(g.n < IH_SIDE_N || g.runs < IH_SIDE_RUNS) return 'thin';
-    return g.edge >= IH_GOOD / 100 ? 'good' : g.edge <= -IH_GOOD / 100 ? 'bad' : 'meh';
+    if(g.n < IH_SIDE_N || (g.eps != null ? g.eps : g.runs) < IH_SIDE_RUNS) return 'thin';
+    const big = g.edge >= IH_GOOD / 100 ? 'good' : g.edge <= -IH_GOOD / 100 ? 'bad' : null;
+    if(!big) return 'meh';
+    return g.p != null && g.p < IH_P ? big : 'luck';
   }
   const VERDICT = {
     good: tr('✅ ใช้ได้: เกิดบ่อยกว่าปกติ', '✅ Useful: happens more often than normal'),
     meh: tr('➖ ช่วยได้น้อย: พอ ๆ กับปกติ', '➖ Barely helps: about the same as normal'),
+    luck: tr('➖ ยังบอกไม่ได้: ต่างจากปกติ แต่เกิดไม่กี่ครั้ง อาจเป็นความบังเอิญ', '➖ Not proven: differs from normal, but too few separate times to rule out luck'),
     bad: tr('❌ ใช้ไม่ได้: เกิดน้อยกว่าปกติ', '❌ Not useful: happens less often than normal'),
     thin: tr('⚠️ เคยเกิดไม่กี่ครั้ง ยังสรุปไม่ได้', '⚠️ Only happened a few times, too early to tell')
   };
@@ -206,7 +240,7 @@
       + esc(tr(' ' + hit + ' จาก 100 ครั้ง', ' ' + hit + ' times out of 100')) + '<span>' + esc(tr('ช่วงปกติ ' + base + ' จาก 100 ครั้ง', 'normally ' + base + ' out of 100')) + '</span></p>'
       + '<div class="ih-cmp">' + col(hit, tr('หลังเกิด', 'after it'), x.kind) + col(base, tr('ปกติ', 'normal'), 'base') + '</div></div>'
       + '<p class="ih-verdict">' + esc(VERDICT[x.grade]) + '</p>'
-      + '<small class="ih-c-foot">' + esc(tr('เคยเกิด ' + g.n + ' สัปดาห์ · ข้อมูล ' + yr(x.s.first) + '–' + yr(x.s.last), 'happened in ' + g.n + ' weeks · data ' + yr(x.s.first) + '–' + yr(x.s.last))) + '</small></div>';
+      + '<small class="ih-c-foot">' + esc(tr('เคยเกิด ' + g.eps + ' ครั้ง (รวม ' + g.n + ' สัปดาห์) · ข้อมูล ' + yr(x.s.first) + '–' + yr(x.s.last), 'happened ' + g.eps + (g.eps === 1 ? ' time' : ' times') + ' (' + g.n + ' weeks in all) · data ' + yr(x.s.first) + '–' + yr(x.s.last))) + '</small></div>';
   }
   function nowList(sits, asset){
     const on = sits.filter(x => x.active && x.g.n);
