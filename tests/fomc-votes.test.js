@@ -73,3 +73,13 @@ test('renders the arc and 12 rows (+ header) in both modes', async () => {
     assert.match(doc.getElementById('fvFoot').innerHTML, /2026|๒๕/);
   });
 });
+
+test('dot plot: columns add up, drawn under the arc', async () => {
+  const sb = await load();
+  const P = sb.window.FOMC_DATA.DOTPLOT;
+  const tot = P.cols.map((c) => Object.values(c.dots).reduce((a, b) => a + b, 0));
+  assert.equal(tot.join(), "18,18,17,17,18");
+  const html = sb.window.FV.dotPlotHtml();
+  assert.equal((html.match(/<circle /g) || []).length, 88);
+  assert.match(sb.document.getElementById('fvArc').innerHTML, /class="fv-dp"/);
+});
