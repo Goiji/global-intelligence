@@ -14,9 +14,9 @@
 // 'holdHawk' = voted against a hold only over the statement's wording (wanted no hint of cuts).
 // stance.lean: -2 … +2 (cut big … hike big), ±0.5 = leaning only, null = has not said.
 window.FOMC_DATA = {
-  asOf: '2026-12-07',
+  asOf: '2026-12-10',
   year: 2026,
-  nextMeeting: '2026-12-09',
+  nextMeeting: '2027-01-27',
   // Fed statement pages (primary source for the votes)
   statementUrl: (d) => 'https://www.federalreserve.gov/newsevents/pressreleases/monetary' + d.replace(/-/g, '') + 'a.htm',
 
@@ -67,11 +67,12 @@ window.FOMC_DATA = {
     { date: '2026-06-17', decision: 'hold', range: '3.50–3.75%', dissents: {} },
     { date: '2026-07-29', decision: 'hold', range: '3.50–3.75%', dissents: { hammack: 'hike25', kashkari: 'hike25', logan: 'hike25' } },
     { date: '2026-09-16', decision: 'hike25', range: '3.75–4.00%', dissents: {} },
-    { date: '2026-10-28', decision: 'hold', range: '3.75–4.00%', dissents: { cook: 'hike25', hammack: 'hike25' } }
+    { date: '2026-10-28', decision: 'hold', range: '3.75–4.00%', dissents: { cook: 'hike25', hammack: 'hike25' } },
+    { date: '2026-12-09', decision: 'hike25', range: '4.00–4.25%', dissents: {} }
   ],
 
   // what the minutes of the latest meeting say about the whole committee (no names)
-  minutes: { date: '2026-11-18', th: 'บันทึกการประชุม ต.ค.: เกือบทุกคนคาดว่าจะขึ้น 0.25% ใน ธ.ค. และ 2 คนเสนอขึ้น 0.50%',
-    en: 'October minutes: nearly all expect a 0.25% hike in Dec, and two floated 0.50%',
-    url: 'https://www.ksat.com/business/2026/11/18/fed-minutes-higher-interest-rates-needed-in-december-as-inflation-worries-mount/' }
+  minutes: { date: '2026-12-09', th: 'Dot plot ธ.ค.: 17 จาก 18 คนมองว่าปี 2027 ต้องขึ้นอีก (ค่ากลางขึ้นอีกราว 2 ครั้ง ไปที่ 4.625%) มีแค่ 1 คนมองว่าจะลด · จุดไม่ระบุชื่อ',
+    en: 'December dot plot: 17 of 18 see more hikes in 2027 (median about two more, to 4.625%); only 1 sees a cut · dots carry no names',
+    url: 'https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm' }
 };

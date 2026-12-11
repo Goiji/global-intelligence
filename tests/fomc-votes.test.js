@@ -55,8 +55,8 @@ test('ordering runs dove → hawk; summary counts add up to 12', async () => {
     const s = FV.summary(mode);
     assert.equal(s.hike + s.leanHike + s.hold + s.leanCut + s.cut + s.unknown, 12, mode);
   });
-  const v = FV.sortMembers('vote');
-  assert.ok(['cook', 'hammack'].includes(v[11].id) && ['cook', 'hammack'].includes(v[10].id), 'the two Oct hike dissenters sit on the right');
+  const s = FV.summary('vote');
+  assert.equal(s.hike, 12, 'Dec 9: all 12 voted to hike 0.25%');
   assert.equal(FV.sortMembers('stance')[11].id, 'waller'); // wants 0.50%
   assert.equal(FV.stanceLook(0.5).en, 'Leaning hike');
   assert.equal(FV.stanceLook(null).en, 'Not said');

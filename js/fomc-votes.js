@@ -65,6 +65,8 @@
 
   let mode = 'stance';
   try{ if(localStorage.getItem('gi-fv-mode') === 'vote') mode = 'vote'; }catch(e){}
+  // right after a meeting every written view predates it → open on the actual vote until views are refreshed
+  if(!DATA.MEMBERS.some((m) => m.stance && m.stance.date && m.stance.date >= lastMeeting().date)) mode = 'vote';
 
   function dotStyle(m){
     if(mode === 'vote'){

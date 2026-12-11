@@ -54,14 +54,14 @@ test('the card adds a statement vote once, mapping last names to members', async
   const { makeSandbox, runAllScripts } = require('./dom-stub.js');
   const sb = await runAllScripts(makeSandbox());
   const D = sb.FOMC_DATA, n = D.MEETINGS.length;
-  const j = { meetings: [{ date: '2026-12-09', decision: 'hike25', range: '4.00–4.25%', dissents: { waller: 'hike50', miran: 'cut25' } }], next: '2027-01-27' };
+  const j = { meetings: [{ date: '2027-01-27', decision: 'hike25', range: '4.00–4.25%', dissents: { waller: 'hike50', miran: 'cut25' } }], next: '2027-03-17' };
   assert.equal(sb.FV.mergeAuto(j), 1);
   assert.equal(sb.FV.mergeAuto(j), 0, 'not added twice');
   const last = D.MEETINGS[D.MEETINGS.length - 1];
   assert.equal(D.MEETINGS.length, n + 1);
   assert.deepEqual(JSON.parse(JSON.stringify(last.dissents)), { waller: 'hike50' }, 'unknown names are ignored');
-  assert.equal(D.nextMeeting, '2027-01-27');
+  assert.equal(D.nextMeeting, '2027-03-17');
   const kash = D.MEMBERS.find((m) => m.id === 'kashkari');
-  assert.equal(sb.FV.memberVote(last, kash), 'hike25');
+  assert.equal(sb.FV.memberVote(D.MEETINGS.find((m) => m.date === '2026-12-09'), kash), 'hike25');
   assert.equal(sb.FV.memberVote({ date: '2027-01-27', decision: 'hold', dissents: {}, auto: true }, kash), null, 'rotating seat unknown next year');
 });
