@@ -954,14 +954,14 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     ctx.textBaseline = 'middle';
     for(let p = Math.ceil(lo / stepP) * stepP; p <= hi; p += stepP){
       const y = Math.round(yOf(p)) + 0.5;
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = giC('rgba(255,255,255,0.06)'); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW + profW, y); ctx.stroke();
-      ctx.fillStyle = '#8d95a6'; ctx.textAlign = 'left';
+      ctx.fillStyle = giC('#8d95a6'); ctx.textAlign = 'left';
       ctx.fillText(narrow ? (p / 1000).toFixed(stepP < 1000 ? 1 : 0) + 'k' : Math.round(p).toLocaleString('en-US'), plotW + profW + 6, y);
     }
 
     // time axis
-    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; ctx.fillStyle = '#8d95a6';
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; ctx.fillStyle = giC('#8d95a6');
     const nT = Math.max(2, Math.floor(plotW / (narrow ? 90 : 120)));
     for(let i = 0; i < nT; i++){
       const x = Math.round((i + 0.5) / nT * cols);
@@ -983,19 +983,19 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     let pMax = 0;
     for(let b = 0; b < bins; b++) pMax = Math.max(pMax, hm.curL[b], hm.curS[b]);
     const bh = plotH / bins;
-    ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(plotW, 0, profW, plotH);
+    ctx.fillStyle = giC('rgba(255,255,255,0.03)'); ctx.fillRect(plotW, 0, profW, plotH);
     for(let b = 0; b < bins && pMax > 0; b++){
       const y = (bins - 1 - b) * bh;
-      if(hm.curL[b] > 0){ ctx.fillStyle = 'rgba(228,106,114,0.85)'; ctx.fillRect(plotW + 2, y, Math.max(1, hm.curL[b] / pMax * (profW - 6)), Math.max(1, bh - 0.3)); }
-      if(hm.curS[b] > 0){ ctx.fillStyle = 'rgba(90,196,146,0.85)'; ctx.fillRect(plotW + 2, y, Math.max(1, hm.curS[b] / pMax * (profW - 6)), Math.max(1, bh - 0.3)); }
+      if(hm.curL[b] > 0){ ctx.fillStyle = giC('rgba(228,106,114,0.85)'); ctx.fillRect(plotW + 2, y, Math.max(1, hm.curL[b] / pMax * (profW - 6)), Math.max(1, bh - 0.3)); }
+      if(hm.curS[b] > 0){ ctx.fillStyle = giC('rgba(90,196,146,0.85)'); ctx.fillRect(plotW + 2, y, Math.max(1, hm.curS[b] / pMax * (profW - 6)), Math.max(1, bh - 0.3)); }
     }
 
     // current price marker
     const yNow = Math.round(yOf(hm.last)) + 0.5;
-    ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(240,219,164,0.7)'; ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = giC('rgba(240,219,164,0.7)'); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(plotW - 4, yNow); ctx.lineTo(plotW + profW, yNow); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#d4b26a'; ctx.fillRect(plotW + profW + 1, yNow - 8, axisW - 2, 16);
-    ctx.fillStyle = '#06080e'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = giC('#d4b26a'); ctx.fillRect(plotW + profW + 1, yNow - 8, axisW - 2, 16);
+    ctx.fillStyle = giC('#06080e'); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillText(narrow ? (hm.last / 1000).toFixed(1) + 'k' : Math.round(hm.last).toLocaleString('en-US'), plotW + profW + 5, yNow);
     ctx.beginPath(); ctx.arc((cols - 0.5) / cols * plotW, yOf(hm.last), 3, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
   }
@@ -1372,10 +1372,10 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const H = narrow ? 300 : 330, L = 10, R = narrow ? 150 : 168, T = 12, B = 24, n = cs.length, pw = (W - L - R) / n;
     const tagX = W - R + (narrow ? 42 : 52), tagW = R - (narrow ? 44 : 54);
     const lv = [
-      { k: 'cw', v: g.callWall, c: '#45d483', name: 'Call wall' },
-      { k: 'mp', v: mp.all, c: '#b8c0d4', name: 'Max pain', dash: '2 4' },
-      { k: 'zg', v: g.zeroGamma, c: '#f4c95d', name: tr('Zero gamma', 'Zero gamma'), dash: '6 4' },
-      { k: 'pw', v: g.putWall, c: '#ff6577', name: 'Put wall' }
+      { k: 'cw', v: g.callWall, c: giC('#45d483'), name: 'Call wall' },
+      { k: 'mp', v: mp.all, c: giC('#b8c0d4'), name: 'Max pain', dash: '2 4' },
+      { k: 'zg', v: g.zeroGamma, c: giC('#f4c95d'), name: tr('Zero gamma', 'Zero gamma'), dash: '6 4' },
+      { k: 'pw', v: g.putWall, c: giC('#ff6577'), name: 'Put wall' }
     ].filter(x => isNum(x.v));
     let lo = Infinity, hi = -Infinity;
     cs.forEach(c => { lo = Math.min(lo, c[3]); hi = Math.max(hi, c[2]); });
@@ -1388,13 +1388,13 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const s = [];
     s.push('<defs><clipPath id="gexLvClip"><rect x="' + L + '" y="' + T + '" width="' + (W - L - R) + '" height="' + (H - T - B) + '"/></clipPath></defs>');
     const raw = (hi - lo) / 6, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw) || raw;
-    for(let p = Math.ceil(lo / step) * step; p <= hi; p += step) if(y(p) <= H - B) s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + '" stroke="rgba(255,255,255,.06)"/><text x="' + (W - R + 6) + '" y="' + (y(p) + 3.5).toFixed(1) + '" fill="#6f7a92" font-size="10">' + Math.round(p).toLocaleString('en-US') + '</text>');
+    for(let p = Math.ceil(lo / step) * step; p <= hi; p += step) if(y(p) <= H - B) s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + ('" stroke="' + giC('rgba(255,255,255,.06)') + '"/><text x="') + (W - R + 6) + '" y="' + (y(p) + 3.5).toFixed(1) + ('" fill="' + giC('#6f7a92') + '" font-size="10">') + Math.round(p).toLocaleString('en-US') + '</text>');
     let lastM = '';
-    cs.forEach((c, i) => { const m = new Date(c[0]).toISOString().slice(0, 7); if(m !== lastM){ if(lastM) s.push('<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="#6f7a92" font-size="10" text-anchor="middle">' + new Date(c[0]).toLocaleDateString(window.GI_LOCALE || 'th-TH', { month: 'short' }) + '</text>'); lastM = m; } });
+    cs.forEach((c, i) => { const m = new Date(c[0]).toISOString().slice(0, 7); if(m !== lastM){ if(lastM) s.push('<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#6f7a92') + '" font-size="10" text-anchor="middle">') + new Date(c[0]).toLocaleDateString(window.GI_LOCALE || 'th-TH', { month: 'short' }) + '</text>'); lastM = m; } });
     s.push('<g clip-path="url(#gexLvClip)">');
     // saved daily levels (step lines), only on the days they exist
     const hist = (d.daily || []).filter(r => r && r.d), dayIx = new Map(cs.map((c, i) => [new Date(c[0]).toISOString().slice(0, 10), i]));
-    const steps = { cw: '#45d483', pw: '#ff6577', zg: '#f4c95d', mp: '#b8c0d4' };
+    const steps = { cw: giC('#45d483'), pw: giC('#ff6577'), zg: giC('#f4c95d'), mp: giC('#b8c0d4') };
     let histDays = 0;
     Object.keys(steps).forEach(k => {
       let path = '';
@@ -1404,7 +1404,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     hist.forEach(r => { if(dayIx.has(r.d)) histDays++; });
     // candles
     cs.forEach((c, i) => {
-      const up = c[4] >= c[1], col = up ? '#45d483' : '#ff6577', bw = Math.max(1, pw * 0.62);
+      const up = c[4] >= c[1], col = up ? giC('#45d483') : giC('#ff6577'), bw = Math.max(1, pw * 0.62);
       s.push('<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + y(c[2]).toFixed(1) + '" y2="' + y(c[3]).toFixed(1) + '" stroke="' + col + '" stroke-opacity=".75"/>');
       const y1 = y(Math.max(c[1], c[4])), y2 = y(Math.min(c[1], c[4]));
       s.push('<rect x="' + (x(i) - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '" fill="' + col + '" fill-opacity=".8"/>');
@@ -1415,7 +1415,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     for(let i = tags.length - 1; i >= 0; i--){ const max = i === tags.length - 1 ? H - B - 8 : tags[i + 1].ty - 17; if(tags[i].ty > max) tags[i].ty = max; }
     tags.forEach(t => s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t.v).toFixed(1) + '" y2="' + y(t.v).toFixed(1) + '" stroke="' + t.c + '" stroke-width="1.4"' + (t.dash ? ' stroke-dasharray="' + t.dash + '"' : '') + '/>'));
     const last = C[tot - 1][4];
-    s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(last).toFixed(1) + '" y2="' + y(last).toFixed(1) + '" stroke="#ece6d8" stroke-opacity=".5" stroke-dasharray="1 3"/>');
+    s.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(last).toFixed(1) + '" y2="' + y(last).toFixed(1) + ('" stroke="' + giC('#ece6d8') + '" stroke-opacity=".5" stroke-dasharray="1 3"/>'));
     s.push('</g>');
     // crosshair: เส้นตั้งที่แท่งของวันนั้น + เส้นนอนที่ตำแหน่งเมาส์/นิ้ว พร้อมป้ายราคาที่แกนขวา
     let tipHtml = '';
@@ -1423,20 +1423,20 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     if(hv && hv.cx >= L && hv.cx <= W - R && hv.cy >= T && hv.cy <= H - B){
       const i = Math.max(0, Math.min(n - 1, Math.floor((hv.cx - L) / pw))), c = cs[i], xi = x(i).toFixed(1);
       const pAt = hi - (hv.cy - T) / (H - T - B) * (hi - lo);
-      s.push('<line class="gex-xh" x1="' + xi + '" x2="' + xi + '" y1="' + T + '" y2="' + (H - B) + '" stroke="rgba(212,178,106,.55)" stroke-dasharray="3 3"/>');
-      s.push('<line class="gex-xh" x1="' + L + '" x2="' + (W - R) + '" y1="' + hv.cy.toFixed(1) + '" y2="' + hv.cy.toFixed(1) + '" stroke="rgba(212,178,106,.45)" stroke-dasharray="3 3"/>');
-      s.push('<rect x="' + (W - R + 2) + '" y="' + (hv.cy - 8).toFixed(1) + '" width="' + (narrow ? 40 : 50) + '" height="16" rx="3" fill="#3a3220"/><text x="' + (W - R + 5) + '" y="' + (hv.cy + 3.5).toFixed(1) + '" fill="#ece6d8" font-size="10">' + Math.round(pAt).toLocaleString('en-US') + '</text>');
+      s.push('<line class="gex-xh" x1="' + xi + '" x2="' + xi + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('rgba(212,178,106,.55)') + '" stroke-dasharray="3 3"/>'));
+      s.push('<line class="gex-xh" x1="' + L + '" x2="' + (W - R) + '" y1="' + hv.cy.toFixed(1) + '" y2="' + hv.cy.toFixed(1) + ('" stroke="' + giC('rgba(212,178,106,.45)') + '" stroke-dasharray="3 3"/>'));
+      s.push('<rect x="' + (W - R + 2) + '" y="' + (hv.cy - 8).toFixed(1) + '" width="' + (narrow ? 40 : 50) + ('" height="16" rx="3" fill="' + giC('#3a3220') + '"/><text x="') + (W - R + 5) + '" y="' + (hv.cy + 3.5).toFixed(1) + ('" fill="' + giC('#ece6d8') + '" font-size="10">') + Math.round(pAt).toLocaleString('en-US') + '</text>');
       const day = new Date(c[0]).toISOString().slice(0, 10), row = hist.find(r => r.d === day);
       const px = p => Math.round(p).toLocaleString('en-US'), chg = c[4] / c[1] - 1;
       const line = (col, name, val) => '<div><i style="background:' + col + '"></i>' + name + ' <b>' + val + '</b></div>';
       tipHtml = '<div class="d">' + new Date(c[0]).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) + '</div>'
         + '<div class="ohlc">' + tr('เปิด', 'Open') + ' <b>' + px(c[1]) + '</b> · ' + tr('สูงสุด', 'High') + ' <b>' + px(c[2]) + '</b><br>' + tr('ต่ำสุด', 'Low') + ' <b>' + px(c[3]) + '</b> · ' + tr('ปิด', 'Close') + ' <b>' + px(c[4]) + '</b> <span class="' + (chg >= 0 ? 'up' : 'dn') + '">' + (chg >= 0 ? '+' : '') + (chg * 100).toFixed(2) + '%</span></div>'
         + (row ? '<div class="sub">' + tr('ระดับจาก option ที่บันทึกไว้วันนั้น', 'Option levels saved that day') + '</div>'
-            + [['cw', '#45d483', 'Call wall'], ['zg', '#f4c95d', 'Zero gamma'], ['mp', '#b8c0d4', 'Max pain'], ['pw', '#ff6577', 'Put wall']].map(a => isNum(row[a[0]]) ? line(a[1], a[2], px(row[a[0]])) : '').join('')
+            + [['cw', giC('#45d483'), 'Call wall'], ['zg', giC('#f4c95d'), 'Zero gamma'], ['mp', giC('#b8c0d4'), 'Max pain'], ['pw', giC('#ff6577'), 'Put wall']].map(a => isNum(row[a[0]]) ? line(a[1], a[2], px(row[a[0]])) : '').join('')
           : '<div class="sub">' + tr('วันนั้นยังไม่มีระดับที่บันทึกไว้ (เริ่มเก็บ 29 พ.ย. 2026)', 'No saved levels for this day (saved since 29 Nov 2026)') + '</div>');
     }
     tags.forEach(t => {
-      s.push('<rect x="' + tagX + '" y="' + (t.ty - 8).toFixed(1) + '" width="' + tagW + '" height="16" rx="4" fill="#0a0e17" stroke="' + t.c + '" stroke-width=".8"/><text x="' + (tagX + 5) + '" y="' + (t.ty + 4).toFixed(1) + '" fill="' + t.c + '" font-size="' + (narrow ? 9.5 : 10.5) + '" font-weight="700">' + t.name + ' ' + Math.round(t.v).toLocaleString('en-US') + '</text>');
+      s.push('<rect x="' + tagX + '" y="' + (t.ty - 8).toFixed(1) + '" width="' + tagW + ('" height="16" rx="4" fill="' + giC('#0a0e17') + '" stroke="') + t.c + '" stroke-width=".8"/><text x="' + (tagX + 5) + '" y="' + (t.ty + 4).toFixed(1) + '" fill="' + t.c + '" font-size="' + (narrow ? 9.5 : 10.5) + '" font-weight="700">' + t.name + ' ' + Math.round(t.v).toLocaleString('en-US') + '</text>');
     });
     box.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('ราคา BTC รายวัน กับ call wall, put wall, zero gamma และ max pain', 'Daily BTC price with call wall, put wall, zero gamma and max pain') + '">' + s.join('') + '</svg>' + (tipHtml ? '<div class="gex-tip">' + tipHtml + '</div>' : '');
     // กล่องข้อมูลอยู่ข้างเส้นชี้ และไม่ล้นขอบกราฟ (มือถือจอแคบ)
@@ -1507,7 +1507,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     let s = '<line x1="' + x1 + '" x2="' + x2 + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="' + color + '" stroke-width="1.3"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
     if(label){
       const tw = label.length * 6.1 + 8, tx = side === 'r' ? x2 - tw - 2 : x1 + 2;
-      s += '<rect x="' + tx.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" width="' + tw.toFixed(1) + '" height="15" rx="3" fill="#0a0e17" stroke="' + color + '" stroke-width=".8" opacity=".95"/>'
+      s += '<rect x="' + tx.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" width="' + tw.toFixed(1) + ('" height="15" rx="3" fill="' + giC('#0a0e17') + '" stroke="') + color + '" stroke-width=".8" opacity=".95"/>'
         + '<text x="' + (tx + 4).toFixed(1) + '" y="' + (y + 3.5).toFixed(1) + '" fill="' + color + '">' + label + '</text>';
     }
     return s;
@@ -1524,14 +1524,14 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const gap = 8, colB = Math.round((W - L) * 0.34), xA0 = L + 4, xA1 = W - colB - gap, xB0 = xA1 + gap, xB1 = W - 4;
     const ax = priceAxis(lo, hi, T, H), y = ax.y;
     let s = '';
-    ax.ticks.forEach(p => { s += '<line x1="' + L + '" x2="' + W + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + '" stroke="#161d2b"/><text x="' + (L - 6) + '" y="' + (y(p) + 3.5).toFixed(1) + '" fill="#8d95a6" text-anchor="end">' + kLbl(p) + '</text>'; });
+    ax.ticks.forEach(p => { s += '<line x1="' + L + '" x2="' + W + '" y1="' + y(p).toFixed(1) + '" y2="' + y(p).toFixed(1) + ('" stroke="' + giC('#161d2b') + '"/><text x="') + (L - 6) + '" y="' + (y(p) + 3.5).toFixed(1) + ('" fill="' + giC('#8d95a6') + '" text-anchor="end">') + kLbl(p) + '</text>'; });
     // column A: strike bars, puts left of centre, calls right
     const maxA = Math.max(1, ...rows.map(r => Math.max(r.call, -r.put)));
     const cA = (xA0 + xA1) / 2, half = (xA1 - xA0) / 2 - 2;
     const ks = rows.map(r => r.k).sort((a, b) => a - b);
     let minGap = Infinity; for(let i = 1; i < ks.length; i++) minGap = Math.min(minGap, ks[i] - ks[i - 1]);
     const bh = Math.max(1.5, Math.min(14, (isFinite(minGap) ? minGap : (hi - lo) / 40) / (hi - lo) * H * 0.8));
-    s += '<line x1="' + cA + '" x2="' + cA + '" y1="' + T + '" y2="' + (T + H) + '" stroke="#2a3346"/>';
+    s += '<line x1="' + cA + '" x2="' + cA + '" y1="' + T + '" y2="' + (T + H) + ('" stroke="' + giC('#2a3346') + '"/>');
     rows.forEach(function(r){
       const yy = y(r.k) - bh / 2, wc = r.call / maxA * half, wp = -r.put / maxA * half;
       if(wp > 0.3) s += '<rect x="' + (cA - wp).toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + wp.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="var(--red)" opacity=".85"/>';
@@ -1541,22 +1541,22 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const curve = (g.curve || []).filter(c => c[0] >= lo && c[0] <= hi);
     const maxB = Math.max(1, ...curve.map(c => Math.abs(c[1])));
     const cB = (xB0 + xB1) / 2, hb = (xB1 - xB0) / 2 - 2, xb = (v) => cB + v / maxB * hb;
-    s += '<rect x="' + xB0 + '" y="' + T + '" width="' + (xB1 - xB0) + '" height="' + H + '" fill="rgba(255,255,255,.02)" rx="4"/>';
-    s += '<line x1="' + cB + '" x2="' + cB + '" y1="' + T + '" y2="' + (T + H) + '" stroke="#2a3346"/>';
+    s += '<rect x="' + xB0 + '" y="' + T + '" width="' + (xB1 - xB0) + '" height="' + H + ('" fill="' + giC('rgba(255,255,255,.02)') + '" rx="4"/>');
+    s += '<line x1="' + cB + '" x2="' + cB + '" y1="' + T + '" y2="' + (T + H) + ('" stroke="' + giC('#2a3346') + '"/>');
     if(curve.length > 1){
       const pts = curve.map(c => xb(c[1]).toFixed(1) + ',' + y(c[0]).toFixed(1));
       const area = 'M' + cB + ',' + y(curve[0][0]).toFixed(1) + ' L' + pts.join(' L') + ' L' + cB + ',' + y(curve[curve.length - 1][0]).toFixed(1) + 'Z';
       s += '<clipPath id="gexClipP"><rect x="' + cB + '" y="' + T + '" width="' + (xB1 - cB) + '" height="' + H + '"/></clipPath><clipPath id="gexClipN"><rect x="' + xB0 + '" y="' + T + '" width="' + (cB - xB0) + '" height="' + H + '"/></clipPath>';
       s += '<path d="' + area + '" fill="var(--green)" opacity=".28" clip-path="url(#gexClipP)"/><path d="' + area + '" fill="var(--red)" opacity=".28" clip-path="url(#gexClipN)"/>';
-      s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#cfd6e4" stroke-width="1.4"/>';
-      s += '<text x="' + (cB - 4) + '" y="' + (T + H - 4) + '" fill="#e46a72" text-anchor="end" font-size="9">' + tr('← เร่ง', '← amplify') + '</text><text x="' + (cB + 4) + '" y="' + (T + H - 4) + '" fill="#5ac492" font-size="9">' + tr('หน่วง →', 'damp →') + '</text>';
+      s += '<polyline points="' + pts.join(' ') + ('" fill="none" stroke="' + giC('#cfd6e4') + '" stroke-width="1.4"/>');
+      s += '<text x="' + (cB - 4) + '" y="' + (T + H - 4) + ('" fill="' + giC('#e46a72') + '" text-anchor="end" font-size="9">') + tr('← เร่ง', '← amplify') + '</text><text x="' + (cB + 4) + '" y="' + (T + H - 4) + ('" fill="' + giC('#5ac492') + '" font-size="9">') + tr('หน่วง →', 'damp →') + '</text>';
     }
     // reference lines
-    if(isNum(g.putWall) && g.putWall >= lo && g.putWall <= hi) s += hLine(L, xA1, y(g.putWall), '#e46a72', '2 3', 'Put wall ' + kLbl(g.putWall), 'r', W);
-    if(isNum(g.callWall) && g.callWall >= lo && g.callWall <= hi) s += hLine(L, xA1, y(g.callWall), '#5ac492', '2 3', 'Call wall ' + kLbl(g.callWall), 'r', W);
-    if(isNum(g.zeroGamma) && g.zeroGamma >= lo && g.zeroGamma <= hi) s += hLine(L, W, y(g.zeroGamma), '#f4c95d', '6 4', 'Zero γ ' + kLbl(g.zeroGamma), 'r', W);
-    s += hLine(L, W, y(spot), '#ece6d8', '', tr('ราคา ', 'Price ') + kLbl(spot), 'r', W);
-    if(!rows.length) s += '<text x="' + (W / 2) + '" y="' + (Hh / 2) + '" fill="#8d95a6" text-anchor="middle">' + tr('ไม่มี strike ในช่วงนี้', 'No strikes in this range') + '</text>';
+    if(isNum(g.putWall) && g.putWall >= lo && g.putWall <= hi) s += hLine(L, xA1, y(g.putWall), giC('#e46a72'), '2 3', 'Put wall ' + kLbl(g.putWall), 'r', W);
+    if(isNum(g.callWall) && g.callWall >= lo && g.callWall <= hi) s += hLine(L, xA1, y(g.callWall), giC('#5ac492'), '2 3', 'Call wall ' + kLbl(g.callWall), 'r', W);
+    if(isNum(g.zeroGamma) && g.zeroGamma >= lo && g.zeroGamma <= hi) s += hLine(L, W, y(g.zeroGamma), giC('#f4c95d'), '6 4', 'Zero γ ' + kLbl(g.zeroGamma), 'r', W);
+    s += hLine(L, W, y(spot), giC('#ece6d8'), '', tr('ราคา ', 'Price ') + kLbl(spot), 'r', W);
+    if(!rows.length) s += '<text x="' + (W / 2) + '" y="' + (Hh / 2) + ('" fill="' + giC('#8d95a6') + '" text-anchor="middle">') + tr('ไม่มี strike ในช่วงนี้', 'No strikes in this range') + '</text>';
     box.innerHTML = '<svg width="' + W + '" height="' + Hh + '" viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + tr('GEX ของ dealer แยกตาม strike และจุด zero gamma', 'Dealer GEX by strike and the zero-gamma level') + '">' + s + '</svg>';
     gexState.geo = { lo, hi, T, H, rows, curve, W, Hh };
   }
@@ -1800,8 +1800,8 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   const DOM_MOVE = 1;   // จุด % ใน 30 วันที่ถือว่าขยับชัด
   function domVerdict(ch30){
     if(!isNum(ch30)) return { key:'none', color:'', label:tr('ยังไม่มีค่าย้อนหลัง 30 วัน', 'No 30-day history yet') };
-    if(ch30 >= DOM_MOVE) return { key:'btc', color:'var(--cool, #5aa7e0)', label:tr('🔵 BTC แข็งกว่าเหรียญอื่น (เงินย้ายมาอยู่ BTC)', '🔵 BTC beating other coins (money moving into BTC)') };
-    if(ch30 <= -DOM_MOVE) return { key:'alt', color:'#b48cf0', label:tr('🟣 เหรียญอื่นแข็งกว่า BTC', '🟣 Other coins beating BTC') };
+    if(ch30 >= DOM_MOVE) return { key:'btc', color:('var(--cool, ' + giC('#5aa7e0') + ')'), label:tr('🔵 BTC แข็งกว่าเหรียญอื่น (เงินย้ายมาอยู่ BTC)', '🔵 BTC beating other coins (money moving into BTC)') };
+    if(ch30 <= -DOM_MOVE) return { key:'alt', color:giC('#b48cf0'), label:tr('🟣 เหรียญอื่นแข็งกว่า BTC', '🟣 Other coins beating BTC') };
     return { key:'flat', color:'var(--amber)', label:tr('🟡 ทรงตัว', '🟡 Steady') };
   }
   const fmtPts = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(2) + tr(' จุด', ' pts');
@@ -1851,7 +1851,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   function mineMarginVerdict(price, c){
     if(!(price > 0) || !c) return { key:'none', color:'', label:'' };
     if(price < c.elec) return { key:'cash', color:'var(--red)', label:tr('🔴 ราคาต่ำกว่าค่าไฟ: นักขุดขาดทุนทุกบล็อก', '🔴 Price below the power cost: miners lose on every block') };
-    if(price < c.elec * 1.2) return { key:'squeeze', color:'#e8894a', label:tr('🟠 ราคาเหนือค่าไฟไม่ถึง 20%: นักขุดถูกบีบ', '🟠 Price less than 20% above power: miners squeezed') };
+    if(price < c.elec * 1.2) return { key:'squeeze', color:giC('#e8894a'), label:tr('🟠 ราคาเหนือค่าไฟไม่ถึง 20%: นักขุดถูกบีบ', '🟠 Price less than 20% above power: miners squeezed') };
     if(price < c.elec * 1.5) return { key:'thin', color:'var(--amber)', label:tr('🟡 ราคาเหนือค่าไฟ 20–50%: พอไปได้', '🟡 Price 20–50% above power: getting by') };
     return { key:'healthy', color:'var(--green)', label:tr('🟢 ราคาเหนือค่าไฟ 50% ขึ้นไป: นักขุดกำไรดี', '🟢 Price 50%+ above power: healthy margins') };
   }
@@ -1865,7 +1865,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     if(!why.length && early) return { key:'watch', color:'var(--amber)', label:tr('🟡 เริ่มมีสัญญาณ ยังไม่ยืนยัน', '🟡 Early sign, not confirmed'),
       why:[tr('Hash Ribbons เพิ่งตัดลง ' + ribbonDays + ' วัน (ต้องค้างอย่างน้อย ' + RIBBON_CONFIRM_DAYS + ' วันถึงนับ)', 'Hash Ribbons crossed down ' + ribbonDays + ' day(s) ago (needs ' + RIBBON_CONFIRM_DAYS + '+ days to count)')] };
     if(why.length) return { key:'stress', color:'var(--red)', label:tr('🔴 ถูกบีบ: มีแนวโน้มเทขาย', '🔴 Under stress: likely selling'), why };
-    if(isNum(puell) && puell >= 2) return { key:'profit', color:'#e8894a', label:tr('🟠 ขายทำกำไรมากกว่าปกติ', '🟠 Selling for profit more than usual'), why:[tr('Puell 2 ขึ้นไป รายได้ดีผิดปกติ', 'Puell 2 or more: unusually rich revenue')] };
+    if(isNum(puell) && puell >= 2) return { key:'profit', color:giC('#e8894a'), label:tr('🟠 ขายทำกำไรมากกว่าปกติ', '🟠 Selling for profit more than usual'), why:[tr('Puell 2 ขึ้นไป รายได้ดีผิดปกติ', 'Puell 2 or more: unusually rich revenue')] };
     if(ribbon === 'recovery') return { key:'recovery', color:'var(--green)', label:tr('🟢 ช่วงปิดเครื่องจบ: แรงขายลดลง', '🟢 Capitulation over: selling easing'), why:[tr('Hash Ribbons เพิ่งตัดขึ้น ในอดีตมักเป็นจังหวะซื้อที่ดี', 'Hash Ribbons just crossed up, historically a good time to buy')] };
     if(isNum(margin) && margin >= 0.5 && (!isNum(puell) || puell < 1.2)) return { key:'hold', color:'var(--cool)', label:tr('🔵 กำไรดี ไม่มีแรงกดดัน: มีแนวโน้มเก็บเหรียญ', '🔵 Comfortable: likely holding coins'), why:[tr('ราคาเหนือค่าไฟ 50% ขึ้นไป และ Puell ยังไม่สูง', 'price 50%+ over the power cost and Puell not stretched')] };
     return { key:'normal', color:'var(--amber)', label:tr('🟡 ปกติ: ขายราวเท่าที่ขุดได้', '🟡 Normal: selling about what they mine'), why:[tr('ไม่มีสัญญาณบีบหรือขายทำกำไร', 'no stress or profit-taking signal')] };
@@ -2123,12 +2123,12 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
           symbol: 'BINANCE:BTCUSDT',
           interval: 'D',
           timezone: 'Etc/UTC',
-          theme: 'dark',
+          theme: window.GI_DARK ? 'dark' : 'light',
           style: '1', // candles
           locale: window.GI_LANG === 'en' ? 'en' : 'th',
-          toolbar_bg: '#0c1019',
-          backgroundColor: '#0a0d15',   // ให้กลืนกับธีมการ์ด
-          gridColor: 'rgba(255,255,255,0.04)',
+          toolbar_bg: giC('#0c1019'),
+          backgroundColor: giC('#0a0d15'),   // ให้กลืนกับธีมการ์ด
+          gridColor: giC('rgba(255,255,255,0.04)'),
           enable_publishing: false,
           hide_top_toolbar: false,
           hide_side_toolbar: false,

@@ -64,7 +64,7 @@
   const bn = x => x == null ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + '$' + Math.abs(Math.round(x)).toLocaleString('en-US') + ' bn';
   const usd = x => x >= 100 ? '$' + Math.round(x).toLocaleString('en-US') : '$' + x.toFixed(2);
   const hlab = h => h === 4 ? tr('1 เดือน', '1 month') : h === 13 ? tr('3 เดือน', '3 months') : tr('6 เดือน', '6 months');
-  const C = { nl: '#4dd0e1', spx: '#d4b26a', btc: '#f7931a', gold: '#fff176', up: '#45d483', down: '#ff6577' };
+  const C = { nl: giC('#4dd0e1'), spx: giC('#d4b26a'), btc: giC('#f7931a'), gold: giC('#fff176'), up: giC('#45d483'), down: giC('#ff6577') };
   const NAME = { spx: 'S&P 500', btc: 'BTC', gold: tr('ทองคำ', 'Gold') };
 
   const view = { btc: true, spx: true, gold: true };
@@ -102,12 +102,12 @@
     const yX = has('spx') ? logScale(D.spx) : null, yB = has('btc') ? logScale(D.btc) : null, yG = has('gold') ? logScale(D.gold) : null;
     const g = [];
     // colour stretches: green = money flowing in, red = flowing out (13-week rule)
-    S.runs.forEach(r => g.push('<rect x="' + x(r.a).toFixed(1) + '" y="' + T + '" width="' + Math.max(1.5, x(r.b) - x(r.a)).toFixed(1) + '" height="' + (H - T - B) + '" fill="' + (r.z > 0 ? 'rgba(69,212,131,.10)' : 'rgba(255,101,119,.13)') + '"/>'));
+    S.runs.forEach(r => g.push('<rect x="' + x(r.a).toFixed(1) + '" y="' + T + '" width="' + Math.max(1.5, x(r.b) - x(r.a)).toFixed(1) + '" height="' + (H - T - B) + '" fill="' + (r.z > 0 ? giC('rgba(69,212,131,.10)') : giC('rgba(255,101,119,.13)')) + '"/>'));
     let lastY = null;
-    D.weeks.forEach((w, i) => { const y = +w.slice(0, 4); if(y !== lastY){ if(lastY != null && y % 2 === 0) g.push('<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1b2540"/><text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + y + '</text>'); lastY = y; } });
+    D.weeks.forEach((w, i) => { const y = +w.slice(0, 4); if(y !== lastY){ if(lastY != null && y % 2 === 0) g.push('<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('#1b2540') + '"/><text x="') + x(i).toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="middle">') + y + '</text>'); lastY = y; } });
     // net liquidity on the right axis ($ tn)
     const step = hi - lo > 6 ? 2 : 1;
-    for(let v = lo; v <= hi; v += step) g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yN(v).toFixed(1) + '" y2="' + yN(v).toFixed(1) + '" stroke="#24304a" stroke-dasharray="3 4"/><text x="' + (W - R + 4) + '" y="' + (yN(v) + 3).toFixed(1) + '" fill="' + C.nl + '" font-size="10">$' + v + 'T</text>');
+    for(let v = lo; v <= hi; v += step) g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yN(v).toFixed(1) + '" y2="' + yN(v).toFixed(1) + ('" stroke="' + giC('#24304a') + '" stroke-dasharray="3 4"/><text x="') + (W - R + 4) + '" y="' + (yN(v) + 3).toFixed(1) + '" fill="' + C.nl + '" font-size="10">$' + v + 'T</text>');
     const path = (arr, fy) => { let d = '', pen = false; arr.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(v).toFixed(1); pen = true; }); return d; };
     const ticks = (vals, fy, col, xx, fmt) => vals.forEach(v => { const y = fy(v); if(y > T + 4 && y < H - B - 4) g.push('<text x="' + xx + '" y="' + (y + 3).toFixed(1) + '" fill="' + col + '" font-size="10" text-anchor="end">' + fmt(v) + '</text>'); });
     const kfmt = v => v >= 1000 ? (v / 1000) + 'k' : String(v);

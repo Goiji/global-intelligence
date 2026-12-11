@@ -76,9 +76,9 @@
   const loc = (window.GI_LOCALE || 'th-TH') + '-u-ca-gregory';
   const dm = s => { const [y, m, d] = s.split('-'); return new Date(+y, +m - 1, +d).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }); };
   const tn = x => '$' + (x / 1000).toFixed(2) + tr(' ล้านล้าน', 'T');
-  const C = { up: '#45d483', down: '#ff6577', px: '#5d6a85', grid: '#1b2540', mut: '#8e9bb5', txt: '#eef3ff' };
+  const C = { up: giC('#45d483'), down: giC('#ff6577'), px: giC('#5d6a85'), grid: giC('#1b2540'), mut: giC('#8e9bb5'), txt: giC('#eef3ff') };
   const NAME = { btc: 'BTC', spx: 'S&P 500', gold: tr('ทองคำ', 'Gold') };
-  const COL = { btc: '#f7931a', spx: '#d4b26a', gold: '#fff176' }, BOX = { btc: 'rsBtc', spx: 'rsSpx', gold: 'rsGold' };
+  const COL = { btc: giC('#f7931a'), spx: giC('#d4b26a'), gold: giC('#fff176') }, BOX = { btc: 'rsBtc', spx: 'rsSpx', gold: 'rsGold' };
   const ofn = (t) => t.up + tr(' จาก ', ' of ') + t.n;
 
   const view = { btc: true, spx: true, gold: true }, opt = { h: 90, recent: true };   // 8 years by default, like the original

@@ -109,7 +109,7 @@
   const big = x => x == null ? '–' : (x > 0 ? '+' : '') + (Math.abs(x) >= 10 ? Math.round(x * 100).toLocaleString('en-US') : (x * 100).toFixed(0)) + '%';
   const hlab = h => h === 365 ? tr('1 ปี', '1 year') : h + ' ' + tr('วัน', 'days');
 
-  const view = { btc: true, spx: true, gold: true }, C = { btc: '#f7931a', spx: '#d4b26a', gold: '#fff176' };
+  const view = { btc: true, spx: true, gold: true }, C = { btc: giC('#f7931a'), spx: giC('#d4b26a'), gold: giC('#fff176') };
   const NAME = { btc: 'BTC', spx: 'S&P 500', gold: tr('ทองคำ', 'Gold') };
   let DATA = null, STATS = null, tog = null, LB = null;
   const on = k => view[k] && (k !== 'spx' || STATS.hasSpx) && (k !== 'gold' || STATS.hasGold);
@@ -175,7 +175,7 @@
     const s0 = Math.max(0, ev[0].i - 120), n = ev.length;
     LB = window.btLaneBlock('hrLanes', { hs: HR_H, h: 90,
       common: { dates: D.dates, s0, events: ev,
-        lanes: [{ label: tr('ก่อนปี 2021', 'Before 2021'), short: tr('ก่อน 2021', 'before 2021'), color: '#8fdcf5' }, { label: tr('ตั้งแต่ปี 2021', 'Since 2021'), short: tr('ตั้งแต่ 2021', 'since 2021'), color: '#f7c66b' }] },
+        lanes: [{ label: tr('ก่อนปี 2021', 'Before 2021'), short: tr('ก่อน 2021', 'before 2021'), color: giC('#8fdcf5') }, { label: tr('ตั้งแต่ปี 2021', 'Since 2021'), short: tr('ตั้งแต่ 2021', 'since 2021'), color: giC('#f7c66b') }] },
       assets: () => [on('btc') && { name: 'BTC', px: D.btc, prefix: '$', ticks: [1, 10, 100, 1000, 10000, 100000] }, on('spx') && { name: 'S&P 500', px: D.spx, prefix: '', ticks: [1000, 1500, 2000, 3000, 4000, 5000, 7000] }, on('gold') && { name: NAME.gold, px: D.gold, prefix: '$', ticks: [1000, 1500, 2000, 3000, 4000, 5000] }].filter(Boolean),
       title: a => tr('หลังสัญญาณซื้อ Hash Ribbons ' + a.name + ' ก่อนและหลังปี 2021', a.name + ' after Hash Ribbons buy signals, before vs since 2021'),
       sub: (a, h) => tr('สัญญาณซื้อ ' + n + ' ครั้งตั้งแต่ปี ' + D.dates[ev[0].i].slice(0, 4) + ' · ไล่ดูทีละครั้งว่าอีก ' + h + ' วันราคา ' + a.name + ' อยู่ตรงไหน', n + ' buy signals since ' + D.dates[ev[0].i].slice(0, 4) + ' · where was ' + a.name + ' ' + h + ' days after each one?') });
@@ -229,39 +229,39 @@
     const yG = v => T + (MID - T) * (1 - (Math.log(v) - glo) / (ghi - glo));
     const yH = v => MID + GAP + (H - B - MID - GAP) * (1 - (Math.max(-RMAX, Math.min(RMAX, v)) + RMAX) / (2 * RMAX));
     const ix = s => { const k = D.dates.indexOf(s); return k < 0 ? n - 1 : k; };
-    let g = S.rows.map(r => '<rect x="' + x(ix(r.from)).toFixed(1) + '" y="' + T + '" width="' + Math.max(2, x(r.to ? ix(r.to) : n - 1) - x(ix(r.from))).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(255,101,119,.18)"/>').join('');
-    D.dates.forEach((d, i) => { if(d.slice(5) === '01-01' && +d.slice(0, 4) % 2 === 0) g += '<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1b2540"/><text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + d.slice(0, 4) + '</text>'; });
+    let g = S.rows.map(r => '<rect x="' + x(ix(r.from)).toFixed(1) + '" y="' + T + '" width="' + Math.max(2, x(r.to ? ix(r.to) : n - 1) - x(ix(r.from))).toFixed(1) + '" height="' + (H - T - B) + ('" fill="' + giC('rgba(255,101,119,.18)') + '"/>')).join('');
+    D.dates.forEach((d, i) => { if(d.slice(5) === '01-01' && +d.slice(0, 4) % 2 === 0) g += '<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('#1b2540') + '"/><text x="') + x(i).toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="middle">') + d.slice(0, 4) + '</text>'; });
     if(sx) [1000, 2000, 4000].forEach(v => { if(Math.log(v) > slo && Math.log(v) < shi) g += '<text x="' + (bx ? W - R - 4 : L - 4) + '" y="' + (yS(v) + 3) + '" fill="' + C.spx + '" font-size="10" text-anchor="end">' + (v / 1000) + 'k</text>'; });
-    if(bx) [1, 100, 10000].forEach(v => { if(Math.log(v) > plo && Math.log(v) < phi) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yP(v) + '" y2="' + yP(v) + '" stroke="#24304a" stroke-dasharray="3 4"/><text x="' + (L - 4) + '" y="' + (yP(v) + 3) + '" fill="#f7931a" font-size="10" text-anchor="end">$' + (v >= 1000 ? v / 1000 + 'k' : v) + '</text>'; });
-    [-0.2, 0, 0.2].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yH(v) + '" y2="' + yH(v) + '" stroke="' + (v ? '#24304a' : '#8e9bb5') + '" stroke-dasharray="' + (v ? '3 4' : '0') + '" stroke-opacity="' + (v ? 1 : .5) + '"/><text x="' + (W - R + 4) + '" y="' + (yH(v) + 3) + '" fill="#4cc9f0" font-size="10">' + (v > 0 ? '+' : '') + v * 100 + '%</text>'; });
+    if(bx) [1, 100, 10000].forEach(v => { if(Math.log(v) > plo && Math.log(v) < phi) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yP(v) + '" y2="' + yP(v) + ('" stroke="' + giC('#24304a') + '" stroke-dasharray="3 4"/><text x="') + (L - 4) + '" y="' + (yP(v) + 3) + ('" fill="' + giC('#f7931a') + '" font-size="10" text-anchor="end">$') + (v >= 1000 ? v / 1000 + 'k' : v) + '</text>'; });
+    [-0.2, 0, 0.2].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yH(v) + '" y2="' + yH(v) + '" stroke="' + (v ? giC('#24304a') : giC('#8e9bb5')) + '" stroke-dasharray="' + (v ? '3 4' : '0') + '" stroke-opacity="' + (v ? 1 : .5) + '"/><text x="' + (W - R + 4) + '" y="' + (yH(v) + 3) + ('" fill="' + giC('#4cc9f0') + '" font-size="10">') + (v > 0 ? '+' : '') + v * 100 + '%</text>'; });
     { let a = '', b = ''; const z = yH(0).toFixed(1);   // fill above zero green, below red
       ratio.forEach((v, i) => { if(v == null) return; const px = x(i).toFixed(1), py = yH(v).toFixed(1);
         a += 'M' + px + ' ' + z + 'V' + (v > 0 ? py : z); b += 'M' + px + ' ' + z + 'V' + (v < 0 ? py : z); });
-      g += '<path d="' + a + '" stroke="rgba(69,212,131,.55)" stroke-width="1.2"/><path d="' + b + '" stroke="rgba(255,101,119,.75)" stroke-width="1.2"/>'; }
-    g += '<text x="' + L + '" y="' + (MID + GAP - 6) + '" fill="#8e9bb5" font-size="10">' + tr('hashrate 30 วัน เทียบ 60 วัน', 'hashrate 30-day vs 60-day') + '</text>';
-    g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (MID + GAP / 2) + '" y2="' + (MID + GAP / 2) + '" stroke="#24304a"/>';
+      g += '<path d="' + a + ('" stroke="' + giC('rgba(69,212,131,.55)') + '" stroke-width="1.2"/><path d="') + b + ('" stroke="' + giC('rgba(255,101,119,.75)') + '" stroke-width="1.2"/>'); }
+    g += '<text x="' + L + '" y="' + (MID + GAP - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10">') + tr('hashrate 30 วัน เทียบ 60 วัน', 'hashrate 30-day vs 60-day') + '</text>';
+    g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (MID + GAP / 2) + '" y2="' + (MID + GAP / 2) + ('" stroke="' + giC('#24304a') + '"/>');
     const path = (arr, fy) => { let d = '', pen = false; arr.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(v).toFixed(1); pen = true; }); return d; };
     if(sx) g += '<path d="' + path(D.spx, yS) + '" fill="none" stroke="' + C.spx + '" stroke-width="1.5"/>';
     if(gx) g += '<path d="' + path(D.gold, yG) + '" fill="none" stroke="' + C.gold + '" stroke-width="1.4"/>';
-    if(bx) g += '<path d="' + path(D.btc, yP) + '" fill="none" stroke="#f7931a" stroke-width="1.6"/>';
+    if(bx) g += '<path d="' + path(D.btc, yP) + ('" fill="none" stroke="' + giC('#f7931a') + '" stroke-width="1.6"/>');
     S.rows.forEach(r => { if(!r.signal) return; const sp0 = sx ? D.spx[r.signal.i] : null; if(!bx && sp0 == null) return;
       const cx = x(r.signal.i), cy = bx ? yP(r.signal.price) : yS(sp0);
-      g += '<path d="M' + cx.toFixed(1) + ' ' + (cy + 5).toFixed(1) + 'l-5 9h10z" fill="#45d483" stroke="#0b1020" stroke-width="1"/>'; });
+      g += '<path d="M' + cx.toFixed(1) + ' ' + (cy + 5).toFixed(1) + ('l-5 9h10z" fill="' + giC('#45d483') + '" stroke="' + giC('#0b1020') + '" stroke-width="1"/>'); });
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟราคา BTC กับ hashrate เฉลี่ย 30 และ 60 วัน พร้อมสัญญาณซื้อ', 'BTC price and 30/60-day average hashrate with buy signals') + '">' + g + '</svg>';
     const sigAt = {}; S.rows.forEach(r => { if(r.signal) sigAt[r.signal.i] = r.signal; });
     if(window.btHover) window.btHover(box, { W, H, L, R, T, B, n, x,
       label: i => dm(D.dates[i]),
       bands: S.rows.map(r => ({ from: ix(r.from), to: r.to ? ix(r.to) : n - 1, name: tr('นักขุดถอดใจ ', 'Capitulation ') + r.days + ' ' + tr('วัน', 'days') })),
       series: [
-        bx && { name: 'BTC', color: '#f7931a', values: D.btc, y: yP, fmt: usd },
+        bx && { name: 'BTC', color: giC('#f7931a'), values: D.btc, y: yP, fmt: usd },
         sx && { name: 'S&P 500', color: C.spx, values: D.spx, y: yS, fmt: v => v.toLocaleString('en-US', { maximumFractionDigits: 0 }) },
         gx && { name: NAME.gold, color: C.gold, values: D.gold, y: yG, fmt: usd },
-        { name: tr('30 วัน เทียบ 60 วัน', '30d vs 60d'), color: '#4cc9f0', values: ratio, y: yH, fmt: v => pct(v, 1) }
+        { name: tr('30 วัน เทียบ 60 วัน', '30d vs 60d'), color: giC('#4cc9f0'), values: ratio, y: yH, fmt: v => pct(v, 1) }
       ].filter(Boolean),
       extra: i => { const eh = v => v == null ? '–' : v < 1 ? (v * 1000).toPrecision(3) + ' PH/s' : v.toPrecision(3) + ' EH/s';
         let out = '<div class="d">Hashrate ' + tr('เฉลี่ย 30 วัน ', '30-day avg ') + eh(s30[i]) + ' · 60 ' + tr('วัน ', 'day ') + eh(s60[i]) + '</div>';
         let k = -1; for(let j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) if(sigAt[j]){ k = j; break; }
-        return out + (k < 0 ? '' : '<div style="color:#45d483;font-weight:700">▲ ' + tr('สัญญาณซื้อ ', 'Buy signal ') + dm(D.dates[k]) + '</div>'); } });
+        return out + (k < 0 ? '' : ('<div style="color:' + giC('#45d483') + ';font-weight:700">▲ ') + tr('สัญญาณซื้อ ', 'Buy signal ') + dm(D.dates[k]) + '</div>'); } });
   }
 
   let started = false;

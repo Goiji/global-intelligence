@@ -13,7 +13,7 @@
   const DAY = 86400e3, H4 = 4 * 3600e3;
   const BINANCE_START = Date.UTC(2017, 7, 17); // แท่งแรกของ BTCUSDT spot
   const FINE_DAYS = 1000; // แท่ง 4 ชม. ย้อนหลังกี่วัน (6 หน้า × 1,000 แท่ง)
-  const COL = { poc: '#f4c95d', va: '#5aa7e0', out: '#3a4356', up: '#5ac492', down: '#e46a72' };
+  const COL = { poc: giC('#f4c95d'), va: giC('#5aa7e0'), out: giC('#3a4356'), up: giC('#5ac492'), down: giC('#e46a72') };
   const TF = {
     D: { bar: DAY, show: 180, th: 'กราฟวัน', en: 'daily chart', srcTh: 'แท่ง 4 ชม.', srcEn: '4-hour candles' },
     W: { bar: 7 * DAY, show: 0, th: 'กราฟสัปดาห์', en: 'weekly chart', srcTh: 'แท่งวัน', srcEn: 'daily candles' }
@@ -274,18 +274,18 @@
     if(!chart){
       chart = LW.createChart(box, {
         autoSize: true,
-        layout: { background: { type: 'solid', color: '#080b12' }, textColor: '#8d95a6', fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11 },
-        grid: { vertLines: { color: 'rgba(28,35,49,.55)' }, horzLines: { color: 'rgba(28,35,49,.55)' } },
-        rightPriceScale: { borderColor: '#1c2331', scaleMargins: { top: 0.06, bottom: 0.2 } },
-        timeScale: { borderColor: '#1c2331', rightOffset: 4, timeVisible: false },
-        crosshair: { mode: 0, vertLine: { color: 'rgba(212,178,106,.55)', labelBackgroundColor: '#3a3220' }, horzLine: { color: 'rgba(212,178,106,.45)', labelBackgroundColor: '#3a3220' } },
+        layout: { background: { type: 'solid', color: giC('#080b12') }, textColor: giC('#8d95a6'), fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11 },
+        grid: { vertLines: { color: giC('rgba(28,35,49,.55)') }, horzLines: { color: giC('rgba(28,35,49,.55)') } },
+        rightPriceScale: { borderColor: giC('#1c2331'), scaleMargins: { top: 0.06, bottom: 0.2 } },
+        timeScale: { borderColor: giC('#1c2331'), rightOffset: 4, timeVisible: false },
+        crosshair: { mode: 0, vertLine: { color: giC('rgba(212,178,106,.55)'), labelBackgroundColor: giC('#3a3220') }, horzLine: { color: giC('rgba(212,178,106,.45)'), labelBackgroundColor: giC('#3a3220') } },
         localization: { locale: window.GI_LOCALE || 'th-TH', priceFormatter: (v) => (v < 0 ? '' : Math.round(v).toLocaleString('en-US')) },
         handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
         handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }
       });
       volS = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
       chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
-      candleS = chart.addCandlestickSeries({ upColor: COL.up, downColor: COL.down, borderVisible: false, wickUpColor: COL.up, wickDownColor: COL.down, priceLineColor: '#ece6d8', priceLineStyle: 2 });
+      candleS = chart.addCandlestickSeries({ upColor: COL.up, downColor: COL.down, borderVisible: false, wickUpColor: COL.up, wickDownColor: COL.down, priceLineColor: giC('#ece6d8'), priceLineStyle: 2 });
       prim = makePrimitive();
       candleS.attachPrimitive(prim);
       chart.timeScale().subscribeVisibleLogicalRangeChange(schedule);
@@ -301,7 +301,7 @@
   function setSeries(resetView){
     const cs = chartCandles();
     candleS.setData(cs.map((k) => ({ time: toTime(k.t), open: k.o, high: k.h, low: k.l, close: k.c })));
-    volS.setData(cs.map((k) => ({ time: toTime(k.t), value: k.vol, color: k.c >= k.o ? 'rgba(90,196,146,.35)' : 'rgba(228,106,114,.35)' })));
+    volS.setData(cs.map((k) => ({ time: toTime(k.t), value: k.vol, color: k.c >= k.o ? giC('rgba(90,196,146,.35)') : giC('rgba(228,106,114,.35)') })));
     lastKey = '';
     if(resetView){
       const n = TF[tf].show;

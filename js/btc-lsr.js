@@ -11,9 +11,9 @@
   const API = 'https://fapi.binance.com/futures/data/';
 
   const LINES = [
-    { k: 'topPos', ep: 'topLongShortPositionRatio', name: tr('รายใหญ่ ตามขนาดเงิน', 'Top traders, by size'), c: '#d4b26a' },
-    { k: 'topAcc', ep: 'topLongShortAccountRatio', name: tr('รายใหญ่ ตามจำนวนบัญชี', 'Top traders, by accounts'), c: '#5aa7e0' },
-    { k: 'all', ep: 'globalLongShortAccountRatio', name: tr('ทุกบัญชี', 'All accounts'), c: '#c9c3b4', dashed: true }
+    { k: 'topPos', ep: 'topLongShortPositionRatio', name: tr('รายใหญ่ ตามขนาดเงิน', 'Top traders, by size'), c: giC('#d4b26a') },
+    { k: 'topAcc', ep: 'topLongShortAccountRatio', name: tr('รายใหญ่ ตามจำนวนบัญชี', 'Top traders, by accounts'), c: giC('#5aa7e0') },
+    { k: 'all', ep: 'globalLongShortAccountRatio', name: tr('ทุกบัญชี', 'All accounts'), c: giC('#c9c3b4'), dashed: true }
   ];
   // จำนวนแท่งต่อช่วง: ให้ได้ราว 30 วัน (1 ชม. ได้สูงสุด 500 แท่ง ≈ 21 วัน)
   const LIMIT = { '1h': 500, '4h': 180, '1d': 30 };
@@ -137,11 +137,11 @@
     if(!chart){
       chart = LW.createChart(box, {
         autoSize: true,
-        layout: { background: { type: 'solid', color: '#080b12' }, textColor: '#8d95a6', fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11 },
-        grid: { vertLines: { color: 'rgba(28,35,49,.55)' }, horzLines: { color: 'rgba(28,35,49,.55)' } },
-        rightPriceScale: { borderColor: '#1c2331', scaleMargins: { top: 0.08, bottom: 0.06 } },
-        timeScale: { borderColor: '#1c2331', rightOffset: 2, timeVisible: true, secondsVisible: false },
-        crosshair: { mode: 0, vertLine: { color: 'rgba(212,178,106,.55)', labelBackgroundColor: '#3a3220' }, horzLine: { color: 'rgba(212,178,106,.35)', labelBackgroundColor: '#3a3220' } },
+        layout: { background: { type: 'solid', color: giC('#080b12') }, textColor: giC('#8d95a6'), fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11 },
+        grid: { vertLines: { color: giC('rgba(28,35,49,.55)') }, horzLines: { color: giC('rgba(28,35,49,.55)') } },
+        rightPriceScale: { borderColor: giC('#1c2331'), scaleMargins: { top: 0.08, bottom: 0.06 } },
+        timeScale: { borderColor: giC('#1c2331'), rightOffset: 2, timeVisible: true, secondsVisible: false },
+        crosshair: { mode: 0, vertLine: { color: giC('rgba(212,178,106,.55)'), labelBackgroundColor: giC('#3a3220') }, horzLine: { color: giC('rgba(212,178,106,.35)'), labelBackgroundColor: giC('#3a3220') } },
         localization: { locale: window.GI_LOCALE || 'th-TH', priceFormatter: (v) => v.toFixed(2) },
         handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
         handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }
@@ -151,7 +151,7 @@
         series[x.k] = s;
       });
       // เส้นประที่ 1.00 = Long เท่ากับ Short
-      series.topPos.createPriceLine({ price: 1, color: 'rgba(141,149,166,.6)', lineWidth: 1, lineStyle: 1, axisLabelVisible: false, title: tr('Long = Short', 'Long = Short') });
+      series.topPos.createPriceLine({ price: 1, color: giC('rgba(141,149,166,.6)'), lineWidth: 1, lineStyle: 1, axisLabelVisible: false, title: tr('Long = Short', 'Long = Short') });
       const hv = el('lsrHover');
       chart.subscribeCrosshairMove((param) => {
         if(!hv) return;

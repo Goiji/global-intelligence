@@ -71,7 +71,7 @@
   const dm = s => { const [y, m, d] = s.split('-'); return new Date(+y, +m - 1, +d).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }); };
   const usd = x => '$' + Math.round(x).toLocaleString('en-US');
   const hlab = h => h === 21 ? tr('1 เดือน', '1 mo') : h === 63 ? tr('3 เดือน', '3 mo') : h === 126 ? tr('6 เดือน', '6 mo') : tr('1 ปี', '1 yr');
-  const C = { sp: '#2ec4b6', spx: '#d4b26a', btc: '#f7931a', gold: '#fff176', ep: 'rgba(255,101,119,.2)' };
+  const C = { sp: giC('#2ec4b6'), spx: giC('#d4b26a'), btc: giC('#f7931a'), gold: giC('#fff176'), ep: giC('rgba(255,101,119,.2)') };
   const LV = [['ok', tr('เงินสดล้นระบบ', 'cash is plentiful')], ['ok', tr('เริ่มตึง', 'starting to tighten')], ['cap', tr('ตึงตัว', 'tight')], ['cap', tr('ตึงมาก', 'stressed')]];
 
   const view = { spx: true, btc: true, gold: true };
@@ -131,7 +131,7 @@
     const ev = E.map(e => ({ i: e.a, from: e.a, lane: e.peak >= SF_HEAVY ? 1 : 0, note: tr('ช่วงตึง สูงสุด ', 'Stress episode, peak ') + bp(e.peak) }));
     LB = window.btLaneBlock('sfLanes', { hs: [30, 90, 180], h: 90,
       common: { dates: D.dates, s0: 0, events: ev,
-        lanes: [{ label: tr('ตึงเบา (+' + SF_TH + ' ถึง +' + SF_HEAVY + ' bp)', 'Mild (+' + SF_TH + ' to +' + SF_HEAVY + ' bp)'), short: tr('ตึงเบา', 'mild'), color: '#8ee8de' }, { label: tr('ตึงแรง (≥ +' + SF_HEAVY + ' bp)', 'Severe (≥ +' + SF_HEAVY + ' bp)'), short: tr('ตึงแรง', 'severe'), color: '#ff8a98' }],
+        lanes: [{ label: tr('ตึงเบา (+' + SF_TH + ' ถึง +' + SF_HEAVY + ' bp)', 'Mild (+' + SF_TH + ' to +' + SF_HEAVY + ' bp)'), short: tr('ตึงเบา', 'mild'), color: giC('#8ee8de') }, { label: tr('ตึงแรง (≥ +' + SF_HEAVY + ' bp)', 'Severe (≥ +' + SF_HEAVY + ' bp)'), short: tr('ตึงแรง', 'severe'), color: giC('#ff8a98') }],
         extra: i => '<div class="d">SOFR − ' + (D.iorbFrom && D.dates[i] >= D.iorbFrom ? 'IORB ' : 'IOER ') + bp(D.spread[i]) + '</div>' },
       assets: () => [on('spx') && { name: 'S&P 500', px: D.spx, prefix: '', ticks: [2000, 3000, 4000, 5000, 6000, 7000] }, on('btc') && { name: 'BTC', px: D.btc, prefix: '$', ticks: [5000, 10000, 20000, 50000, 100000] }, on('gold') && { name: tr('ทองคำ', 'Gold'), px: D.gold, prefix: '$', ticks: [1500, 2000, 3000, 4000, 5000] }].filter(Boolean),
       title: a => tr('หลังตลาด repo ตึงตัว ' + a.name + ' ตึงเบากับตึงแรง', a.name + ' after repo stress, mild vs severe'),
@@ -170,9 +170,9 @@
     const g = [];
     S.eps.forEach(e => g.push('<rect x="' + (x(e.a) - 1).toFixed(1) + '" y="' + T + '" width="' + Math.max(3, x(e.b) - x(e.a) + 2).toFixed(1) + '" height="' + (H - T - B) + '" fill="' + C.ep + '"/>'));
     let lastY = null;
-    D.dates.forEach((d, i) => { const y = +d.slice(0, 4); if(y !== lastY){ if(lastY != null) g.push('<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1b2540"/><text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + y + '</text>'); lastY = y; } });
-    [-20, 0, 15, 30, 60].forEach(v => g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yS(v).toFixed(1) + '" y2="' + yS(v).toFixed(1) + '" stroke="' + (v ? '#24304a' : '#8e9bb5') + '" stroke-dasharray="' + (v ? '3 4' : '0') + '" stroke-opacity="' + (v ? 1 : .6) + '"/><text x="' + (W - R + 4) + '" y="' + (yS(v) + 3).toFixed(1) + '" fill="' + C.sp + '" font-size="10">' + (v > 0 ? '+' : '') + v + (v === CAP ? '+' : '') + '</text>'));
-    if(D.iorbFrom){ const k = D.dates.findIndex(d => d >= D.iorbFrom); if(k > 0) g.push('<line x1="' + x(k).toFixed(1) + '" x2="' + x(k).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#8e9bb5" stroke-dasharray="2 3"/><text x="' + (x(k) + 4).toFixed(1) + '" y="' + (T + 10) + '" fill="#8e9bb5" font-size="10">IOER → IORB</text>'); }
+    D.dates.forEach((d, i) => { const y = +d.slice(0, 4); if(y !== lastY){ if(lastY != null) g.push('<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('#1b2540') + '"/><text x="') + x(i).toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="middle">') + y + '</text>'); lastY = y; } });
+    [-20, 0, 15, 30, 60].forEach(v => g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yS(v).toFixed(1) + '" y2="' + yS(v).toFixed(1) + '" stroke="' + (v ? giC('#24304a') : giC('#8e9bb5')) + '" stroke-dasharray="' + (v ? '3 4' : '0') + '" stroke-opacity="' + (v ? 1 : .6) + '"/><text x="' + (W - R + 4) + '" y="' + (yS(v) + 3).toFixed(1) + '" fill="' + C.sp + '" font-size="10">' + (v > 0 ? '+' : '') + v + (v === CAP ? '+' : '') + '</text>'));
+    if(D.iorbFrom){ const k = D.dates.findIndex(d => d >= D.iorbFrom); if(k > 0) g.push('<line x1="' + x(k).toFixed(1) + '" x2="' + x(k).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('#8e9bb5') + '" stroke-dasharray="2 3"/><text x="') + (x(k) + 4).toFixed(1) + '" y="' + (T + 10) + ('" fill="' + giC('#8e9bb5') + '" font-size="10">IOER → IORB</text>')); }
     const path = (arr, fy) => { let d = '', pen = false; arr.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(v).toFixed(1); pen = true; }); return d; };
     const tick = (vals, fy, col, xx, fmt) => vals.forEach(v => { const y = fy(v); if(y > T + 4 && y < H - B - 4) g.push('<text x="' + xx + '" y="' + (y + 3).toFixed(1) + '" fill="' + col + '" font-size="10" text-anchor="end">' + fmt(v) + '</text>'); });
     if(sx){ tick([2000, 3000, 4000, 5000, 6000, 7000], yX, C.spx, L - 4, v => v / 1000 + 'k'); g.push('<path d="' + path(D.spx, yX) + '" fill="none" stroke="' + C.spx + '" stroke-width="1.6" opacity=".9"/>'); }
@@ -180,7 +180,7 @@
     if(gx) g.push('<path d="' + path(D.gold, yG) + '" fill="none" stroke="' + C.gold + '" stroke-width="1.4" opacity=".9"/>');
     g.push('<path d="' + path(D.spread, yS) + '" fill="none" stroke="' + C.sp + '" stroke-width="1.3"/>');
     // spikes cut off at the top of the axis get their value written on
-    S.eps.filter(e => e.peak > CAP).forEach(e => g.push('<text x="' + (x(e.pk) + 4).toFixed(1) + '" y="' + (T + 22) + '" fill="#ff6577" font-size="10" font-weight="700">' + bp(e.peak) + '</text>'));
+    S.eps.filter(e => e.peak > CAP).forEach(e => g.push('<text x="' + (x(e.pk) + 4).toFixed(1) + '" y="' + (T + 22) + ('" fill="' + giC('#ff6577') + '" font-size="10" font-weight="700">') + bp(e.peak) + '</text>'));
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟ SOFR ลบดอกเบี้ยเงินสำรอง เทียบ S&P 500 และ BTC', 'SOFR minus the rate on reserves against the S&P 500 and BTC') + '">' + g.join('') + '</svg>';
 
     const series = [{ name: 'SOFR − IORB', color: C.sp, values: D.spread, y: yS, fmt: bp }];

@@ -92,7 +92,7 @@
   const usd = x => x >= 100 ? '$' + Math.round(x).toLocaleString('en-US') : '$' + x.toFixed(x >= 1 ? 2 : 3);
   const hlab = h => h === 13 ? tr('3 เดือน', '3 mo') : h === 26 ? tr('6 เดือน', '6 mo') : h === 52 ? tr('1 ปี', '1 yr') : tr('2 ปี', '2 yrs');
   const mlab = m => m + ' ' + tr('เดือน', m === 1 ? 'month' : 'months');
-  const C = { sp: '#b388ff', spx: '#d4b26a', btc: '#f7931a', gold: '#fff176', inv: '#ff6577', un: '#45d483' };
+  const C = { sp: giC('#b388ff'), spx: giC('#d4b26a'), btc: giC('#f7931a'), gold: giC('#fff176'), inv: giC('#ff6577'), un: giC('#45d483') };
 
   const view = { spx: true, btc: true, gold: true, from2010: false };
   const hasGold = () => !!(DATA && DATA.gold && DATA.gold.some(v => v != null));
@@ -189,16 +189,16 @@
     const loc = i => i - a0;
     const g = [];
     // recessions
-    S.recs.forEach(r => { const a = loc(r.a), b = loc(r.b); if(b < 0) return; g.push('<rect x="' + x(Math.max(0, a)).toFixed(1) + '" y="' + T + '" width="' + Math.max(2, x(b) - x(Math.max(0, a))).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(142,155,181,.22)"/>'); });
+    S.recs.forEach(r => { const a = loc(r.a), b = loc(r.b); if(b < 0) return; g.push('<rect x="' + x(Math.max(0, a)).toFixed(1) + '" y="' + T + '" width="' + Math.max(2, x(b) - x(Math.max(0, a))).toFixed(1) + '" height="' + (H - T - B) + ('" fill="' + giC('rgba(142,155,181,.22)') + '"/>')); });
     // year grid
     const step = view.from2010 ? 2 : 5;
     let lastY = null;
-    weeks.forEach((w, i) => { const y = +w.slice(0, 4); if(y !== lastY){ if(lastY != null && y % step === 0) g.push('<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1b2540"/><text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + y + '</text>'); lastY = y; } });
+    weeks.forEach((w, i) => { const y = +w.slice(0, 4); if(y !== lastY){ if(lastY != null && y % step === 0) g.push('<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('#1b2540') + '"/><text x="') + x(i).toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="middle">') + y + '</text>'); lastY = y; } });
     // spread: right axis, filled to zero (purple above, red below)
-    for(let v = smin; v <= smax; v++) g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yS(v).toFixed(1) + '" y2="' + yS(v).toFixed(1) + '" stroke="' + (v ? '#24304a' : '#8e9bb5') + '" stroke-dasharray="' + (v ? '3 4' : '0') + '" stroke-opacity="' + (v ? 1 : .6) + '"/><text x="' + (W - R + 4) + '" y="' + (yS(v) + 3).toFixed(1) + '" fill="' + C.sp + '" font-size="10">' + (v > 0 ? '+' : '') + v + '%</text>');
+    for(let v = smin; v <= smax; v++) g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yS(v).toFixed(1) + '" y2="' + yS(v).toFixed(1) + '" stroke="' + (v ? giC('#24304a') : giC('#8e9bb5')) + '" stroke-dasharray="' + (v ? '3 4' : '0') + '" stroke-opacity="' + (v ? 1 : .6) + '"/><text x="' + (W - R + 4) + '" y="' + (yS(v) + 3).toFixed(1) + '" fill="' + C.sp + '" font-size="10">' + (v > 0 ? '+' : '') + v + '%</text>');
     { let up = '', dn = ''; const z = yS(0).toFixed(1);
       spread.forEach((v, i) => { if(v == null) return; const px = x(i).toFixed(1), py = yS(v).toFixed(1); if(v > 0) up += 'M' + px + ' ' + z + 'V' + py; else if(v < 0) dn += 'M' + px + ' ' + z + 'V' + py; });
-      g.push('<path d="' + up + '" stroke="rgba(179,136,255,.28)" stroke-width="1.4"/><path d="' + dn + '" stroke="rgba(255,101,119,.7)" stroke-width="1.4"/>'); }
+      g.push('<path d="' + up + ('" stroke="' + giC('rgba(179,136,255,.28)') + '" stroke-width="1.4"/><path d="') + dn + ('" stroke="' + giC('rgba(255,101,119,.7)') + '" stroke-width="1.4"/>')); }
     const path = (arr, fy) => { let d = '', pen = false; arr.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(v).toFixed(1); pen = true; }); return d; };
     g.push('<path d="' + path(spread, yS) + '" fill="none" stroke="' + C.sp + '" stroke-width="1.3"/>');
     // price axes: S&P 500 ticks on the left; BTC ticks inside the right edge (or on the left when alone)
@@ -210,7 +210,7 @@
     // event markers on the zero line
     const z0 = yS(0);
     S.events.forEach(ev => { const i = loc(ev.i); if(i < 0) return; const cx = x(i).toFixed(1);
-      g.push(ev.type === 'inv' ? '<path d="M' + cx + ' ' + (z0 + 2).toFixed(1) + 'l-5 -9h10z" fill="' + C.inv + '" stroke="#0b1020" stroke-width="1"/>' : '<path d="M' + cx + ' ' + (z0 - 2).toFixed(1) + 'l-5 9h10z" fill="' + C.un + '" stroke="#0b1020" stroke-width="1"/>'); });
+      g.push(ev.type === 'inv' ? '<path d="M' + cx + ' ' + (z0 + 2).toFixed(1) + 'l-5 -9h10z" fill="' + C.inv + ('" stroke="' + giC('#0b1020') + '" stroke-width="1"/>') : '<path d="M' + cx + ' ' + (z0 - 2).toFixed(1) + 'l-5 9h10z" fill="' + C.un + ('" stroke="' + giC('#0b1020') + '" stroke-width="1"/>')); });
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟส่วนต่างบอนด์ยิลด์ 10 ปี ลบ 2 ปี เทียบ S&P 500 และ BTC พร้อมช่วง recession', '10-year minus 2-year Treasury spread against the S&P 500 and BTC, with recessions') + '">' + g.join('') + '</svg>';
 
     const evAt = {}; S.events.forEach(ev => { evAt[loc(ev.i)] = ev; });

@@ -108,8 +108,8 @@
   const days = d => Math.round(d).toLocaleString('en-US') + tr(' วัน', ' days');
   const yrs = d => (d / 365.25).toFixed(1) + tr(' ปี', ' yrs');
   const times = x => '×' + (x >= 10 ? Math.round(x) : x.toFixed(1));
-  const C = { btc: '#f7931a', spx: '#d4b26a', gold: '#fff176', top: '#ff6577', bot: '#45d483', halv: '#b388ff', proj: '#4cc9f0' };
-  const CYC = ['#8e9bb5', '#4cc9f0', '#b388ff', '#45d483'];
+  const C = { btc: giC('#f7931a'), spx: giC('#d4b26a'), gold: giC('#fff176'), top: giC('#ff6577'), bot: giC('#45d483'), halv: giC('#b388ff'), proj: giC('#4cc9f0') };
+  const CYC = [giC('#8e9bb5'), giC('#4cc9f0'), giC('#b388ff'), giC('#45d483')];
   const NAME = { btc: 'BTC', spx: 'S&P 500', gold: tr('ทองคำ', 'Gold') };
   const slab = h => h === 210 ? tr('210 วัน (30 สัปดาห์)', '210 days (30 weeks)') : h === 427 ? tr('427 วัน (61 สัปดาห์)', '427 days (61 weeks)') : h === 365 ? tr('1 ปี', '1 year') : tr('2 ปี', '2 years');
   const cname = c => tr('รอบต่ำสุด ', 'Low of ') + c.bottom.date.slice(0, 4);
@@ -179,14 +179,14 @@
     let hiP = N ? N.top.p : 130000; if(P) PROJ_SPANS.concat([h]).forEach(k => { if(P.spans[k] && P.spans[k].pHi) hiP = Math.max(hiP, P.spans[k].pHi); });
     const lo = Math.log(0.2), hi = Math.log(hiP * 2.6), y = v => T + (H - T - B) * (1 - (Math.log(v) - lo) / (hi - lo));
     const g = [];
-    for(let yy = 2011; yy <= 2030; yy++){ const px = xd(dn(yy + '-01-01')); g.push('<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1b2540"/>' + (yy % 2 ? '' : '<text x="' + px.toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + yy + '</text>')); }
-    [1, 10, 100, 1000, 10000, 100000].forEach(v => { const py = y(v); g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="#24304a" stroke-dasharray="3 4"/><text x="' + (L - 4) + '" y="' + (py + 3).toFixed(1) + '" fill="#8e9bb5" font-size="10" text-anchor="end">$' + (v >= 1000 ? v / 1000 + 'k' : v) + '</text>'); });
+    for(let yy = 2011; yy <= 2030; yy++){ const px = xd(dn(yy + '-01-01')); g.push('<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('#1b2540') + '"/>') + (yy % 2 ? '' : '<text x="' + px.toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="middle">') + yy + '</text>')); }
+    [1, 10, 100, 1000, 10000, 100000].forEach(v => { const py = y(v); g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py.toFixed(1) + '" y2="' + py.toFixed(1) + ('" stroke="' + giC('#24304a') + '" stroke-dasharray="3 4"/><text x="') + (L - 4) + '" y="' + (py + 3).toFixed(1) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="end">$') + (v >= 1000 ? v / 1000 + 'k' : v) + '</text>'); });
     // halvings
     HALVINGS.concat([NEXT_HALVING]).forEach((hv, k) => { const px = xd(dn(hv)), fut = k === HALVINGS.length; g.push('<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="' + C.halv + '" stroke-opacity=".7" stroke-dasharray="' + (fut ? '2 5' : '4 3') + '"/><text x="' + (px + 3).toFixed(1) + '" y="' + (T + 10) + '" fill="' + C.halv + '" font-size="10">H' + (fut ? '?' : '') + '</text>'); });
     // projected windows: the low (only while it is not past) and the next high
     if(P){
-      if(P.bottom.status !== 'past'){ const a = xd(dn(P.bottom.from)), b = xd(dn(P.bottom.to)); g.push('<rect x="' + a.toFixed(1) + '" y="' + y(P.bottom.pHi).toFixed(1) + '" width="' + Math.max(3, b - a).toFixed(1) + '" height="' + (y(P.bottom.pLo) - y(P.bottom.pHi)).toFixed(1) + '" fill="rgba(69,212,131,.14)" stroke="' + C.bot + '" stroke-dasharray="3 3"/>'); }
-      if(P.nextTop){ const a = xd(dn(P.nextTop.from)), b = xd(dn(P.nextTop.to)); g.push('<rect x="' + a.toFixed(1) + '" y="' + T + '" width="' + Math.max(4, b - a).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(255,101,119,.13)"/><text x="' + ((a + b) / 2).toFixed(1) + '" y="' + (T + 24) + '" fill="#ff8a98" font-size="10" text-anchor="middle">' + tr('สูงสุดรอบหน้า?', 'next high?') + '</text>'); }
+      if(P.bottom.status !== 'past'){ const a = xd(dn(P.bottom.from)), b = xd(dn(P.bottom.to)); g.push('<rect x="' + a.toFixed(1) + '" y="' + y(P.bottom.pHi).toFixed(1) + '" width="' + Math.max(3, b - a).toFixed(1) + '" height="' + (y(P.bottom.pLo) - y(P.bottom.pHi)).toFixed(1) + ('" fill="' + giC('rgba(69,212,131,.14)') + '" stroke="') + C.bot + '" stroke-dasharray="3 3"/>'); }
+      if(P.nextTop){ const a = xd(dn(P.nextTop.from)), b = xd(dn(P.nextTop.to)); g.push('<rect x="' + a.toFixed(1) + '" y="' + T + '" width="' + Math.max(4, b - a).toFixed(1) + '" height="' + (H - T - B) + ('" fill="' + giC('rgba(255,101,119,.13)') + '"/><text x="') + ((a + b) / 2).toFixed(1) + '" y="' + (T + 24) + ('" fill="' + giC('#ff8a98') + '" font-size="10" text-anchor="middle">') + tr('สูงสุดรอบหน้า?', 'next high?') + '</text>'); }
     }
     // past +h boxes from every low (like a measuring box on a price chart)
     const boxFor = (from, p0, p1, d1, col, label) => { const a = xd(dn(from)), b = xd(d1), y0 = y(p0), y1 = y(p1);
@@ -197,7 +197,7 @@
     if(N && N.low && P.spans[h]){ const s = P.spans[h], a = xd(dn(N.low.date)), b = xd(dn(N.low.date) + h);
       if(s.done) boxFor(N.low.date, N.low.p, N.low.p * (1 + s.actual), dn(N.low.date) + h, s.actual >= 0 ? C.bot : C.top, pct(s.actual));
       else if(s.pHi != null){ const yHi = y(s.pHi), yLo = y(s.pLo), yM = y(s.pMed);
-        g.push('<rect x="' + a.toFixed(1) + '" y="' + yHi.toFixed(1) + '" width="' + (b - a).toFixed(1) + '" height="' + (yLo - yHi).toFixed(1) + '" fill="rgba(76,201,240,.14)" stroke="' + C.proj + '" stroke-dasharray="4 3"/>'
+        g.push('<rect x="' + a.toFixed(1) + '" y="' + yHi.toFixed(1) + '" width="' + (b - a).toFixed(1) + '" height="' + (yLo - yHi).toFixed(1) + ('" fill="' + giC('rgba(76,201,240,.14)') + '" stroke="') + C.proj + '" stroke-dasharray="4 3"/>'
           + '<line x1="' + a.toFixed(1) + '" x2="' + b.toFixed(1) + '" y1="' + yM.toFixed(1) + '" y2="' + yM.toFixed(1) + '" stroke="' + C.proj + '" stroke-width="1.5"/>'
           + '<text x="' + ((a + b) / 2).toFixed(1) + '" y="' + (yHi - 4).toFixed(1) + '" fill="' + C.proj + '" font-size="10" font-weight="700" text-anchor="middle">' + usdK(s.pLo) + '–' + usdK(s.pHi) + '</text>');
       } }
@@ -206,10 +206,10 @@
     g.push('<path d="' + d + '" fill="none" stroke="' + C.btc + '" stroke-width="1.6"/>');
     // highs ▲ and lows ▼
     const mark = (pt, top) => { if(!pt) return; const px = xd(dn(pt.date)), py = y(pt.p);
-      g.push(top ? '<path d="M' + px.toFixed(1) + ' ' + (py - 5).toFixed(1) + 'l-5 -9h10z" fill="' + C.top + '" stroke="#0b1020" stroke-width="1"/><text x="' + px.toFixed(1) + '" y="' + (py - 17).toFixed(1) + '" fill="#ff8a98" font-size="10" text-anchor="middle">' + usdK(pt.p) + '</text>'
-        : '<path d="M' + px.toFixed(1) + ' ' + (py + 5).toFixed(1) + 'l-5 9h10z" fill="' + C.bot + '" stroke="#0b1020" stroke-width="1"/><text x="' + px.toFixed(1) + '" y="' + (py + 26).toFixed(1) + '" fill="#7fe3a8" font-size="10" text-anchor="middle">' + usdK(pt.p) + '</text>'); };
+      g.push(top ? '<path d="M' + px.toFixed(1) + ' ' + (py - 5).toFixed(1) + 'l-5 -9h10z" fill="' + C.top + ('" stroke="' + giC('#0b1020') + '" stroke-width="1"/><text x="') + px.toFixed(1) + '" y="' + (py - 17).toFixed(1) + ('" fill="' + giC('#ff8a98') + '" font-size="10" text-anchor="middle">') + usdK(pt.p) + '</text>'
+        : '<path d="M' + px.toFixed(1) + ' ' + (py + 5).toFixed(1) + 'l-5 9h10z" fill="' + C.bot + ('" stroke="' + giC('#0b1020') + '" stroke-width="1"/><text x="') + px.toFixed(1) + '" y="' + (py + 26).toFixed(1) + ('" fill="' + giC('#7fe3a8') + '" font-size="10" text-anchor="middle">') + usdK(pt.p) + '</text>'); };
     S.cycles.forEach(c => { mark(c.prevTop, true); mark(c.bottom, false); });
-    if(N){ mark(N.top, true); mark(N.low, false); const px = xd(dn(S.last)); g.push('<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#eef3ff" stroke-opacity=".5" stroke-dasharray="2 3"/>'); }
+    if(N){ mark(N.top, true); mark(N.low, false); const px = xd(dn(S.last)); g.push('<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('#eef3ff') + '" stroke-opacity=".5" stroke-dasharray="2 3"/>')); }
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟราคา BTC กับจุดสูงสุดและต่ำสุดของแต่ละรอบ และช่วงเวลาที่ฉายไปข้างหน้า', 'BTC price with each cycle\'s high and low, and the projected windows') + '">' + g.join('') + '</svg>';
     if(window.btHover) window.btHover(box, { W, H, L, R, T, B, n, x, label: i => dm(ds(start + i * step)), bands: [],
       series: [{ name: 'BTC', color: C.btc, values: vals, y, fmt: usd }] });
@@ -231,25 +231,25 @@
     const lo = Math.log(Math.min.apply(null, all) * 0.85), hi = Math.log(Math.max.apply(null, all) * 1.15), y = v => T + (H - T - B) * (1 - (Math.log(v) - lo) / (hi - lo));
     const g = [];
     const lab = v => v < 1 ? '−' + Math.round((1 - v) * 100) + '%' : v === 1 ? '0%' : '×' + v;
-    [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].forEach(v => { const py = y(v); if(py < T + 2 || py > H - B - 2) return; g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="' + (v === 1 ? '#3a4766' : '#24304a') + '" stroke-dasharray="' + (v === 1 ? '' : '3 4') + '"/><text x="' + (L - 4) + '" y="' + (py + 3).toFixed(1) + '" fill="#8e9bb5" font-size="10" text-anchor="end">' + lab(v) + '</text>'); });
-    g.push('<text x="' + (W - R) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="end">' + tr('วัน', 'days') + '</text>');
-    for(let dd = 0; dd < maxD; dd += 100) if(dd % 200 === 0) g.push('<text x="' + xd(dd).toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + dd + '</text>');
+    [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100].forEach(v => { const py = y(v); if(py < T + 2 || py > H - B - 2) return; g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + py.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="' + (v === 1 ? giC('#3a4766') : giC('#24304a')) + '" stroke-dasharray="' + (v === 1 ? '' : '3 4') + '"/><text x="' + (L - 4) + '" y="' + (py + 3).toFixed(1) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="end">') + lab(v) + '</text>'); });
+    g.push('<text x="' + (W - R) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="end">') + tr('วัน', 'days') + '</text>');
+    for(let dd = 0; dd < maxD; dd += 100) if(dd % 200 === 0) g.push('<text x="' + xd(dd).toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="middle">') + dd + '</text>');
     if(fromTop){ const R0 = S.R.topToBot, a = xd(R0.min), b = xd(R0.max);
-      g.push('<rect x="' + a.toFixed(1) + '" y="' + T + '" width="' + Math.max(3, b - a).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(69,212,131,.12)"/><text x="' + ((a + b) / 2).toFixed(1) + '" y="' + (T + 10) + '" fill="#7fe3a8" font-size="10" text-anchor="middle">' + tr('ช่วงที่เคยเป็นจุดต่ำสุด', 'where lows came') + '</text>');
+      g.push('<rect x="' + a.toFixed(1) + '" y="' + T + '" width="' + Math.max(3, b - a).toFixed(1) + '" height="' + (H - T - B) + ('" fill="' + giC('rgba(69,212,131,.12)') + '"/><text x="') + ((a + b) / 2).toFixed(1) + '" y="' + (T + 10) + ('" fill="' + giC('#7fe3a8') + '" font-size="10" text-anchor="middle">') + tr('ช่วงที่เคยเป็นจุดต่ำสุด', 'where lows came') + '</text>');
       const R1 = S.R, c = xd(R1.topToBot.min + R1.botToTop.min), e = xd(Math.min(maxD, R1.topToBot.max + R1.botToTop.max));
-      if(c < W - R) g.push('<rect x="' + c.toFixed(1) + '" y="' + T + '" width="' + Math.max(3, e - c).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(255,101,119,.1)"/>');
+      if(c < W - R) g.push('<rect x="' + c.toFixed(1) + '" y="' + T + '" width="' + Math.max(3, e - c).toFixed(1) + '" height="' + (H - T - B) + ('" fill="' + giC('rgba(255,101,119,.1)') + '"/>'));
     } else {
       [h].forEach(dd => { const px = xd(dd); g.push('<line x1="' + px.toFixed(1) + '" x2="' + px.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="' + C.proj + '" stroke-dasharray="4 3"/><text x="' + (px + 3).toFixed(1) + '" y="' + (T + 10) + '" fill="' + C.proj + '" font-size="10">' + h + tr(' วัน', ' d') + '</text>'); });
       const R1 = S.R.botToTop, a = xd(R1.min), b = xd(Math.min(maxD, R1.max));
-      if(a < W - R) g.push('<rect x="' + a.toFixed(1) + '" y="' + T + '" width="' + Math.max(3, b - a).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(255,101,119,.12)"/>');
+      if(a < W - R) g.push('<rect x="' + a.toFixed(1) + '" y="' + T + '" width="' + Math.max(3, b - a).toFixed(1) + '" height="' + (H - T - B) + ('" fill="' + giC('rgba(255,101,119,.12)') + '"/>'));
     }
     sets.forEach(s => { let d = '', pen = false; s.values.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
       g.push('<path d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="' + s.w + '" stroke-opacity="' + s.op + '"/>'); });
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('ราคา BTC ของทุกรอบ นับวันจากจุดเริ่มเดียวกัน', 'BTC price of every cycle, counted in days from the same starting point') + '">' + g.join('') + '</svg>';
     const leg = document.getElementById('cyOverLeg');
     if(leg) leg.innerHTML = sets.map(s => '<span><i style="background:' + s.color + (s.w > 2 ? ';height:4px' : '') + '"></i>' + s.name + '</span>').join('')
-      + (fromTop ? '<span><i style="background:rgba(69,212,131,.35);height:10px"></i>' + tr('ช่วงที่ 3 รอบก่อนเจอจุดต่ำสุด', 'where the last 3 lows came') + '</span><span><i style="background:rgba(255,101,119,.3);height:10px"></i>' + tr('ช่วงที่เคยเจอจุดสูงสุดใหม่', 'where new highs came') + '</span>'
-        : '<span><i style="background:' + C.proj + '"></i>' + tr('ระยะที่เลือก', 'chosen span') + '</span><span><i style="background:rgba(255,101,119,.3);height:10px"></i>' + tr('ช่วงที่เคยเจอจุดสูงสุดใหม่', 'where new highs came') + '</span>');
+      + (fromTop ? ('<span><i style="background:' + giC('rgba(69,212,131,.35)') + ';height:10px"></i>') + tr('ช่วงที่ 3 รอบก่อนเจอจุดต่ำสุด', 'where the last 3 lows came') + ('</span><span><i style="background:' + giC('rgba(255,101,119,.3)') + ';height:10px"></i>') + tr('ช่วงที่เคยเจอจุดสูงสุดใหม่', 'where new highs came') + '</span>'
+        : '<span><i style="background:' + C.proj + '"></i>' + tr('ระยะที่เลือก', 'chosen span') + ('</span><span><i style="background:' + giC('rgba(255,101,119,.3)') + ';height:10px"></i>') + tr('ช่วงที่เคยเจอจุดสูงสุดใหม่', 'where new highs came') + '</span>');
     if(window.btHover) window.btHover(box, { W, H, L, R, T, B, n, x, bands: [],
       label: i => tr('วันที่ ' + (i * step) + ' นับจาก' + (fromTop ? 'จุดสูงสุด' : 'จุดต่ำสุด'), 'Day ' + (i * step) + ' from the ' + (fromTop ? 'high' : 'low')),
       series: sets.map(s => ({ name: s.name, color: s.color, values: s.values, y, fmt: v => pct(v - 1) })) });

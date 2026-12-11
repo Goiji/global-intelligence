@@ -13,11 +13,11 @@
   // ขอบเขต (จุด % ใน 1 เดือน หรือระดับ %) — ตรงกับกฎ credit ใน js/allocation.js
   const T = { bbbHigh: 2, bbUp: 0.5, bbbUp: 0.25, cccUp: 1, bUp: 0.75 };
   const LINES = [
-    { k: 'ccc', name: 'CCC', sub: tr('อ่อนแอมาก', 'very weak'), c: '#ff5c6c' },
-    { k: 'b',   name: 'B',   sub: tr('เสี่ยงสูง', 'high risk'), c: '#f08a4b' },
-    { k: 'bb',  name: 'BB',  sub: tr('เสี่ยงบ้าง', 'some risk'), c: '#e8c25a' },
-    { k: 'bbb', name: 'BBB', sub: tr('เกรดลงทุน', 'inv. grade'), c: '#5aa7e0' },
-    { k: 'hy',  name: 'HY',  sub: tr('รวม', 'all junk'), c: '#c9c3b4', dashed: true }
+    { k: 'ccc', name: 'CCC', sub: tr('อ่อนแอมาก', 'very weak'), c: giC('#ff5c6c') },
+    { k: 'b',   name: 'B',   sub: tr('เสี่ยงสูง', 'high risk'), c: giC('#f08a4b') },
+    { k: 'bb',  name: 'BB',  sub: tr('เสี่ยงบ้าง', 'some risk'), c: giC('#e8c25a') },
+    { k: 'bbb', name: 'BBB', sub: tr('เกรดลงทุน', 'inv. grade'), c: giC('#5aa7e0') },
+    { k: 'hy',  name: 'HY',  sub: tr('รวม', 'all junk'), c: giC('#c9c3b4'), dashed: true }
   ];
 
   const bp = (x) => (x > 0 ? '+' : x < 0 ? '−' : '±') + Math.abs(Math.round(x * 100)) + ' bp';
@@ -103,11 +103,11 @@
     const box = el('csChart'); if(!box || chart || !D) return;
     chart = LW.createChart(box, {
       autoSize: true,
-      layout: { background: { type: 'solid', color: '#080b12' }, textColor: '#8d95a6', fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11 },
-      grid: { vertLines: { color: 'rgba(28,35,49,.55)' }, horzLines: { color: 'rgba(28,35,49,.55)' } },
-      rightPriceScale: { borderColor: '#1c2331', mode: scale, scaleMargins: { top: 0.08, bottom: 0.06 } },
-      timeScale: { borderColor: '#1c2331', rightOffset: 4, minBarSpacing: 0.05 },
-      crosshair: { mode: 0, vertLine: { color: 'rgba(212,178,106,.55)', labelBackgroundColor: '#3a3220' }, horzLine: { color: 'rgba(212,178,106,.35)', labelBackgroundColor: '#3a3220' } },
+      layout: { background: { type: 'solid', color: giC('#080b12') }, textColor: giC('#8d95a6'), fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11 },
+      grid: { vertLines: { color: giC('rgba(28,35,49,.55)') }, horzLines: { color: giC('rgba(28,35,49,.55)') } },
+      rightPriceScale: { borderColor: giC('#1c2331'), mode: scale, scaleMargins: { top: 0.08, bottom: 0.06 } },
+      timeScale: { borderColor: giC('#1c2331'), rightOffset: 4, minBarSpacing: 0.05 },
+      crosshair: { mode: 0, vertLine: { color: giC('rgba(212,178,106,.55)'), labelBackgroundColor: giC('#3a3220') }, horzLine: { color: giC('rgba(212,178,106,.35)'), labelBackgroundColor: giC('#3a3220') } },
       localization: { locale: window.GI_LOCALE || 'th-TH', priceFormatter: (v) => v.toFixed(2) + '%' },
       handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
       handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }

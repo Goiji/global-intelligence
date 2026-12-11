@@ -88,10 +88,10 @@
     const vw = S.vw7 ? S.price / S.vw7 - 1 : null;
     const vwD = !isNum(vw) ? '' : vw < 0 ? tr('ถูกกว่าราคาเฉลี่ย 7 วัน', 'below the 7-day average') : tr('แพงกว่าราคาเฉลี่ย 7 วัน', 'above the 7-day average');
     const vwOther = [S.vw1 ? tr('1 วัน ', '1d ') + fmtP(S.price / S.vw1 - 1, 1) : '', S.vw30 ? tr('30 วัน ', '30d ') + fmtP(S.price / S.vw30 - 1, 1) : ''].filter(Boolean).join(' · ');
-    return tile('#5aa7e0', tr('คนซื้อของจริง (spot) 24 ชม.', 'Spot buyers − sellers, 24h'), fmtM(S.spot24), side(S.spot24), sc(S.spot24))
-      + tile('#d4b26a', tr('คนเทรดกู้เงิน (futures) 24 ชม.', 'Futures buyers − sellers, 24h'), fmtM(S.perp24), side(S.perp24), sc(S.perp24))
-      + tile('#c9c3b4', tr('ราคา Coinbase เทียบ Binance', 'Coinbase vs Binance price'), fmtP(prem, 3), premD + tr(' (เฉลี่ย 24 ชม.)', ' (24h avg)'), isNum(prem) && Math.abs(prem) >= PREM_TH ? sc(prem) : '')
-      + tile('#9b8cff', tr('ราคาเทียบราคาเฉลี่ยตามปริมาณ (VWAP)', 'Price vs volume-weighted average (VWAP)'), fmtP(vw, 1), vwD + (vwOther ? ' · ' + vwOther : ''), isNum(vw) ? (vw < 0 ? 'pos' : 'neg') : '');
+    return tile(giC('#5aa7e0'), tr('คนซื้อของจริง (spot) 24 ชม.', 'Spot buyers − sellers, 24h'), fmtM(S.spot24), side(S.spot24), sc(S.spot24))
+      + tile(giC('#d4b26a'), tr('คนเทรดกู้เงิน (futures) 24 ชม.', 'Futures buyers − sellers, 24h'), fmtM(S.perp24), side(S.perp24), sc(S.perp24))
+      + tile(giC('#c9c3b4'), tr('ราคา Coinbase เทียบ Binance', 'Coinbase vs Binance price'), fmtP(prem, 3), premD + tr(' (เฉลี่ย 24 ชม.)', ' (24h avg)'), isNum(prem) && Math.abs(prem) >= PREM_TH ? sc(prem) : '')
+      + tile(giC('#9b8cff'), tr('ราคาเทียบราคาเฉลี่ยตามปริมาณ (VWAP)', 'Price vs volume-weighted average (VWAP)'), fmtP(vw, 1), vwD + (vwOther ? ' · ' + vwOther : ''), isNum(vw) ? (vw < 0 ? 'pos' : 'neg') : '');
   }
 
   // ---------- state ----------
@@ -175,10 +175,10 @@
   }
   const baseOpts = () => ({
     autoSize: true,
-    layout: { background: { type: 'solid', color: '#080b12' }, textColor: '#8d95a6', fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11 },
-    grid: { vertLines: { color: 'rgba(28,35,49,.55)' }, horzLines: { color: 'rgba(28,35,49,.55)' } },
-    timeScale: { borderColor: '#1c2331', rightOffset: 2, timeVisible: true, secondsVisible: false },
-    crosshair: { mode: 0, vertLine: { color: 'rgba(212,178,106,.55)', labelBackgroundColor: '#3a3220' }, horzLine: { color: 'rgba(212,178,106,.35)', labelBackgroundColor: '#3a3220' } },
+    layout: { background: { type: 'solid', color: giC('#080b12') }, textColor: giC('#8d95a6'), fontFamily: getComputedStyle(document.body).fontFamily, fontSize: 11 },
+    grid: { vertLines: { color: giC('rgba(28,35,49,.55)') }, horzLines: { color: giC('rgba(28,35,49,.55)') } },
+    timeScale: { borderColor: giC('#1c2331'), rightOffset: 2, timeVisible: true, secondsVisible: false },
+    crosshair: { mode: 0, vertLine: { color: giC('rgba(212,178,106,.55)'), labelBackgroundColor: giC('#3a3220') }, horzLine: { color: giC('rgba(212,178,106,.35)'), labelBackgroundColor: giC('#3a3220') } },
     handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
     handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false }
   });
@@ -189,28 +189,28 @@
     if(pr == null && sp == null) return '';
     const d = new Date(param.time * 1000).toLocaleString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
     const row = (c, n, v) => v == null ? '' : '<div style="--c:' + c + '"><i></i><span>' + esc(n) + '</span> ' + v + '</div>';
-    return '<div class="t">' + esc(d) + '</div>' + row('#8d95a6', tr('ราคา BTC', 'BTC price'), pr == null ? null : '$' + Math.round(pr).toLocaleString('en-US'))
-      + row('#5aa7e0', tr('สะสม spot', 'Spot net'), sp == null ? null : fmtM(sp * 1e6)) + row('#d4b26a', tr('สะสม futures', 'Futures net'), pe == null ? null : fmtM(pe * 1e6));
+    return '<div class="t">' + esc(d) + '</div>' + row(giC('#8d95a6'), tr('ราคา BTC', 'BTC price'), pr == null ? null : '$' + Math.round(pr).toLocaleString('en-US'))
+      + row(giC('#5aa7e0'), tr('สะสม spot', 'Spot net'), sp == null ? null : fmtM(sp * 1e6)) + row(giC('#d4b26a'), tr('สะสม futures', 'Futures net'), pe == null ? null : fmtM(pe * 1e6));
   }
   function draw(LW){
     const box = el('flowChart'), pbox = el('flowPrem'); if(!box || !D) return;
     if(!chart){
       chart = LW.createChart(box, Object.assign(baseOpts(), {
-        rightPriceScale: { borderColor: '#1c2331', scaleMargins: { top: 0.08, bottom: 0.06 } },
-        leftPriceScale: { visible: true, borderColor: '#1c2331', scaleMargins: { top: 0.08, bottom: 0.06 } },
+        rightPriceScale: { borderColor: giC('#1c2331'), scaleMargins: { top: 0.08, bottom: 0.06 } },
+        leftPriceScale: { visible: true, borderColor: giC('#1c2331'), scaleMargins: { top: 0.08, bottom: 0.06 } },
         localization: { locale: window.GI_LOCALE || 'th-TH' }
       }));
       const usdFmt = { type: 'custom', minMove: 1, formatter: (v) => '$' + Math.round(v).toLocaleString('en-US') };
       const mFmt = { type: 'custom', minMove: 0.1, formatter: (v) => fmtM(v * 1e6) };
-      series.price = chart.addLineSeries({ priceScaleId: 'left', color: 'rgba(201,195,180,.55)', lineWidth: 1, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 2, priceFormat: usdFmt });
-      series.spot = chart.addLineSeries({ color: '#5aa7e0', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 3, priceFormat: mFmt });
-      series.perp = chart.addLineSeries({ color: '#d4b26a', lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 3, priceFormat: mFmt });
-      series.spot.createPriceLine({ price: 0, color: 'rgba(141,149,166,.5)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
+      series.price = chart.addLineSeries({ priceScaleId: 'left', color: giC('rgba(201,195,180,.55)'), lineWidth: 1, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 2, priceFormat: usdFmt });
+      series.spot = chart.addLineSeries({ color: giC('#5aa7e0'), lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 3, priceFormat: mFmt });
+      series.perp = chart.addLineSeries({ color: giC('#d4b26a'), lineWidth: 2, priceLineVisible: false, lastValueVisible: true, crosshairMarkerRadius: 3, priceFormat: mFmt });
+      series.spot.createPriceLine({ price: 0, color: giC('rgba(141,149,166,.5)'), lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
       const hv = el('flowHover');
       chart.subscribeCrosshairMove((param) => { if(!hv) return; const h = hoverHtml(param); if(h){ hv.innerHTML = h; hv.hidden = false; } else hv.hidden = true; });
       if(pbox){
         pchart = LW.createChart(pbox, Object.assign(baseOpts(), {
-          rightPriceScale: { borderColor: '#1c2331', scaleMargins: { top: 0.1, bottom: 0.1 } },
+          rightPriceScale: { borderColor: giC('#1c2331'), scaleMargins: { top: 0.1, bottom: 0.1 } },
           localization: { locale: window.GI_LOCALE || 'th-TH' }
         }));
         series.prem = pchart.addHistogramSeries({ priceLineVisible: false, lastValueVisible: true, priceFormat: { type: 'custom', minMove: 0.001, formatter: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(3) + '%' } });
@@ -227,7 +227,7 @@
       // ให้แท่งตรงกับเวลาของกราฟบน: ช่วงที่ไม่มีข้อมูล Coinbase ใส่ช่องว่าง
       const pm = new Map(D.prem.map((x) => [x.t, x.p]));
       series.prem.setData(D.price.map((x) => pm.has(x.t)
-        ? { time: toTime(x.t), value: pm.get(x.t) * 100, color: pm.get(x.t) >= 0 ? 'rgba(76,194,120,.85)' : 'rgba(232,92,92,.85)' }
+        ? { time: toTime(x.t), value: pm.get(x.t) * 100, color: pm.get(x.t) >= 0 ? giC('rgba(76,194,120,.85)') : giC('rgba(232,92,92,.85)') }
         : { time: toTime(x.t) }));
     }
     chart.timeScale().fitContent();

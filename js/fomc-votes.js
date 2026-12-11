@@ -14,12 +14,12 @@
 
   // code → lean (-2 … +2), colour, label
   const CODES = {
-    cut50: { v: -2, c: '#2b8fd6', th: 'ลด 0.50%', en: 'Cut 0.50%' },
-    cut25: { v: -1, c: '#4cc9f0', th: 'ลด 0.25%', en: 'Cut 0.25%' },
-    hold: { v: 0, c: '#8e9bb5', th: 'คงดอกเบี้ย', en: 'Hold' },
-    holdHawk: { v: 0.25, c: '#8e9bb5', ring: '#ff9f5a', th: 'คงไว้ แต่ค้านถ้อยคำที่ส่อว่าจะลด', en: 'Hold, but objected to wording hinting at cuts' },
-    hike25: { v: 1, c: '#ff9f5a', th: 'ขึ้น 0.25%', en: 'Hike 0.25%' },
-    hike50: { v: 2, c: '#ff6577', th: 'ขึ้น 0.50%', en: 'Hike 0.50%' }
+    cut50: { v: -2, c: giC('#2b8fd6'), th: 'ลด 0.50%', en: 'Cut 0.50%' },
+    cut25: { v: -1, c: giC('#4cc9f0'), th: 'ลด 0.25%', en: 'Cut 0.25%' },
+    hold: { v: 0, c: giC('#8e9bb5'), th: 'คงดอกเบี้ย', en: 'Hold' },
+    holdHawk: { v: 0.25, c: giC('#8e9bb5'), ring: giC('#ff9f5a'), th: 'คงไว้ แต่ค้านถ้อยคำที่ส่อว่าจะลด', en: 'Hold, but objected to wording hinting at cuts' },
+    hike25: { v: 1, c: giC('#ff9f5a'), th: 'ขึ้น 0.25%', en: 'Hike 0.25%' },
+    hike50: { v: 2, c: giC('#ff6577'), th: 'ขึ้น 0.50%', en: 'Hike 0.50%' }
   };
   const ROLE_ORDER = { chair: 0, ny: 1, gov: 2, bank: 3 };
 
@@ -71,10 +71,10 @@
   function dotStyle(m){
     if(mode === 'vote'){
       const v = memberVote(lastMeeting(), m); const k = v && CODES[v];
-      return k ? { fill: k.c, stroke: k.ring || k.c, dash: false, alpha: 1 } : { fill: 'none', stroke: '#5d6a8a', dash: true, alpha: 1 };
+      return k ? { fill: k.c, stroke: k.ring || k.c, dash: false, alpha: 1 } : { fill: 'none', stroke: giC('#5d6a8a'), dash: true, alpha: 1 };
     }
     const s = stanceLook(m.stance && m.stance.lean);
-    if(!s.c) return { fill: 'none', stroke: '#6b7899', dash: true, alpha: 1 };
+    if(!s.c) return { fill: 'none', stroke: giC('#6b7899'), dash: true, alpha: 1 };
     return { fill: s.c, stroke: s.c, dash: false, alpha: s.soft ? 0.32 : 1 };
   }
 
@@ -84,14 +84,14 @@
     const pt = (a, r) => [cx + r * Math.cos(a), cy - r * Math.sin(a)];
     let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(tr('กรรมการ FOMC 12 คน เรียงจากฝั่งลดดอกเบี้ยไปฝั่งขึ้น', '12 FOMC voters ordered from cut side to hike side'))}">`;
     // soft track: blue on the left, orange on the right
-    s += '<defs><linearGradient id="fvTrack" x1="0" x2="1"><stop offset="0" stop-color="#4cc9f0"/><stop offset=".5" stop-color="#2a3654"/><stop offset="1" stop-color="#ff9f5a"/></linearGradient></defs>';
+    s += ('<defs><linearGradient id="fvTrack" x1="0" x2="1"><stop offset="0" stop-color="' + giC('#4cc9f0') + '"/><stop offset=".5" stop-color="' + giC('#2a3654') + '"/><stop offset="1" stop-color="' + giC('#ff9f5a') + '"/></linearGradient></defs>');
     const [x0, y0] = pt(Math.PI, R), [x1, y1] = pt(0, R);
     s += `<path d="M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1}" fill="none" stroke="url(#fvTrack)" stroke-width="3" opacity=".35"/>`;
     // needle = average of the members with a known view
     if(sm.known){
       const a = Math.PI / 2 - Math.max(-1, Math.min(1, sm.avg / 2)) * (Math.PI / 2);
       const [nx, ny] = pt(a, R - 44);
-      s += `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#eef3ff" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="#eef3ff"/>`;
+      s += `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${giC('#eef3ff')}" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="6" fill="${giC('#eef3ff')}"/>`;
     }
     list.forEach((m, i) => {
       const a = Math.PI - (i + 0.5) * (Math.PI / n);
@@ -99,7 +99,7 @@
       const st = dotStyle(m), r = m.role === 'chair' ? 15 : 12;
       const glow = st.fill !== 'none' && st.alpha === 1 ? ` filter="drop-shadow(0 0 6px ${st.fill}88)"` : '';
       s += `<g class="fv-dot" data-fv="${m.id}"><title>${esc(m.name)} · ${esc(tr(m.th, m.en))}</title>`;
-      if(m.role === 'chair') s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r + 5}" fill="none" stroke="#d4b26a" stroke-width="1.5"/>`;
+      if(m.role === 'chair') s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r + 5}" fill="none" stroke="${giC('#d4b26a')}" stroke-width="1.5"/>`;
       s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${st.fill}" fill-opacity="${st.alpha}" stroke="${st.stroke}" stroke-width="${st.dash ? 1.6 : 2}"${st.dash ? ' stroke-dasharray="3 3"' : ''}${glow}/>`;
       const mid = Math.abs(Math.cos(a)) < 0.45;   // stagger the crowded top labels so they don't touch
       const [lx, ly] = pt(a, R + (m.role === 'chair' ? 30 : 26) + (mid && i % 2 ? 16 : 0));
@@ -127,9 +127,9 @@
 
   function countsHtml(sm){
     const items = mode === 'vote'
-      ? [[sm.hike, '#ff9f5a', 'อยากขึ้น', 'wanted a hike'], [sm.hold + sm.leanHike, '#8e9bb5', 'คงดอกเบี้ย', 'hold'], [sm.cut, '#4cc9f0', 'อยากลด', 'wanted a cut']]
-      : [[sm.hike, '#ff9f5a', 'อยากขึ้น', 'want a hike'], [sm.leanHike, 'soft', 'เอียงไปทางขึ้น', 'leaning hike'], [sm.hold, '#8e9bb5', 'คงไว้', 'hold'], [sm.leanCut + sm.cut, '#4cc9f0', 'ลด / เอียงลด', 'cut / leaning cut'], [sm.unknown, 'none', 'ยังไม่บอก', 'not said']];
-    return items.filter((x) => x[0] > 0).map(([n, c, th, en]) => `<span class="fv-cnt"><i style="${c === 'none' ? 'border:1.5px dashed #6b7899' : c === 'soft' ? 'background:#ff9f5a55;border:1.5px solid #ff9f5a' : 'background:' + c}"></i><b>${n}</b> ${esc(tr(th, en))}</span>`).join('');
+      ? [[sm.hike, giC('#ff9f5a'), 'อยากขึ้น', 'wanted a hike'], [sm.hold + sm.leanHike, giC('#8e9bb5'), 'คงดอกเบี้ย', 'hold'], [sm.cut, giC('#4cc9f0'), 'อยากลด', 'wanted a cut']]
+      : [[sm.hike, giC('#ff9f5a'), 'อยากขึ้น', 'want a hike'], [sm.leanHike, 'soft', 'เอียงไปทางขึ้น', 'leaning hike'], [sm.hold, giC('#8e9bb5'), 'คงไว้', 'hold'], [sm.leanCut + sm.cut, giC('#4cc9f0'), 'ลด / เอียงลด', 'cut / leaning cut'], [sm.unknown, 'none', 'ยังไม่บอก', 'not said']];
+    return items.filter((x) => x[0] > 0).map(([n, c, th, en]) => `<span class="fv-cnt"><i style="${c === 'none' ? ('border:1.5px dashed ' + giC('#6b7899') + '') : c === 'soft' ? ('background:' + giC('#ff9f5a55') + ';border:1.5px solid ' + giC('#ff9f5a') + '') : 'background:' + c}"></i><b>${n}</b> ${esc(tr(th, en))}</span>`).join('');
   }
 
   function historyHtml(m){
@@ -177,9 +177,9 @@
       if(m.stance){ note = tr(m.stance.th, m.stance.en) + (m.stance.date ? ' · ' + fmtDay(m.stance.date) : ''); link = m.stance.url; }
     }
     const st = dotStyle(m);
-    const tagStyle = tagC ? `color:${tagC};border-color:${tagC}66;background:${tagC}1a` : 'color:#8e9bb5;border-color:#3a4a74;border-style:dashed';
+    const tagStyle = tagC ? `color:${tagC};border-color:${tagC}66;background:${tagC}1a` : ('color:' + giC('#8e9bb5') + ';border-color:' + giC('#3a4a74') + ';border-style:dashed');
     return `<div class="fv-row" data-fv="${m.id}">`
-      + `<span class="fv-sw${m.role === 'chair' ? ' chair' : ''}" style="${st.fill === 'none' ? 'border:1.5px dashed #6b7899' : `background:${st.alpha === 1 ? st.fill : st.fill + '55'};border:2px solid ${st.stroke}`}"></span>`
+      + `<span class="fv-sw${m.role === 'chair' ? ' chair' : ''}" style="${st.fill === 'none' ? ('border:1.5px dashed ' + giC('#6b7899') + '') : `background:${st.alpha === 1 ? st.fill : st.fill + '55'};border:2px solid ${st.stroke}`}"></span>`
       + `<div class="fv-who"><b>${esc(m.name)}</b><span class="fv-role">${esc(tr(m.th, m.en))}</span>`
       + `<span class="fv-note">${esc(note)}${link ? ` <a href="${esc(link)}" target="_blank" rel="noopener">${esc(tr('ที่มา ↗', 'source ↗'))}</a>` : ''}</span>${mode === 'stance' ? speechHtml(m) : ''}</div>`
       + `<span class="fv-tag" style="${tagStyle}">${esc(tagTxt)}</span>`
