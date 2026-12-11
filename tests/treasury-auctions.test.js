@@ -112,9 +112,9 @@ test('handler: reads TreasuryDirect notes, bonds and upcoming; 502 when it is do
   assert.equal(r.statusCode, 502);
 });
 
-test('card: on the Overview after the bond-spreads card, route registered, script loaded, calendar row jumps to it', () => {
+test('card: on the Overview just above the asset-tilt card, route registered, script loaded, calendar row jumps to it', () => {
   const i = HTML.indexOf('id="auctionCard"');
-  assert.ok(i > HTML.indexOf('id="creditCard"'), 'after the bond spreads card');
+  assert.ok(i > HTML.indexOf('id="ovBrief"') && i < HTML.indexOf('id="allocCard"'), 'just above the asset-tilt card (Doy, 2026-12-11)');
   assert.ok(i < HTML.indexOf('<section id="marketsTab"'), 'inside the Overview tab');
   assert.match(HTML, /data-sec="auctionCard"/);
   for (const id of ['taVerdict', 'taLatest', 'taMarkets', 'taTable', 'taNext', 'taWarn']) assert.match(HTML, new RegExp(`id="${id}"`));

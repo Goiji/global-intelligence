@@ -1366,10 +1366,10 @@ body{margin:0}
   <button type="button" data-sec="pricesCard" data-en="Prices">ราคา</button>
   <button type="button" data-sec="ovUs" data-en="US markets">ตลาดสหรัฐฯ</button>
   <button type="button" data-sec="creditCard" data-en="Bond spreads">หุ้นกู้</button>
-  <button type="button" data-sec="auctionCard" data-en="Bond auctions">ประมูลพันธบัตร</button>
   <button type="button" data-sec="ovFed" data-en="Fed &amp; economy">Fed &amp; เศรษฐกิจ</button>
   <button type="button" data-sec="ovCal" data-en="Calendar">ปฏิทิน</button>
   <button type="button" data-sec="ovBrief" data-en="Morning brief">สรุปเช้านี้</button>
+  <button type="button" data-sec="auctionCard" data-en="Bond auctions">ประมูลพันธบัตร</button>
   <button type="button" data-sec="allocCard" data-en="Asset tilt">น้ำหนักสินทรัพย์</button>
 </nav>
 
@@ -1721,23 +1721,6 @@ body{margin:0}
 </section>
 
 
-<section class="card full" id="auctionCard">
-<h2>🏛️ <span data-en="US Treasury auction results">ผลประมูลพันธบัตรรัฐบาลสหรัฐ</span> <span class="h-en" data-en="Do people still want to lend to the US government?">คนยังอยากให้รัฐบาลสหรัฐกู้เงินแค่ไหน</span> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้อ่านยังไง" data-en-aria="How to read this card" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
-<p><b data-en="What it is:">คืออะไร:</b> <span data-en="the US government borrows by selling bonds at auctions almost every week · this card shows the 2, 3, 5, 7, 10, 20 and 30-year ones · results come out at 1:00 pm New York time (1:00 am Thai time, midnight in the US summer)">รัฐบาลสหรัฐกู้เงินด้วยการเปิดประมูลขายพันธบัตรแทบทุกสัปดาห์ · การ์ดนี้ดูรุ่น 2, 3, 5, 7, 10, 20 และ 30 ปี · ผลออกตอน 13:00 น. เวลานิวยอร์ก (ตี 1 เวลาไทย ช่วงหน้าร้อนสหรัฐฯ เป็นเที่ยงคืน)</span></p>
-<p><b data-en="Numbers on the card:">ตัวเลขบนการ์ด:</b> <span data-en="yield = the interest the government must pay · bid-to-cover = how many dollars of bids came in for every dollar sold · dealers = big banks that must take whatever is left, so a small share is good · indirect = foreign central banks and funds · direct = US funds buying for themselves">ผลตอบแทน = ดอกเบี้ยที่รัฐบาลต้องจ่าย · คนยื่นซื้อกี่เท่า = มีเงินมาขอซื้อกี่ดอลลาร์ต่อของที่ขาย 1 ดอลลาร์ · ดีลเลอร์ = ธนาคารใหญ่ที่ต้องรับของที่เหลือ ได้ไปน้อยยิ่งดี · ต่างชาติและกองทุน (Indirect) = ธนาคารกลางและกองทุนต่างประเทศ · ซื้อตรง (Direct) = กองทุนในสหรัฐที่ซื้อเอง</span></p>
-<p><b data-en="How each auction is judged:">ตัดสินแต่ละรอบยังไง:</b> <span data-en="compared with the last 6 auctions of the same maturity · bid-to-cover up 0.10 or more = +1 · dealers took 2 points less = +1 · foreign and funds took 3 points more = +1 (the opposite = −1) · +2 or more = strong demand · −2 or less = weak demand">เทียบกับ 6 รอบก่อนของรุ่นเดียวกัน · คนยื่นซื้อมากกว่าปกติ 0.10 เท่าขึ้นไป = +1 · ดีลเลอร์รับน้อยกว่าปกติ 2 จุดขึ้นไป = +1 · ต่างชาติและกองทุนได้มากกว่าปกติ 3 จุดขึ้นไป = +1 (กลับกัน = −1) · รวม +2 ขึ้นไป = คนแย่งซื้อ · −2 ลงไป = คนซื้อน้อย</span></p>
-<p><b data-en="Why markets care:">ทำไมตลาดสนใจ:</b> <span data-en="strong demand keeps long-term interest rates from jumping, which helps stocks, tech, gold and BTC · weak demand pushes rates up, which hurts them · the 10, 20 and 30-year auctions move long-term rates the most">คนแย่งซื้อ = ดอกเบี้ยระยะยาวไม่พุ่ง ช่วยหุ้น หุ้นเทค ทอง และ BTC · คนซื้อน้อย = ดอกเบี้ยถูกดันขึ้น กดดันสินทรัพย์เหล่านี้ · รุ่น 10, 20, 30 ปี มีผลต่อดอกเบี้ยระยะยาวมากที่สุด</span></p>
-<p><b data-en="Colours:">สี:</b> <span data-en="the top box sums up the last 30 days · 🟢 strong demand · 🟡 normal · 🔴 weak demand">กล่องบนสุดสรุป 30 วันล่าสุด · 🟢 คนแย่งซื้อ · 🟡 ปกติ · 🔴 คนซื้อน้อย</span></p>
-</div></div></h2>
-<div class="cs-verdict" id="taVerdict" data-en="Loading…">กำลังโหลด…</div>
-<div class="ta-latest" id="taLatest"></div>
-<div class="ta-markets" id="taMarkets"></div>
-<div class="ta-scroll"><table class="ta-table" id="taTable"></table></div>
-<div class="ta-next" id="taNext"></div>
-<div class="src-warn" id="taWarn"></div>
-<details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" data-en="TreasuryDirect auction results (US Treasury), checked every few hours · shares are of the competitive amount awarded · the tail (auction yield vs the market just before 1 pm) is not shown because that pre-auction market yield is not published for free">ผลประมูลจาก TreasuryDirect (กระทรวงการคลังสหรัฐ) ดึงใหม่ทุกไม่กี่ชั่วโมง · สัดส่วนคิดจากยอดที่ขายแบบแข่งขันราคา · ไม่ได้แสดงส่วนต่างกับราคาตลาดก่อนปิดประมูล (tail) เพราะไม่มีแหล่งฟรีที่เปิดให้ดู</div></details>
-</section>
-
 <section class="card full" id="ovFed">
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
   <h2 style="margin-bottom:0;">🏦 <span data-en="Fed Rates & US Economy">ดอกเบี้ย Fed & เศรษฐกิจสหรัฐฯ</span> <span class="h-en i18n-th">US Macro</span></h2>
@@ -2077,6 +2060,23 @@ body{margin:0}
 <div class="brief" id="aiBrief" data-en="Analysing the latest news…">กำลังวิเคราะห์ข่าวล่าสุด…</div>
 </section>
 
+<section class="card full" id="auctionCard">
+<h2>🏛️ <span data-en="US Treasury auction results">ผลประมูลพันธบัตรรัฐบาลสหรัฐ</span> <span class="h-en" data-en="Do people still want to lend to the US government?">คนยังอยากให้รัฐบาลสหรัฐกู้เงินแค่ไหน</span> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้อ่านยังไง" data-en-aria="How to read this card" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+<p><b data-en="What it is:">คืออะไร:</b> <span data-en="the US government borrows by selling bonds at auctions almost every week · this card shows the 2, 3, 5, 7, 10, 20 and 30-year ones · results come out at 1:00 pm New York time (1:00 am Thai time, midnight in the US summer)">รัฐบาลสหรัฐกู้เงินด้วยการเปิดประมูลขายพันธบัตรแทบทุกสัปดาห์ · การ์ดนี้ดูรุ่น 2, 3, 5, 7, 10, 20 และ 30 ปี · ผลออกตอน 13:00 น. เวลานิวยอร์ก (ตี 1 เวลาไทย ช่วงหน้าร้อนสหรัฐฯ เป็นเที่ยงคืน)</span></p>
+<p><b data-en="Numbers on the card:">ตัวเลขบนการ์ด:</b> <span data-en="yield = the interest the government must pay · bid-to-cover = how many dollars of bids came in for every dollar sold · dealers = big banks that must take whatever is left, so a small share is good · indirect = foreign central banks and funds · direct = US funds buying for themselves">ผลตอบแทน = ดอกเบี้ยที่รัฐบาลต้องจ่าย · คนยื่นซื้อกี่เท่า = มีเงินมาขอซื้อกี่ดอลลาร์ต่อของที่ขาย 1 ดอลลาร์ · ดีลเลอร์ = ธนาคารใหญ่ที่ต้องรับของที่เหลือ ได้ไปน้อยยิ่งดี · ต่างชาติและกองทุน (Indirect) = ธนาคารกลางและกองทุนต่างประเทศ · ซื้อตรง (Direct) = กองทุนในสหรัฐที่ซื้อเอง</span></p>
+<p><b data-en="How each auction is judged:">ตัดสินแต่ละรอบยังไง:</b> <span data-en="compared with the last 6 auctions of the same maturity · bid-to-cover up 0.10 or more = +1 · dealers took 2 points less = +1 · foreign and funds took 3 points more = +1 (the opposite = −1) · +2 or more = strong demand · −2 or less = weak demand">เทียบกับ 6 รอบก่อนของรุ่นเดียวกัน · คนยื่นซื้อมากกว่าปกติ 0.10 เท่าขึ้นไป = +1 · ดีลเลอร์รับน้อยกว่าปกติ 2 จุดขึ้นไป = +1 · ต่างชาติและกองทุนได้มากกว่าปกติ 3 จุดขึ้นไป = +1 (กลับกัน = −1) · รวม +2 ขึ้นไป = คนแย่งซื้อ · −2 ลงไป = คนซื้อน้อย</span></p>
+<p><b data-en="Why markets care:">ทำไมตลาดสนใจ:</b> <span data-en="strong demand keeps long-term interest rates from jumping, which helps stocks, tech, gold and BTC · weak demand pushes rates up, which hurts them · the 10, 20 and 30-year auctions move long-term rates the most">คนแย่งซื้อ = ดอกเบี้ยระยะยาวไม่พุ่ง ช่วยหุ้น หุ้นเทค ทอง และ BTC · คนซื้อน้อย = ดอกเบี้ยถูกดันขึ้น กดดันสินทรัพย์เหล่านี้ · รุ่น 10, 20, 30 ปี มีผลต่อดอกเบี้ยระยะยาวมากที่สุด</span></p>
+<p><b data-en="Colours:">สี:</b> <span data-en="the top box sums up the last 30 days · 🟢 strong demand · 🟡 normal · 🔴 weak demand">กล่องบนสุดสรุป 30 วันล่าสุด · 🟢 คนแย่งซื้อ · 🟡 ปกติ · 🔴 คนซื้อน้อย</span></p>
+</div></div></h2>
+<div class="cs-verdict" id="taVerdict" data-en="Loading…">กำลังโหลด…</div>
+<div class="ta-latest" id="taLatest"></div>
+<div class="ta-markets" id="taMarkets"></div>
+<div class="ta-scroll"><table class="ta-table" id="taTable"></table></div>
+<div class="ta-next" id="taNext"></div>
+<div class="src-warn" id="taWarn"></div>
+<details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" data-en="TreasuryDirect auction results (US Treasury), checked every few hours · shares are of the competitive amount awarded · the tail (auction yield vs the market just before 1 pm) is not shown because that pre-auction market yield is not published for free">ผลประมูลจาก TreasuryDirect (กระทรวงการคลังสหรัฐ) ดึงใหม่ทุกไม่กี่ชั่วโมง · สัดส่วนคิดจากยอดที่ขายแบบแข่งขันราคา · ไม่ได้แสดงส่วนต่างกับราคาตลาดก่อนปิดประมูล (tail) เพราะไม่มีแหล่งฟรีที่เปิดให้ดู</div></details>
+</section>
+
 <section class="card full alloc" id="allocCard">
 <div class="al-top"><h2>⚖️ <span data-en="Asset Tilt">น้ำหนักสินทรัพย์ตามตัวชี้วัด</span> <span class="h-en" data-en="From the indicators across this site">สรุปจากตัวชี้วัดทุกแท็บของเว็บ</span></h2> <div class="tip"><button type="button" class="tip-btn" aria-label="ตารางนี้คิดยังไง" data-en-aria="How is this table worked out?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
   <div class="i18n-th">
@@ -2150,7 +2150,7 @@ window.setHeaderStamp();
 <script src="js/alerts.js?v=403d78952d"></script>
 <script src="js/allocation.js?v=fff9eff40e"></script>
 <script src="js/credit-spreads.js?v=248169d182"></script>
-<script src="js/treasury-auctions.js?v=2ac22daaf9"></script>
+<script src="js/treasury-auctions.js?v=c31d9d8425"></script>
 
 </section>
 
