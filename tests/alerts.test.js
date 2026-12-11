@@ -180,3 +180,22 @@ test('the indicator check keeps the remembered company holdings', async () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'alerts.js'), 'utf8');
   assert.match(src, /co: st\.co, at: now/);
 });
+
+test('items newer than the last look are tagged new, with a divider before the ones seen before, and stay tagged in the box just opened', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  const now = Date.now();
+  sb.GI_NEWS = [];
+  const mk = (key, t) => ({ key, go: key + 'Card', name: key.toUpperCase(), col: 'now', from: 'a', to: 'b', dir: 1, t });
+  sb.localStorage.setItem(A.KEY, JSON.stringify({ at: now, firstAt: now - 86400000, log: [mk('vix', now - 60000), mk('hy', now - 120000), mk('pi', now - 3 * 3600000)] }));
+  sb.localStorage.setItem(A.KEY + ':seen', String(now - 3600000));
+  A.setOpen(true);
+  const html = sb.document.getElementById('alertsList').innerHTML;
+  assert.equal((html.match(/class="g new"/g) || []).length, 2, 'two items newer than the last look');
+  assert.equal((html.match(/class="ac-new"/g) || []).length, 2);
+  assert.match(html, /ac-div-new">ใหม่ 2 รายการ/);
+  assert.ok(html.indexOf('class="ac-div">') > html.indexOf('data-go="hyCard"') && html.indexOf('class="ac-div">') < html.indexOf('data-go="piCard"'), 'divider sits between new and seen items');
+  assert.equal(sb.document.getElementById('alertsBadge').hidden, true, 'opening clears the badge');
+  A.setOpen(false); A.setOpen(true);
+  assert.doesNotMatch(sb.document.getElementById('alertsList').innerHTML, /new|ac-div/, 'reopening: nothing new any more');
+});

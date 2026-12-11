@@ -725,8 +725,16 @@ body{margin:0}
   #alertsCard .ac-news h3{margin:0;font-size:13px;font-weight:700;color:var(--text)}
   #alertsCard .ac-news[hidden]{display:none}
   #alertsCard .ac-list li.n .ac-mk{color:var(--accent,light-dark(#e8701f,#ff8a3d))}
-  #alertsCard .ac-list li.new .ac-ft::after{content:'ใหม่';margin-left:6px;font-size:10px;font-weight:700;color:#fff;background:var(--bad,light-dark(#c0362c,#ff7a6e));border-radius:999px;padding:1px 6px;vertical-align:1px}
-  html[lang="en"] #alertsCard .ac-list li.new .ac-ft::after{content:'new'}
+  #alertsCard .ac-list li.n.new .ac-ft::after{content:'ใหม่';margin-left:6px;font-size:10px;font-weight:700;color:#fff;background:var(--bad,light-dark(#c0362c,#ff7a6e));border-radius:999px;padding:1px 6px;vertical-align:1px}
+  html[lang="en"] #alertsCard .ac-list li.n.new .ac-ft::after{content:'new'}
+  #alertsCard ul.ac-list li.new{background:light-dark(rgba(232,112,31,0.10),rgba(255,138,61,0.12));box-shadow:inset 3px 0 0 var(--accent,light-dark(#e8701f,#ff8a3d));border-radius:8px;margin:0 -8px;padding:8px 8px 8px 11px;border-bottom-color:transparent}
+  #alertsCard .ac-list li.new[data-go]:hover,#alertsCard .ac-list li.new[data-go]:focus-visible{background:light-dark(rgba(232,112,31,0.18),rgba(255,138,61,0.2))}
+  #alertsCard .ac-list li.new .ac-t{color:var(--accent,light-dark(#e8701f,#ff8a3d));font-weight:700}
+  #alertsCard .ac-new{display:inline-block;margin-right:6px;font-size:10px;font-weight:700;line-height:1.6;color:#fff;background:var(--bad,light-dark(#c0362c,#ff7a6e));border-radius:999px;padding:0 7px;vertical-align:1px}
+  #alertsCard .ac-list li.ac-div{display:flex;align-items:center;gap:8px;grid-template-columns:none;border-bottom:0;padding:4px 0 0;font-size:11px;font-weight:700;color:var(--sub)}
+  #alertsCard .ac-list li.ac-div::after{content:'';flex:1;height:1px;background:var(--line)}
+  #alertsCard .ac-list li.ac-div-new{color:var(--accent,light-dark(#e8701f,#ff8a3d));padding:0}
+  #alertsCard .ac-list li.ac-div-new::after{background:light-dark(rgba(232,112,31,0.35),rgba(255,138,61,0.35))}
   #alertsCard .ac-list li[data-go]{cursor:pointer;border-radius:8px;margin:0 -8px;padding:6px 8px;transition:background .15s}
   #alertsCard .ac-list li[data-go]:hover,#alertsCard .ac-list li[data-go]:focus-visible{background:light-dark(rgba(232,112,31,0.08),rgba(255,138,61,0.08));outline:none}
   #alertsCard .ac-list li.ac-none{display:block;color:var(--sub);border-bottom:0}
@@ -2100,7 +2108,7 @@ window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=ee8b19c1d7"></script>
 <script src="js/site-news.js?v=1e5139e173"></script>
-<script src="js/alerts.js?v=7c9a77616e"></script>
+<script src="js/alerts.js?v=403d78952d"></script>
 <script src="js/allocation.js?v=fff9eff40e"></script>
 <script src="js/credit-spreads.js?v=248169d182"></script>
 <script src="js/treasury-auctions.js?v=2ac22daaf9"></script>
