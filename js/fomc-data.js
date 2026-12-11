@@ -72,7 +72,7 @@ window.FOMC_DATA = {
   ],
 
   // what the minutes of the latest meeting say about the whole committee (no names)
-  minutes: { date: '2026-12-09', th: 'Dot plot ธ.ค.: 17 จาก 18 คนมองว่าปี 2027 ต้องขึ้นอีก (ค่ากลางขึ้นอีกราว 2 ครั้ง ไปที่ 4.625%) มีแค่ 1 คนมองว่าจะลด · จุดไม่ระบุชื่อ',
-    en: 'December dot plot: 17 of 18 see more hikes in 2027 (median about two more, to 4.625%); only 1 sees a cut · dots carry no names',
+  minutes: { date: '2026-12-09', th: 'Dot plot ธ.ค. มองสิ้นปี 2027: 8 คนขึ้นอีก 3 ครั้ง · 9 คนขึ้นอีก 2 ครั้ง · 1 คนลด 2 ครั้ง · ค่ากลาง 4.625% (ขึ้นอีก 2 ครั้ง) · จุดไม่ระบุชื่อ',
+    en: 'December dot plot, end-2027: 8 see three more hikes · 9 see two more · 1 sees two cuts · median 4.625% (two more hikes) · dots carry no names',
     url: 'https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm' }
 };
