@@ -469,7 +469,7 @@
     return text;
   }
 
-  const briefEventLabel = (e) => (CAL_LABELS[e.key] || [e.title || e.key])[0];
+  const briefEventLabel = (e) => calLabel(e)[0];
   function briefUpcoming(events, nowMs){
     return (Array.isArray(events) ? events : []).filter(e => e && Date.parse(e.at || e.date) > nowMs - 2 * 3600e3)
       .sort((a, c) => String(a.at || a.date).localeCompare(String(c.at || c.date)));
@@ -3482,7 +3482,8 @@
     retail: ['US Retail Sales', 'Advance Retail Sales (Census)'],
     ismMfg: ['ISM Manufacturing PMI', 'above 50 = expanding'],
     ismSvc: ['ISM Services PMI', 'above 50 = expanding'],
-    oil:   ['US oil stocks (EIA, weekly)', 'crude · gasoline · diesel']
+    oil:   ['US oil stocks (EIA, weekly)', 'crude · gasoline · diesel'],
+    auction: ['US Treasury auction', 'results 1:00 pm New York']
   } : {
     cpi:   ['CPI เงินเฟ้อสหรัฐฯ', 'Consumer Price Index'],
     jobs:  ['ตัวเลขจ้างงาน (Non-farm Payrolls)', 'Employment Situation · อัตราว่างงาน'],
@@ -3495,8 +3496,15 @@
     retail: ['ยอดค้าปลีกสหรัฐฯ', 'Retail Sales (Census)'],
     ismMfg: ['ISM ภาคการผลิต', 'เกิน 50 = ขยายตัว'],
     ismSvc: ['ISM ภาคบริการ', 'เกิน 50 = ขยายตัว'],
-    oil:   ['สต็อกน้ำมันสหรัฐ (EIA รายสัปดาห์)', 'น้ำมันดิบ · เบนซิน · ดีเซล']
+    oil:   ['สต็อกน้ำมันสหรัฐ (EIA รายสัปดาห์)', 'น้ำมันดิบ · เบนซิน · ดีเซล'],
+    auction: ['ประมูลพันธบัตรรัฐบาลสหรัฐ', 'ผลออก 13:00 น. นิวยอร์ก']
   };
+  // ชื่อแถว: ประมูลพันธบัตรบอกรุ่นด้วย ("ประมูลพันธบัตรรัฐบาลสหรัฐ 10 ปี")
+  function calLabel(e){
+    const L = CAL_LABELS[e.key] || [e.title || e.key, ''];
+    if(e.key === 'auction' && e.years) return [L[0] + tr(' ' + e.years + ' ปี', ' (' + e.years + '-year)') + (e.reopening ? tr(' (ขายเพิ่ม)', ', reopening') : ''), L[1]];
+    return L;
+  }
   const CAL_HIGH = { cpi:1, jobs:1, fomc:1, pce:1 };
   const TH_DOW = EN ? ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] : ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
   const TIME_SUFFIX = tr(' น.', '');   // "19:30 น." ↔ "19:30" 
@@ -3522,14 +3530,14 @@
   }
   // แถวในปฏิทินที่มีการ์ดตัวเลขบนหน้านี้ → กดแล้วเลื่อนไปการ์ดนั้น (แถวที่ไม่มีการ์ดกดไม่ได้)
   const CAL_CARD = { cpi:'cpiYoy', jobs:'nfp', ppi:'ppiHead', claims:'claims', pce:'corePce', fomc:'fedRange',
-    retail:'retailSales', ismMfg:'ismMfg', ismSvc:'ismSvc', gdp:'gdp', jolts:'jolts', oil:'oilStocks' };
-  function calTarget(key){ const id = CAL_CARD[key]; const n = id && el(id); return n && n.closest && n.closest('.metric') ? id : ''; }
+    retail:'retailSales', ismMfg:'ismMfg', ismSvc:'ismSvc', gdp:'gdp', jolts:'jolts', oil:'oilStocks', auction:'auctionCard' };
+  function calTarget(key){ const id = CAL_CARD[key]; const n = id && el(id); return n && n.closest && (n.closest('.metric') || n.closest('.card')) ? id : ''; }
   (function(){
     const box = el('calList'); if(!box || !box.addEventListener) return;
     const go = function(e){
       const t = e.target && e.target.closest ? e.target.closest('.cal-item[data-go]') : null; if(!t) return;
       if(e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
-      const n = el(t.dataset.go), card = n && n.closest ? n.closest('.metric') : null; if(!card) return;
+      const n = el(t.dataset.go), card = n && n.closest ? (n.closest('.metric') || n.closest('.card')) : null; if(!card) return;
       e.preventDefault();
       const tab = card.closest && card.closest('.tabpage');
       if(tab && !tab.classList.contains('active')){ const b = document.querySelector('.tabbtn[data-tab="' + tab.id + '"]'); if(b) b.click(); }
@@ -3560,7 +3568,7 @@
   //   cons = ตามจริง/ค่าคาดจาก Investing.com เมื่อวันประกาศของตัวเลขล่าสุดตรงกับวันในปฏิทิน (±1 วัน)
   window.giCalSnapshot = function(){
     return (CAL_EVENTS || []).filter(e => e && e.key && e.date).map(e => {
-      const L = CAL_LABELS[e.key] || [e.title || e.key, ''];
+      const L = calLabel(e);
       let cons = null;
       try{
         const parts = (CAL_FORECAST_KEYS[e.key] || []).map(([k]) => {
@@ -3581,7 +3589,7 @@
     const items = (events || []).filter(e => Date.parse(e.at || e.date) > now - 2 * 3600e3).slice(0, 7);
     if(!items.length){ box.innerHTML = '<div class="muted" style="font-size:12px;">' + tr('ยังไม่มีกำหนดการในช่วงนี้', 'Nothing scheduled in this period') + '</div>'; return; }
     box.innerHTML = items.map(e => {
-      const L = CAL_LABELS[e.key] || [e.title || e.key, ''];
+      const L = calLabel(e);
       const at = e.at || (e.date + 'T12:00:00Z');
       const p = bkk(at);
       const dayTh = new Date(Date.UTC(+p.year, +p.month - 1, +p.day)).getUTCDay();

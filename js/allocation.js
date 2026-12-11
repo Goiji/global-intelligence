@@ -2,6 +2,7 @@
 // สคริปต์อื่นส่งค่าเข้ามาทาง window.GI_SIG แล้วเรียก window.giAllocUpdate(key):
 //   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM / GDP / JOLTS / Sahm / UMich / สต็อกน้ำมัน)
 //   btc.js      → btcScore, dvol, etf, stable, gex
+//   treasury-auctions.js → auction (ผลประมูลพันธบัตรสหรัฐ คะแนนเฉลี่ย 30 วัน)
 //   btc-onchain.js → pi (Pi Cycle Top: ดึงเฉพาะราคารายวันหลังหน้าโหลด แม้ยังไม่เปิดแท็บ BTC)
 //                    cot (รายงาน COT ของ CFTC: ฟิวเจอร์ส BTC ใน CME ดึงหลังหน้าโหลดเช่นกัน)
 // แต่ละตัวชี้วัด "โหวต" +1 (ให้น้ำหนักมาก) / −1 (ให้น้ำหนักน้อย) / 0 (ไม่ชี้ทาง) ให้สินทรัพย์ที่มันเกี่ยวข้อง
@@ -78,6 +79,8 @@
       const pick = (k) => (C[k] && isNum(C[k].v) ? { v: C[k].v, ch: isNum(C[k].ch1m) ? C[k].ch1m : null } : null);
       s.credit = { ccc: pick('ccc'), b: pick('b'), bb: pick('bb'), bbb: pick('bbb') };
     }
+    const A = G.auction;
+    if(A && A.overall && isNum(A.overall.score)) s.auction = { v: A.overall.score, n: A.overall.n, latest: A.latest || null };
     const cape = lat('cape'), buf = lat('buffett');
     if(isNum(cape) || isNum(buf)) s.val = { cape, buf };
     if(isNum(lat('sofrSpread'))) s.sofr = { v: lat('sofrSpread') };
@@ -253,6 +256,17 @@
         else if(ease){ o.next = { spx: 1, tech: 1, btc: 1, bond: -1 }; o.nextWhy = tr('BB และ BBB แคบลงพร้อมกันใน 1 เดือน: บริษัทกลับมากู้ง่ายขึ้น', 'BB and BBB both narrowed over the month: borrowing is getting easier'); }
         else if((isNum(ccc.ch) && ccc.ch >= 1) || (isNum(b.ch) && b.ch >= 0.75)) o.nextWhy = tr('CCC หรือ B ถ่างแรง แต่ BB และ BBB ยังไม่ตาม: ตึงเฉพาะกลุ่มอ่อนแอ ยังไม่ลาม', 'CCC or B widened sharply but BB and BBB have not followed: tight in weak companies only');
         else o.nextWhy = isNum(bb.ch) ? tr('ไม่มีกลุ่มไหนถ่างแรงใน 1 เดือน', 'no group widened sharply in a month') : tr('ยังไม่มีค่าย้อนหลัง 1 เดือน', 'no 1-month history yet');
+        return o;
+      } },
+    { key: 'auction', go: 'auctionCard', name: tr('ผลประมูลพันธบัตรสหรัฐ', 'US Treasury auctions'),
+      watch: { now: ['bond', 'spx', 'tech', 'gold', 'btc'], next: [] },
+      read(x){
+        const L = x.latest;
+        const o = { txt: tr('คะแนนเฉลี่ย 30 วัน ', '30-day average score ') + sgn(x.v, 1) + (isNum(x.n) ? tr(' (' + x.n + ' รอบ)', ' (' + x.n + ' auctions)') : '')
+          + (L && isNum(L.btc) ? tr(' · ล่าสุด ' + L.years + ' ปี ยื่นซื้อ ', ' · latest ' + L.years + 'Y bid-to-cover ') + L.btc.toFixed(2) + tr(' เท่า', 'x') : '') };
+        if(x.v >= 1){ o.now = { bond: 1, spx: 1, tech: 1, gold: 1, btc: 1 }; o.nowWhy = tr('คนแย่งซื้อพันธบัตรสหรัฐ: ดอกเบี้ยระยะยาวมีแรงกดลง', 'strong demand for US bonds: long-term rates lean lower'); }
+        else if(x.v <= -1){ o.now = { bond: -1, spx: -1, tech: -1, gold: -1, btc: -1 }; o.nowWhy = tr('คนซื้อพันธบัตรสหรัฐน้อยกว่าปกติ: ดอกเบี้ยระยะยาวถูกดันขึ้น', 'weak demand for US bonds: long-term rates pushed up'); }
+        else o.nowWhy = tr('คนซื้อตามปกติ ไม่กดหรือดันดอกเบี้ยชัดเจน', 'normal demand, no clear push on rates');
         return o;
       } },
     { key: 'val', go: 'mkCape', name: tr('มูลค่าหุ้น (CAPE · Buffett)', 'Stock valuation (CAPE · Buffett)'),
