@@ -26,10 +26,11 @@ const TTL_S = 3 * 3600;
 const TIMEOUT_MS = 9000;
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'treasury-auctions:lastGood';
-// Cloudflare's fetch to www.treasurydirect.gov fails the TLS handshake (HTTP 525); the site itself
-// redirects www → treasurydirect.gov, so try the bare host first. Plain http is the last resort
-// (public data, nothing sent).
-const BASES = ['https://treasurydirect.gov/TA_WS/securities/', 'https://www.treasurydirect.gov/TA_WS/securities/', 'http://treasurydirect.gov/TA_WS/securities/'];
+// TreasuryDirect refuses Cloudflare's servers (HTTP 525 / time-outs), so when the direct request fails
+// the function reads the copy a GitHub Action keeps (.github/workflows/treasury-auctions.yml,
+// tools/fetch-auctions.js), refreshed every 20 min around 1 pm New York on weekdays and every 6 h otherwise.
+const BASES = ['https://www.treasurydirect.gov/TA_WS/securities/'];
+const GH_COPY = 'https://raw.githubusercontent.com/Goiji/global-intelligence/data-auctions/treasury-auctions.json';
 let baseOk = 0;   // index of the host that answered last, tried first next time
 const YEARS = [2, 3, 5, 7, 10, 20, 30];
 const LOOKBACK = 6;
@@ -144,15 +145,37 @@ async function td(pathQuery) {
   throw err;
 }
 
-async function load() {
-  const notes = await td('auctioned?format=json&type=Note&days=450');
-  const [bonds, up] = await Promise.all([
-    td('auctioned?format=json&type=Bond&days=450').catch(() => []),
-    td('upcoming?format=json').catch(() => [])
-  ]);
+function build(notes, bonds, up) {
   const auctions = grade([].concat(notes || [], bonds || []).map(parse));
   if (!auctions.length) throw new Error('treasury auctions: no results');
   return { auctions, upcoming: parseUpcoming(up), overall: overall(auctions), asOf: new Date().toISOString() };
+}
+
+// the GitHub copy: { fetchedAt, notes, bonds, upcoming }
+async function ghCopy() {
+  const j = await fetchJson(GH_COPY);
+  if (!j || !Array.isArray(j.notes) || !j.notes.length) throw new Error('GitHub copy empty');
+  return j;
+}
+
+async function load() {
+  try {
+    const notes = await td('auctioned?format=json&type=Note&days=450');
+    const [bonds, up] = await Promise.all([
+      td('auctioned?format=json&type=Bond&days=450').catch(() => []),
+      td('upcoming?format=json').catch(() => [])
+    ]);
+    return { ...build(notes, bonds, up), source: 'TreasuryDirect' };
+  } catch (e) {
+    const c = await ghCopy();
+    return { ...build(c.notes, c.bonds, c.upcoming), fetchedAt: c.fetchedAt || null, source: 'TreasuryDirect (copy kept by GitHub Actions)' };
+  }
+}
+
+// upcoming list for the calendar: direct, else the GitHub copy
+async function upcomingRows() {
+  try { return await td('upcoming?format=json'); }
+  catch (e) { return (await ghCopy()).upcoming; }
 }
 
 exports.handler = async function (event) {
@@ -166,7 +189,7 @@ exports.handler = async function (event) {
     return { statusCode: 200, headers, body: JSON.stringify({ ...memCache.data, cached: true }) };
   }
   try {
-    const data = { ...(await load()), source: 'TreasuryDirect' };
+    const data = await load();
     memCache = { data, expiresAt: now + TTL_S * 1000, lastGood: data };
     await kvPutGood(event, KV_KEY, data);
     return { statusCode: 200, headers, body: JSON.stringify(data) };
@@ -177,4 +200,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { td, BASES, parse, grade, overall, parseUpcoming, nyOnePm, T, YEARS, yearsOf, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
+module.exports.__test = { td, upcomingRows, GH_COPY, BASES, parse, grade, overall, parseUpcoming, nyOnePm, T, YEARS, yearsOf, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };

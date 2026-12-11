@@ -150,3 +150,24 @@ test('card verdict, market read and the asset-tilt rule agree', async () => {
   assert.equal(scoreLabel(-2).dot, '🔴');
   assert.equal(scoreLabel(null).dot, '⚪');
 });
+
+test('handler: when TreasuryDirect refuses us, it reads the copy the GitHub Action keeps', async (t) => {
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; T._clearCache(); });
+  global.fetch = async (url) => {
+    url = String(url);
+    if (/treasurydirect\.gov/.test(url)) return { ok: false, status: 525, json: async () => ({}) };
+    assert.equal(url, T.GH_COPY);
+    return { ok: true, status: 200, json: async () => ({ fetchedAt: '2026-12-10T18:05:00Z', notes: [...history, rec({ date: '2026-12-08', btc: 2.64, pd: 1.5, dir: 8.8, ind: 28.5 })], bonds: [],
+      upcoming: [{ type: 'Bond', securityTerm: '20-Year', competitiveAuctionCloseDate: '2099-01-01T00:00:00' }] }) };
+  };
+  T._clearCache();
+  const b = JSON.parse((await fn.handler({})).body);
+  assert.equal(b.auctions[0].date, '2026-12-08');
+  assert.equal(b.fetchedAt, '2026-12-10T18:05:00Z');
+  assert.match(b.source, /GitHub/);
+  assert.equal((await T.upcomingRows())[0].securityTerm, '20-Year');
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/treasury-auctions.yml'), 'utf8');
+  assert.match(wf, /tools\/fetch-auctions\.js/);
+  assert.match(wf, /data-auctions/);
+});

@@ -1,0 +1,46 @@
+name: treasury-auctions
+
+# TreasuryDirect ไม่ยอมให้เซิร์ฟเวอร์ Cloudflare ดึงข้อมูล (HTTP 525) จึงให้ GitHub ดึงแทน แล้วเก็บไว้ที่ branch
+# data-auctions (push เฉพาะตอนข้อมูลเปลี่ยน และเก็บ commit เดียว) ฟังก์ชัน treasury-auctions อ่านจาก raw.githubusercontent.com
+# ผลประมูลออก 13:00 น. นิวยอร์ก (17:00/18:00 UTC) จึงดึงถี่ช่วงนั้นของวันทำการ
+on:
+  schedule:
+    - cron: '5,25,45 17-19 * * 1-5'
+    - cron: '15 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches-ignore: [data-auctions]
+    paths: ['.github/workflows/treasury-auctions.yml', 'tools/fetch-auctions.js']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: treasury-auctions
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Fetch auctions into the data-auctions branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/data && cd /tmp/data
+          git init -q && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q --depth 1 origin data-auctions && git show FETCH_HEAD:treasury-auctions.json > treasury-auctions.json || true
+          node "$GITHUB_WORKSPACE/tools/fetch-auctions.js" treasury-auctions.json | tee /tmp/result.txt
+          if grep -q unchanged /tmp/result.txt; then exit 0; fi
+          # one commit only (force-pushed), so the branch never grows
+          git checkout -q --orphan data-auctions
+          git add treasury-auctions.json
+          git commit -q -m "Treasury auctions data"
+          git push -q -f origin data-auctions

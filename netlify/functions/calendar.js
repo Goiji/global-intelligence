@@ -19,7 +19,7 @@
 //      when a federal holiday falls on the Monday–Wednesday of that week) — computed from that rule,
 //      next two only, like jobless claims.
 //   7. US Treasury coupon auctions (2/3/5/7/10/20/30-year notes and bonds, results at 1:00 pm ET) —
-//      TreasuryDirect's announced-auctions list (treasury-auctions.js parses it). Next two only.
+//      TreasuryDirect's announced-auctions list, or the GitHub Actions copy of it (treasury-auctions.js). Next two only.
 // If 1 and 2 both fail the card still shows FOMC, so it never comes back empty.
 
 const { __test: fred } = require('./fred-data.js');
@@ -269,7 +269,7 @@ function mergeEvents(lists, now = new Date()) {
 
 async function buildPayload(apiKey) {
   const lists = [fomcEvents(), claimsEvents(), ismEvents(), oilEvents()], sources = ['fomc', 'dol-schedule', 'ism-schedule', 'eia-schedule'], errors = {};
-  const [bls, td] = await Promise.allSettled([fetchText(BLS_ICS), ta.td('upcoming?format=json')]);
+  const [bls, td] = await Promise.allSettled([fetchText(BLS_ICS), ta.upcomingRows()]);
   if (bls.status === 'fulfilled') { try { lists.push(blsEvents(bls.value)); sources.push('bls'); } catch (e) { errors.bls = e.message; } }
   else errors.bls = bls.reason && bls.reason.message;
   if (td.status === 'fulfilled') { try { lists.push(auctionEvents(td.value)); sources.push('treasurydirect'); } catch (e) { errors.treasurydirect = e.message; } }
