@@ -18,9 +18,13 @@
 //   6. EIA weekly oil inventories (Weekly Petroleum Status Report, Wednesday 10:30 ET; Thursday 11:00 ET
 //      when a federal holiday falls on the Monday–Wednesday of that week) — computed from that rule,
 //      next two only, like jobless claims.
+//   7. US Treasury coupon auctions (2/3/5/7/10/20/30-year notes and bonds, results at 1:00 pm ET) —
+//      TreasuryDirect's announced-auctions list (treasury-auctions.js parses it). Next two only.
 // If 1 and 2 both fail the card still shows FOMC, so it never comes back empty.
 
 const { __test: fred } = require('./fred-data.js');
+const { __test: ta } = require('./treasury-auctions.js');
+const TD_UPCOMING = 'https://www.treasurydirect.gov/TA_WS/securities/upcoming?format=json';
 
 const BLS_ICS = 'https://www.bls.gov/schedule/news_release/bls.ics';
 const FRED_DATES = 'https://api.stlouisfed.org/fred/release/dates';
@@ -244,6 +248,13 @@ function jobsRuleEvents(known, now = new Date()) {
   return out;
 }
 
+// TreasuryDirect upcoming list → the next two coupon auctions ({ key: 'auction', years, title })
+function auctionEvents(json, now = new Date()) {
+  const rows = typeof json === 'string' ? JSON.parse(json) : json;
+  return ta.parseUpcoming(rows, now.toISOString().slice(0, 10)).slice(0, 2)
+    .map((u) => ({ key: 'auction', date: u.date, at: u.at, years: u.years, reopening: u.reopening, title: u.years + '-Year ' + u.type + ' auction', source: 'treasurydirect' }));
+}
+
 // Keep upcoming events within the horizon, one per (key, date), soonest first.
 function mergeEvents(lists, now = new Date()) {
   const today = now.toISOString().slice(0, 10);
@@ -251,7 +262,7 @@ function mergeEvents(lists, now = new Date()) {
   const seen = new Map();
   lists.flat().forEach((e) => {
     if (!e || e.date < today || e.date > until) return;
-    const id = e.key + '|' + e.date;
+    const id = e.key + '|' + e.date + (e.years ? '|' + e.years : '');
     if (!seen.has(id) || (seen.get(id).source !== 'bls' && e.source === 'bls')) seen.set(id, e);
   });
   return [...seen.values()].sort((a, b) => (a.at || a.date).localeCompare(b.at || b.date));
@@ -259,8 +270,11 @@ function mergeEvents(lists, now = new Date()) {
 
 async function buildPayload(apiKey) {
   const lists = [fomcEvents(), claimsEvents(), ismEvents(), oilEvents()], sources = ['fomc', 'dol-schedule', 'ism-schedule', 'eia-schedule'], errors = {};
-  try { lists.push(blsEvents(await fetchText(BLS_ICS))); sources.push('bls'); }
-  catch (e) { errors.bls = e.message; }
+  const [bls, td] = await Promise.allSettled([fetchText(BLS_ICS), fetchText(TD_UPCOMING)]);
+  if (bls.status === 'fulfilled') { try { lists.push(blsEvents(bls.value)); sources.push('bls'); } catch (e) { errors.bls = e.message; } }
+  else errors.bls = bls.reason && bls.reason.message;
+  if (td.status === 'fulfilled') { try { lists.push(auctionEvents(td.value)); sources.push('treasurydirect'); } catch (e) { errors.treasurydirect = e.message; } }
+  else errors.treasurydirect = td.reason && td.reason.message;
   if (apiKey) {
     const today = new Date().toISOString().slice(0, 10);
     await Promise.all(Object.entries(FRED_RELEASES).map(async ([id, key]) => {
@@ -306,4 +320,4 @@ exports.handler = async function () {
   }
 };
 
-module.exports.__test = { nthBusinessDay, ismEvents, jobsRuleEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, oilEvents, isFederalHoliday, mergeEvents, etToUtcIso, nyOffsetMinutes };
+module.exports.__test = { auctionEvents, nthBusinessDay, ismEvents, jobsRuleEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, oilEvents, isFederalHoliday, mergeEvents, etToUtcIso, nyOffsetMinutes };

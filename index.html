@@ -66,7 +66,7 @@
 // เพราะพวกนั้นมีแหล่งสำรองสดของตัวเองที่ดีกว่าราคาเก่า และไม่ใช้กับ visitors (เขียนข้อมูล)
 (function(){
   if(typeof window === 'undefined' || typeof window.fetch !== 'function' || typeof Response !== 'function') return;
-  var CACHED = /^\/\.netlify\/functions\/(fred-data|markets|credit-spreads|econ-extra|consensus|calendar|etf-flow|stablecoins|news-feed|capital-markets|country-profiles|btc-mining|us-gainers)\/?(\?|$)/;
+  var CACHED = /^\/\.netlify\/functions\/(fred-data|markets|credit-spreads|treasury-auctions|econ-extra|consensus|calendar|etf-flow|stablecoins|news-feed|capital-markets|country-profiles|btc-mining|us-gainers)\/?(\?|$)/;
   var MAX_AGE = 3 * 86400000;
   var orig = window.fetch.bind(window);
   window.fetch = function(input, init){
@@ -846,6 +846,36 @@ body{margin:0}
   .cs-verdict.w{border-left-color:var(--warn)} .cs-verdict.w b{color:var(--warn)}
   .cs-verdict.r{border-left-color:var(--bad)} .cs-verdict.r b{color:var(--bad)}
   .cs-verdict small{color:var(--muted);font-size:12px}
+  /* 🏛️ ผลประมูลพันธบัตรรัฐบาลสหรัฐ (#auctionCard) */
+  .ta-head{font-size:13px;color:var(--muted);margin:0 0 8px}
+  .ta-head b{color:var(--text);font-size:15px}
+  .ta-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .ta-tile{background:var(--panel2);border:1px solid var(--line);border-top:3px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+  .ta-tile.g{border-top-color:var(--good)} .ta-tile.r{border-top-color:var(--bad)}
+  .ta-tile .k{font-size:12px;color:var(--muted)}
+  .ta-tile .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums lining-nums}
+  .ta-tile.g .v{color:var(--good)} .ta-tile.r .v{color:var(--bad)}
+  .ta-tile .d{font-size:11.5px;color:var(--muted);line-height:1.45}
+  .ta-markets{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .ta-markets h3{font-size:13px;font-weight:700;margin:0 0 8px}
+  .ta-mk{display:grid;grid-template-columns:120px 90px 1fr;gap:4px 10px;align-items:baseline;font-size:13px;line-height:1.5;padding:4px 0;border-top:1px solid var(--line)}
+  .ta-mk:first-of-type{border-top:0}
+  .ta-mk .a{font-weight:600}
+  .ta-mk .e{font-weight:700;white-space:nowrap}
+  .ta-mk .e.up{color:var(--good)} .ta-mk .e.dn{color:var(--bad)} .ta-mk .e.fl{color:var(--muted)}
+  .ta-mk .w{color:var(--muted);font-size:12.5px}
+  .ta-next{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .ta-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .ta-table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:560px}
+  .ta-table th,.ta-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ta-table th{color:var(--muted);font-weight:500;font-size:11px}
+  .ta-table th:first-child,.ta-table td:first-child,.ta-table th:nth-child(2),.ta-table td:nth-child(2),.ta-table th:last-child,.ta-table td:last-child{text-align:left}
+  .ta-table tbody tr{cursor:pointer}
+  .ta-table tbody tr:hover td{background:var(--panel2)}
+  .ta-table tr.sel td{background:light-dark(rgba(232,112,31,0.08),rgba(255,138,61,0.10))}
+  .ta-table td small{color:var(--muted)}
+  .ta-table .g{color:var(--good)} .ta-table .r{color:var(--bad)}
+  @media (max-width:800px){ .ta-tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .ta-mk{grid-template-columns:92px 1fr} .ta-mk .w{grid-column:1 / -1} }
   .cs-chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}
   .cs-chip{font:inherit;text-align:left;cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:10px;padding:8px 10px;color:var(--text);display:flex;flex-direction:column;gap:2px;min-width:0}
   .cs-chip[aria-pressed="false"]{opacity:.42;border-top-color:var(--line)}
@@ -1289,6 +1319,7 @@ body{margin:0}
   <button type="button" data-sec="pricesCard" data-en="Prices">ราคา</button>
   <button type="button" data-sec="ovUs" data-en="US markets">ตลาดสหรัฐฯ</button>
   <button type="button" data-sec="creditCard" data-en="Bond spreads">หุ้นกู้</button>
+  <button type="button" data-sec="auctionCard" data-en="Bond auctions">ประมูลพันธบัตร</button>
   <button type="button" data-sec="ovFed" data-en="Fed &amp; economy">Fed &amp; เศรษฐกิจ</button>
   <button type="button" data-sec="ovCal" data-en="Calendar">ปฏิทิน</button>
   <button type="button" data-sec="ovBrief" data-en="Morning brief">สรุปเช้านี้</button>
@@ -1642,6 +1673,23 @@ body{margin:0}
 <details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="csNote" data-en="FRED, ICE BofA option-adjusted spreads: CCC & lower (BAMLH0A3HYC) · B (BAMLH0A2HYB) · BB (BAMLH0A1HYBB) · BBB (BAMLC0A4CBBB) · whole high-yield index (BAMLH0A0HYM2) · daily close, out the next morning, so about a day behind the market · chart drawn with TradingView Lightweight Charts">FRED ส่วนต่างหุ้นกู้ของ ICE BofA: CCC ลงไป (BAMLH0A3HYC) · B (BAMLH0A2HYB) · BB (BAMLH0A1HYBB) · BBB (BAMLC0A4CBBB) · ดัชนีหุ้นกู้ HY ทั้งหมด (BAMLH0A0HYM2) · ราคาปิดรายวัน ออกเช้าวันถัดไป จึงช้ากว่าตลาดราว 1 วัน · วาดกราฟด้วย TradingView Lightweight Charts</div></details>
 </section>
 
+
+<section class="card full" id="auctionCard">
+<h2>🏛️ <span data-en="US Treasury auction results">ผลประมูลพันธบัตรรัฐบาลสหรัฐ</span> <span class="h-en" data-en="Do people still want to lend to the US government?">คนยังอยากให้รัฐบาลสหรัฐกู้เงินแค่ไหน</span> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้อ่านยังไง" data-en-aria="How to read this card" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+<p><b data-en="What it is:">คืออะไร:</b> <span data-en="the US government borrows by selling bonds at auctions almost every week · this card shows the 2, 3, 5, 7, 10, 20 and 30-year ones · results come out at 1:00 pm New York time (1:00 am Thai time, midnight in the US summer)">รัฐบาลสหรัฐกู้เงินด้วยการเปิดประมูลขายพันธบัตรแทบทุกสัปดาห์ · การ์ดนี้ดูรุ่น 2, 3, 5, 7, 10, 20 และ 30 ปี · ผลออกตอน 13:00 น. เวลานิวยอร์ก (ตี 1 เวลาไทย ช่วงหน้าร้อนสหรัฐฯ เป็นเที่ยงคืน)</span></p>
+<p><b data-en="Numbers on the card:">ตัวเลขบนการ์ด:</b> <span data-en="yield = the interest the government must pay · bid-to-cover = how many dollars of bids came in for every dollar sold · dealers = big banks that must take whatever is left, so a small share is good · indirect = foreign central banks and funds · direct = US funds buying for themselves">ผลตอบแทน = ดอกเบี้ยที่รัฐบาลต้องจ่าย · คนยื่นซื้อกี่เท่า = มีเงินมาขอซื้อกี่ดอลลาร์ต่อของที่ขาย 1 ดอลลาร์ · ดีลเลอร์ = ธนาคารใหญ่ที่ต้องรับของที่เหลือ ได้ไปน้อยยิ่งดี · ต่างชาติและกองทุน (Indirect) = ธนาคารกลางและกองทุนต่างประเทศ · ซื้อตรง (Direct) = กองทุนในสหรัฐที่ซื้อเอง</span></p>
+<p><b data-en="How each auction is judged:">ตัดสินแต่ละรอบยังไง:</b> <span data-en="compared with the last 6 auctions of the same maturity · bid-to-cover up 0.10 or more = +1 · dealers took 2 points less = +1 · foreign and funds took 3 points more = +1 (the opposite = −1) · +2 or more = strong demand · −2 or less = weak demand">เทียบกับ 6 รอบก่อนของรุ่นเดียวกัน · คนยื่นซื้อมากกว่าปกติ 0.10 เท่าขึ้นไป = +1 · ดีลเลอร์รับน้อยกว่าปกติ 2 จุดขึ้นไป = +1 · ต่างชาติและกองทุนได้มากกว่าปกติ 3 จุดขึ้นไป = +1 (กลับกัน = −1) · รวม +2 ขึ้นไป = คนแย่งซื้อ · −2 ลงไป = คนซื้อน้อย</span></p>
+<p><b data-en="Why markets care:">ทำไมตลาดสนใจ:</b> <span data-en="strong demand keeps long-term interest rates from jumping, which helps stocks, tech, gold and BTC · weak demand pushes rates up, which hurts them · the 10, 20 and 30-year auctions move long-term rates the most">คนแย่งซื้อ = ดอกเบี้ยระยะยาวไม่พุ่ง ช่วยหุ้น หุ้นเทค ทอง และ BTC · คนซื้อน้อย = ดอกเบี้ยถูกดันขึ้น กดดันสินทรัพย์เหล่านี้ · รุ่น 10, 20, 30 ปี มีผลต่อดอกเบี้ยระยะยาวมากที่สุด</span></p>
+<p><b data-en="Colours:">สี:</b> <span data-en="the top box sums up the last 30 days · 🟢 strong demand · 🟡 normal · 🔴 weak demand">กล่องบนสุดสรุป 30 วันล่าสุด · 🟢 คนแย่งซื้อ · 🟡 ปกติ · 🔴 คนซื้อน้อย</span></p>
+</div></div></h2>
+<div class="cs-verdict" id="taVerdict" data-en="Loading…">กำลังโหลด…</div>
+<div class="ta-latest" id="taLatest"></div>
+<div class="ta-markets" id="taMarkets"></div>
+<div class="ta-scroll"><table class="ta-table" id="taTable"></table></div>
+<div class="ta-next" id="taNext"></div>
+<div class="src-warn" id="taWarn"></div>
+<details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" data-en="TreasuryDirect auction results (US Treasury), checked every few hours · shares are of the competitive amount awarded · the tail (auction yield vs the market just before 1 pm) is not shown because that pre-auction market yield is not published for free">ผลประมูลจาก TreasuryDirect (กระทรวงการคลังสหรัฐ) ดึงใหม่ทุกไม่กี่ชั่วโมง · สัดส่วนคิดจากยอดที่ขายแบบแข่งขันราคา · ไม่ได้แสดงส่วนต่างกับราคาตลาดก่อนปิดประมูล (tail) เพราะไม่มีแหล่งฟรีที่เปิดให้ดู</div></details>
+</section>
 
 <section class="card full" id="ovFed">
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
@@ -2050,11 +2098,12 @@ window.setHeaderStamp = function(){
 };
 window.setHeaderStamp();
 </script>
-<script src="js/overview.js?v=f26bc8872e"></script>
-<script src="js/site-news.js?v=511019ef2e"></script>
+<script src="js/overview.js?v=ee8b19c1d7"></script>
+<script src="js/site-news.js?v=1e5139e173"></script>
 <script src="js/alerts.js?v=7c9a77616e"></script>
-<script src="js/allocation.js?v=b34e4816b5"></script>
+<script src="js/allocation.js?v=fff9eff40e"></script>
 <script src="js/credit-spreads.js?v=248169d182"></script>
+<script src="js/treasury-auctions.js?v=2ac22daaf9"></script>
 
 </section>
 
