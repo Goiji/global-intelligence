@@ -60,6 +60,8 @@ function makeSandbox({ fetchImpl } = {}) {
     isFinite,
     parseInt,
     parseFloat,
+    // the page's colour helper (head script): without matchMedia it returns colours unchanged
+    giC: (c) => c,
     // window-level listeners (the page registers hashchange / visibilitychange on window)
     addEventListener() {},
     removeEventListener() {},

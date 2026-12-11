@@ -59,7 +59,7 @@
   const my = s => { const [y, m] = s.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString(loc, { month: 'short', year: 'numeric' }); };
   const pp = x => x == null ? '–' : (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(2) + tr(' จุด%', ' pts');
   const usd = x => x >= 100 ? '$' + Math.round(x).toLocaleString('en-US') : '$' + x.toFixed(2);
-  const C = { spx: '#d4b26a', gold: '#fff176', btc: '#f7931a', ff: '#ff8a65', hike: '#ff6577', cut: '#45d483' };
+  const C = { spx: giC('#d4b26a'), gold: giC('#fff176'), btc: giC('#f7931a'), ff: giC('#ff8a65'), hike: giC('#ff6577'), cut: giC('#45d483') };
   const NAME = { spx: 'S&P 500', gold: tr('ทองคำ', 'Gold'), btc: 'BTC' };
   const hlab = h => h + tr(' เดือน', h === 1 ? ' month' : ' months');
   const typ = e => e.type === 'hike' ? tr('▲ ขึ้นดอกเบี้ยครั้งแรก', '▲ First hike') : tr('▼ ลดดอกเบี้ยครั้งแรก', '▼ First cut');
@@ -126,17 +126,17 @@
     const ser = {}; ASSETS.forEach(k => { if(has(k)){ const a = cut(D[k]); ser[k] = { a, y: logScale(a) }; } });
     const g = [];
     // recessions
-    if(D.rec){ const rc = cut(D.rec); let s = -1; for(let i = 0; i <= n; i++){ const r = i < n && rc[i] === 1; if(r && s < 0) s = i; if(!r && s >= 0){ g.push('<rect x="' + x(s).toFixed(1) + '" y="' + T + '" width="' + Math.max(2, x(i - 1) - x(s)).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(142,155,181,.16)"/>'); s = -1; } } }
-    M.forEach((m, i) => { if(m.slice(5) === '01' && +m.slice(0, 4) % 5 === 0) g.push('<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1b2540"/><text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + m.slice(0, 4) + '</text>'); });
-    for(let v = 0; v <= hi; v += hi > 12 ? 4 : 2) g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yF(v).toFixed(1) + '" y2="' + yF(v).toFixed(1) + '" stroke="#24304a" stroke-dasharray="3 4"/><text x="' + (W - R + 4) + '" y="' + (yF(v) + 3).toFixed(1) + '" fill="' + C.ff + '" font-size="10">' + v + '%</text>');
+    if(D.rec){ const rc = cut(D.rec); let s = -1; for(let i = 0; i <= n; i++){ const r = i < n && rc[i] === 1; if(r && s < 0) s = i; if(!r && s >= 0){ g.push('<rect x="' + x(s).toFixed(1) + '" y="' + T + '" width="' + Math.max(2, x(i - 1) - x(s)).toFixed(1) + '" height="' + (H - T - B) + ('" fill="' + giC('rgba(142,155,181,.16)') + '"/>')); s = -1; } } }
+    M.forEach((m, i) => { if(m.slice(5) === '01' && +m.slice(0, 4) % 5 === 0) g.push('<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('#1b2540') + '"/><text x="') + x(i).toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="middle">') + m.slice(0, 4) + '</text>'); });
+    for(let v = 0; v <= hi; v += hi > 12 ? 4 : 2) g.push('<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yF(v).toFixed(1) + '" y2="' + yF(v).toFixed(1) + ('" stroke="' + giC('#24304a') + '" stroke-dasharray="3 4"/><text x="') + (W - R + 4) + '" y="' + (yF(v) + 3).toFixed(1) + '" fill="' + C.ff + '" font-size="10">' + v + '%</text>');
     const path = (arr, fy) => { let d = '', pen = false; arr.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(v).toFixed(1); pen = true; }); return d; };
     ['spx', 'gold', 'btc'].filter(on).forEach(k => g.push('<path d="' + path(ser[k].a, ser[k].y) + '" fill="none" stroke="' + C[k] + '" stroke-width="1.5" stroke-opacity=".9"/>'));
     g.push('<path d="' + path(ff, yF) + '" fill="none" stroke="' + C.ff + '" stroke-width="2.2"/>');
     // first moves: ▲ hike above the rate line, ▼ cut below it
     S.ev.forEach(e => { const i = e.i - i0; if(i < 0 || i >= n || ff[i] == null) return; const px = x(i), py = yF(ff[i]);
       g.push(e.type === 'hike'
-        ? '<path d="M' + px.toFixed(1) + ' ' + (py - 15).toFixed(1) + 'l-5.5 9h11z" fill="' + C.hike + '" stroke="#0b1020" stroke-width="1"/>'
-        : '<path d="M' + px.toFixed(1) + ' ' + (py + 15).toFixed(1) + 'l-5.5 -9h11z" fill="' + C.cut + '" stroke="#0b1020" stroke-width="1"/>'); });
+        ? '<path d="M' + px.toFixed(1) + ' ' + (py - 15).toFixed(1) + 'l-5.5 9h11z" fill="' + C.hike + ('" stroke="' + giC('#0b1020') + '" stroke-width="1"/>')
+        : '<path d="M' + px.toFixed(1) + ' ' + (py + 15).toFixed(1) + 'l-5.5 -9h11z" fill="' + C.cut + ('" stroke="' + giC('#0b1020') + '" stroke-width="1"/>')); });
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟดอกเบี้ย Fed กับจุดที่เริ่มขึ้นและเริ่มลดดอกเบี้ย เทียบ S&P 500 ทองคำ และ BTC', 'Fed funds rate with the first hikes and cuts, against the S&P 500, gold and BTC') + '">' + g.join('') + '</svg>';
 
     const series = [{ name: tr('ดอกเบี้ย Fed', 'Fed funds'), color: C.ff, values: ff, y: yF, fmt: v => v.toFixed(2) + '%' }];

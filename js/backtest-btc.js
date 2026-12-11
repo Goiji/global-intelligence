@@ -166,7 +166,7 @@
   const dm = s => { const [y, m, d] = s.split('-'); return new Date(+y, +m - 1, +d).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' }); };
   const usd = x => '$' + Math.round(x).toLocaleString('en-US');
 
-  const view = { btc: true, spx: true, gold: true }, C = { btc: '#f7931a', spx: '#d4b26a', gold: '#fff176' };
+  const view = { btc: true, spx: true, gold: true }, C = { btc: giC('#f7931a'), spx: giC('#d4b26a'), gold: giC('#fff176') };
   let DATA = null, STATS = null, tog = null;
   const on = k => view[k] && (k !== 'spx' || STATS.hasSpx) && (k !== 'gold' || STATS.hasGold);
 
@@ -263,25 +263,25 @@
     const gx = on('gold'), gv = gx ? D.gold.filter(v => v != null) : [], glo = gx ? Math.log(Math.min.apply(null, gv) * 0.95) : 0, ghi = gx ? Math.log(Math.max.apply(null, gv) * 1.03) : 1;
     const yG = v => T + (H - T - B) * (1 - (Math.log(v) - glo) / (ghi - glo));
     const ix = s => { const k = D.dates.indexOf(s); return k < 0 ? 0 : k; };
-    let g = S.falls.map(r => '<rect x="' + x(ix(r.peak)).toFixed(1) + '" y="' + T + '" width="' + Math.max(3, x(ix(r.trough)) - x(ix(r.peak))).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(255,101,119,.16)"/>').join('');
-    [40, 80, 120].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yV(v) + '" y2="' + yV(v) + '" stroke="#24304a" stroke-dasharray="3 4"/><text x="' + (W - R + 4) + '" y="' + (yV(v) + 3) + '" fill="#4cc9f0" font-size="10">' + v + '</text>'; });
+    let g = S.falls.map(r => '<rect x="' + x(ix(r.peak)).toFixed(1) + '" y="' + T + '" width="' + Math.max(3, x(ix(r.trough)) - x(ix(r.peak))).toFixed(1) + '" height="' + (H - T - B) + ('" fill="' + giC('rgba(255,101,119,.16)') + '"/>')).join('');
+    [40, 80, 120].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yV(v) + '" y2="' + yV(v) + ('" stroke="' + giC('#24304a') + '" stroke-dasharray="3 4"/><text x="') + (W - R + 4) + '" y="' + (yV(v) + 3) + ('" fill="' + giC('#4cc9f0') + '" font-size="10">') + v + '</text>'; });
     if(sx) [4000, 5000, 6000, 7000].forEach(v => { if(Math.log(v) > slo && Math.log(v) < shi) g += '<text x="' + (bx ? W - R - 4 : L - 4) + '" y="' + (yS(v) + 3) + '" fill="' + C.spx + '" font-size="10" text-anchor="end">' + (v / 1000) + 'k</text>'; });
-    if(bx) [20000, 40000, 80000].forEach(v => { if(Math.log(v) > lo && Math.log(v) < hi) g += '<text x="' + (L - 4) + '" y="' + (yP(v) + 3) + '" fill="#f7931a" font-size="10" text-anchor="end">' + (v / 1000) + 'k</text>'; });
-    D.dates.forEach((d, i) => { if(d.slice(5) === '01-01') g += '<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#1b2540"/><text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + d.slice(0, 4) + '</text>'; });
+    if(bx) [20000, 40000, 80000].forEach(v => { if(Math.log(v) > lo && Math.log(v) < hi) g += '<text x="' + (L - 4) + '" y="' + (yP(v) + 3) + ('" fill="' + giC('#f7931a') + '" font-size="10" text-anchor="end">') + (v / 1000) + 'k</text>'; });
+    D.dates.forEach((d, i) => { if(d.slice(5) === '01-01') g += '<line x1="' + x(i).toFixed(1) + '" x2="' + x(i).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + ('" stroke="' + giC('#1b2540') + '"/><text x="') + x(i).toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="middle">') + d.slice(0, 4) + '</text>'; });
     const path = (arr, fy) => { let d = '', pen = false; arr.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(v).toFixed(1); pen = true; }); return d; };
-    g += '<path d="' + path(D.dvol, yV) + '" fill="none" stroke="#4cc9f0" stroke-width="1.1" opacity=".85"/>';
+    g += '<path d="' + path(D.dvol, yV) + ('" fill="none" stroke="' + giC('#4cc9f0') + '" stroke-width="1.1" opacity=".85"/>');
     if(sx) g += '<path d="' + path(D.spx, yS) + '" fill="none" stroke="' + C.spx + '" stroke-width="1.6"/>';
     if(gx) g += '<path d="' + path(D.gold, yG) + '" fill="none" stroke="' + C.gold + '" stroke-width="1.5"/>';
-    if(bx) g += '<path d="' + path(D.btc, yP) + '" fill="none" stroke="#f7931a" stroke-width="1.8"/>';
+    if(bx) g += '<path d="' + path(D.btc, yP) + ('" fill="none" stroke="' + giC('#f7931a') + '" stroke-width="1.8"/>');
     box.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + tr('กราฟ BTC, S&P 500 และ DVOL รายวันตั้งแต่ 2021', 'Daily BTC, S&P 500 and DVOL since 2021') + '">' + g + '</svg>';
     if(window.btHover) window.btHover(box, { W, H, L, R, T, B, n, x,
       label: i => dm(D.dates[i]),
       bands: S.falls.map(r => ({ from: ix(r.peak), to: ix(r.trough), name: tr(r.th, r.en) + ' · ' + pct(r.fall, 1) })),
       series: [
-        bx && { name: 'BTC', color: '#f7931a', values: D.btc, y: yP, fmt: usd },
+        bx && { name: 'BTC', color: giC('#f7931a'), values: D.btc, y: yP, fmt: usd },
         sx && { name: 'S&P 500', color: C.spx, values: D.spx, y: yS, fmt: v => v.toLocaleString('en-US', { maximumFractionDigits: 0 }) },
         gx && { name: tr('ทองคำ', 'Gold'), color: C.gold, values: D.gold, y: yG, fmt: usd },
-        { name: 'DVOL', color: '#4cc9f0', values: D.dvol, y: yV, fmt: v => v.toFixed(1) }
+        { name: 'DVOL', color: giC('#4cc9f0'), values: D.dvol, y: yV, fmt: v => v.toFixed(1) }
       ].filter(Boolean),
       extra: i => '<div class="d">' + tr('คาดแกว่ง 30 วัน ±', '30-day implied ±') + (D.dvol[i] * Math.sqrt(30 / 365)).toFixed(1) + '%</div>' });
   }

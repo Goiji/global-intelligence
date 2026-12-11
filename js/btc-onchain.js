@@ -5,7 +5,7 @@
   const el = id => document.getElementById(id);
   const DAY = 86400000, GENESIS = Date.UTC(2009, 0, 3), START = Date.UTC(2011, 5, 1);
   // one fixed colour per entity (checked for colour-blind separation on the dark panel)
-  const C = { price: '#d8d2c4', rp: '#c08a1e', lth: '#3f8fe0', sth: '#e0505f', up: '#2fae7a', dn: '#e0505f', grid: '#1c2331', axis: '#8d95a6' };
+  const C = { price: giC('#d8d2c4'), rp: giC('#c08a1e'), lth: giC('#3f8fe0'), sth: giC('#e0505f'), up: giC('#2fae7a'), dn: giC('#e0505f'), grid: giC('#1c2331'), axis: giC('#8d95a6') };
   const SRC = 'https://charts.bgeometrics.com/files/';
   const FILES = { price: 'realized_price_btc_price', rp: 'realized_price', lrp: 'lth_realized_price', srp: 'sth_realized_price', ls: 'lth_supply', ss: 'sth_supply' };
   const CG = 'https://api.coingecko.com/api/v3/';
@@ -254,10 +254,10 @@
   function hover(box, o, m){
     const svg = box.querySelector && box.querySelector('svg'); if(!svg || !svg.addEventListener) return;
     const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(NS, t); for(const k in a) e.setAttribute(k, a[k]); return e; };
-    const gg = mk('g', { visibility: 'hidden' }), line = mk('line', { y1: m.T, y2: m.H - m.B, stroke: '#ece6d8', 'stroke-opacity': '.45', 'stroke-dasharray': '2 3' });
+    const gg = mk('g', { visibility: 'hidden' }), line = mk('line', { y1: m.T, y2: m.H - m.B, stroke: giC('#ece6d8'), 'stroke-opacity': '.45', 'stroke-dasharray': '2 3' });
     gg.appendChild(line);
     const tipSeries = o.series.filter(s => !s.noTip);
-    const dots = tipSeries.map(s => { const c = mk('circle', { r: 4, fill: s.color, stroke: '#0c1019', 'stroke-width': 2 }); gg.appendChild(c); return c; });
+    const dots = tipSeries.map(s => { const c = mk('circle', { r: 4, fill: s.color, stroke: giC('#0c1019'), 'stroke-width': 2 }); gg.appendChild(c); return c; });
     svg.appendChild(gg);
     const tip = document.createElement('div'); tip.className = 'oc-tip'; box.appendChild(tip);
     // invert x: binary search over the index range (works for the log axis too)
@@ -514,7 +514,7 @@
     const yr = i => new Date(D.t(i)).getUTCFullYear(), pc = r => Math.round(r * 100) + '%';
     el('ocPiAsOf').textContent = tr('คำนวณจากราคาปิดรายวันถึง ' + dLong(D.t(P.j)) + ' · ในอดีตเส้นแดงแตะเส้นฟ้า ' + P.crosses.length + ' ครั้ง (' + P.crosses.map(yr).join(', ') + ')',
       'From daily closes to ' + dLong(D.t(P.j)) + ' · red has reached blue ' + P.crosses.length + ' times (' + P.crosses.map(yr).join(', ') + ')');
-    const zc = { near: C.dn, mid: '#d9a21b', far: C.up }[P.zone];
+    const zc = { near: C.dn, mid: giC('#d9a21b'), far: C.up }[P.zone];
     el('ocPiTiles').innerHTML = tile(tr('เส้นแดง: เฉลี่ย 111 วัน', 'Red: 111-day average'), usd(P.ma111), tr('ราคาเฉลี่ยช่วงสั้น', 'short-term average price'), C.sth)
       + tile(tr('เส้นฟ้า: เฉลี่ย 350 วัน × 2', 'Blue: 350-day average × 2'), usd(P.ma350x2), tr('ราคาเฉลี่ยช่วงยาว คูณ 2', 'long-term average price, doubled'), C.lth)
       + tile(tr('เส้นแดงสูงเป็น', 'Red is at'), '<span style="color:' + zc + '">' + pc(P.v) + '</span>',

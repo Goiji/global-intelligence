@@ -73,7 +73,7 @@
 
   const view = { spx: true, btc: true, gold: true };
   let BTCM = null, GOLDM = null, S = null, tog = null;
-  const C = { spx: '#d4b26a', btc: '#f7931a', gold: '#fff176' };
+  const C = { spx: giC('#d4b26a'), btc: giC('#f7931a'), gold: giC('#fff176') };
   const on = k => view[k] && (k !== 'btc' || !!BTCM) && (k !== 'gold' || !!GOLDM);
   const hd = (k, th) => '<th style="color:' + C[k] + '">' + th + '</th>';
 
@@ -148,9 +148,9 @@
   function btHover(box, o){
     const svg = box.querySelector('svg'); if(!svg || !svg.addEventListener) return;
     const NS = 'http://www.w3.org/2000/svg', mk = (t, a) => { const e = document.createElementNS(NS, t); for(const k in a) e.setAttribute(k, a[k]); return e; };
-    const g = mk('g', { visibility: 'hidden' }), line = mk('line', { y1: o.T, y2: o.H - o.B, stroke: '#eef3ff', 'stroke-opacity': '.45', 'stroke-dasharray': '2 3' });
+    const g = mk('g', { visibility: 'hidden' }), line = mk('line', { y1: o.T, y2: o.H - o.B, stroke: giC('#eef3ff'), 'stroke-opacity': '.45', 'stroke-dasharray': '2 3' });
     g.appendChild(line);
-    const dots = o.series.map(sr => { const c = mk('circle', { r: 4, fill: sr.color, stroke: '#0b1020', 'stroke-width': 1.5, 'data-nz': '1' }); g.appendChild(c); return c; });
+    const dots = o.series.map(sr => { const c = mk('circle', { r: 4, fill: sr.color, stroke: giC('#0b1020'), 'stroke-width': 1.5, 'data-nz': '1' }); g.appendChild(c); return c; });
     svg.appendChild(g);
     const tip = document.createElement('div'); tip.className = 'bt-tip'; box.appendChild(tip);
     const Z = btZoom(box, svg, () => hide(), o);
@@ -281,14 +281,14 @@
     const yS = logY(d.spx), yB = BTCM ? logY(BTCM) : null, yG = GOLDM ? logY(GOLDM) : null;
     const yV = v => T + (H - T - B) * (1 - Math.min(v, 70) / 70);
     const idx = s => (+s.slice(0, 4) - 1990) * 12 + (+s.slice(5, 7) - 1);
-    let g = S.crises.map(r => '<rect x="' + x(idx(r.peak)).toFixed(1) + '" y="' + T + '" width="' + Math.max(3, x(idx(r.trough)) - x(idx(r.peak))).toFixed(1) + '" height="' + (H - T - B) + '" fill="rgba(255,101,119,.16)"/>').join('');
-    [10, 20, 40].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yV(v) + '" y2="' + yV(v) + '" stroke="#24304a" stroke-dasharray="3 4"/><text x="' + (W - R + 4) + '" y="' + (yV(v) + 3) + '" fill="#ff6577" font-size="10">' + v + '</text>'; });
+    let g = S.crises.map(r => '<rect x="' + x(idx(r.peak)).toFixed(1) + '" y="' + T + '" width="' + Math.max(3, x(idx(r.trough)) - x(idx(r.peak))).toFixed(1) + '" height="' + (H - T - B) + ('" fill="' + giC('rgba(255,101,119,.16)') + '"/>')).join('');
+    [10, 20, 40].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yV(v) + '" y2="' + yV(v) + ('" stroke="' + giC('#24304a') + '" stroke-dasharray="3 4"/><text x="') + (W - R + 4) + '" y="' + (yV(v) + 3) + ('" fill="' + giC('#ff6577') + '" font-size="10">') + v + '</text>'; });
     const tick = (v, fy, col, xx, t) => { const y = fy(v); if(y > T + 4 && y < H - B - 4) g += '<text x="' + xx + '" y="' + (y + 3).toFixed(1) + '" fill="' + col + '" font-size="10" text-anchor="end">' + t + '</text>'; };
     if(sx) [500, 1000, 2000, 4000].forEach(v => tick(v, yS, C.spx, L - 4, v));
     if(bx) [1, 100, 10000].forEach(v => tick(v, yB, C.btc, sx ? W - R - 4 : L - 4, '$' + (v >= 1000 ? v / 1000 + 'k' : v)));
-    for(let y = 1990; y <= 2025; y += 5) g += '<text x="' + x((y - 1990) * 12) + '" y="' + (H - 6) + '" fill="#8e9bb5" font-size="10" text-anchor="middle">' + y + '</text>';
+    for(let y = 1990; y <= 2025; y += 5) g += '<text x="' + x((y - 1990) * 12) + '" y="' + (H - 6) + ('" fill="' + giC('#8e9bb5') + '" font-size="10" text-anchor="middle">') + y + '</text>';
     const path = (arr, fy) => { let p = '', pen = false; arr.forEach((v, i) => { if(v == null){ pen = false; return; } p += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + fy(v).toFixed(1); pen = true; }); return p; };
-    g += '<path d="' + path(d.va, yV) + '" fill="none" stroke="#ff6577" stroke-width="1.2" opacity=".85"/>';
+    g += '<path d="' + path(d.va, yV) + ('" fill="none" stroke="' + giC('#ff6577') + '" stroke-width="1.2" opacity=".85"/>');
     if(sx) g += '<path d="' + path(d.spx, yS) + '" fill="none" stroke="' + C.spx + '" stroke-width="2"/>';
     if(bx) g += '<path d="' + path(BTCM, yB) + '" fill="none" stroke="' + C.btc + '" stroke-width="1.6"/>';
     if(gx) g += '<path d="' + path(GOLDM, yG) + '" fill="none" stroke="' + C.gold + '" stroke-width="1.5"/>';
@@ -298,7 +298,7 @@
     if(sx) series.push({ name: 'S&P 500', color: C.spx, values: d.spx, y: yS, fmt: v => v.toLocaleString('en-US', { maximumFractionDigits: 0 }) });
     if(bx) series.push({ name: 'BTC', color: C.btc, values: BTCM, y: yB, fmt: usd });
     if(gx) series.push({ name: tr('ทองคำ', 'Gold'), color: C.gold, values: GOLDM, y: yG, fmt: usd });
-    series.push({ name: tr('VIX (เฉลี่ยเดือน)', 'VIX (month avg)'), color: '#ff6577', values: d.va, y: yV, fmt: v => v.toFixed(1) });
+    series.push({ name: tr('VIX (เฉลี่ยเดือน)', 'VIX (month avg)'), color: giC('#ff6577'), values: d.va, y: yV, fmt: v => v.toFixed(1) });
     btHover(box, { W, H, L, R, T, B, n, x,
       label: i => ym(lab(i)),
       bands: S.crises.map(r => ({ from: idx(r.peak), to: idx(r.trough), name: tr(r.th, r.en) + ' · ' + pct(d.spx[idx(r.trough)] / d.spx[idx(r.peak)] - 1, 1) })),

@@ -212,7 +212,7 @@
     const dpr = window.devicePixelRatio || 1;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = '#0b0e14'; g.fillRect(0, 0, W, H);
+    g.fillStyle = giC('#0b0e14'); g.fillRect(0, 0, W, H);
 
     const barW = Math.max(70, Math.round(W * 0.2)), axW = 54, botH = 18;
     const hmX = 0, hmW = W - barW - axW, plotH = H - botH;
@@ -247,7 +247,7 @@
     });
     // เส้นราคา: แท่ง 1 นาทีของ Binance (มีครบแม้เพิ่งเริ่มเก็บภาพ) ถ้าไม่มีใช้ราคากลางของแต่ละภาพ
     const pts = (kl.length ? kl.filter((k) => k[0] >= tStart).map((k) => [k[0] + 30e3, k[1]]) : snaps.map((s) => [s.t, s.mid])).concat([[cur.t, mid]]);
-    g.strokeStyle = '#f2efe6'; g.lineWidth = 1.5; g.beginPath();
+    g.strokeStyle = giC('#f2efe6'); g.lineWidth = 1.5; g.beginPath();
     pts.forEach((q, k) => {
       const px = x(q[0]), py = y(q[1]);
       if(!k || q[0] - pts[k - 1][0] > 2.5 * SAVE_EVERY) g.moveTo(px, py); else g.lineTo(px, py);
@@ -262,22 +262,22 @@
     agg.forEach((u, r) => {
       if(!u) return;
       const p0 = pLo + r * rStep, yT = y(p0 + rStep), hh = Math.max(1, y(p0) - yT - 1);
-      g.fillStyle = p0 + rStep / 2 < mid ? 'rgba(76,194,120,.85)' : 'rgba(232,92,92,.85)';
+      g.fillStyle = p0 + rStep / 2 < mid ? giC('rgba(76,194,120,.85)') : giC('rgba(232,92,92,.85)');
       g.fillRect(bx, yT, Math.max(1, u / mx * bw), hh);
     });
 
     // แกนราคา + ป้ายราคาปัจจุบัน
-    g.fillStyle = '#8d95a6'; g.font = '10px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillStyle = giC('#8d95a6'); g.font = '10px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
     const tick = niceStep((pHi - pLo) / 6);
     for(let p = Math.ceil(pLo / tick) * tick; p <= pHi; p += tick){
       const yy = y(p); if(yy < 8 || yy > plotH - 8) continue;
       g.fillText(Math.round(p).toLocaleString('en-US'), hmW + 4, yy);
-      g.fillStyle = 'rgba(141,149,166,.12)'; g.fillRect(0, yy, hmW, 1); g.fillStyle = '#8d95a6';
+      g.fillStyle = giC('rgba(141,149,166,.12)'); g.fillRect(0, yy, hmW, 1); g.fillStyle = giC('#8d95a6');
     }
-    g.fillStyle = '#f2efe6'; g.fillRect(hmW + 1, y(mid) - 8, axW - 2, 16);
-    g.fillStyle = '#0b0e14'; g.fillText(Math.round(mid).toLocaleString('en-US'), hmW + 4, y(mid));
+    g.fillStyle = giC('#f2efe6'); g.fillRect(hmW + 1, y(mid) - 8, axW - 2, 16);
+    g.fillStyle = giC('#0b0e14'); g.fillText(Math.round(mid).toLocaleString('en-US'), hmW + 4, y(mid));
     // แกนเวลา
-    g.fillStyle = '#8d95a6'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillStyle = giC('#8d95a6'); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     const tt = (tEnd - tStart) > 3 * 3600e3 ? 3600e3 : (tEnd - tStart) > 3600e3 ? 30 * 60e3 : 10 * 60e3;
     for(let t = Math.ceil(tStart / tt) * tt; t <= tEnd; t += tt){ const xx = x(t); if(xx > 20 && xx < hmW - 40) g.fillText(hhmm(t), xx, H - 5); }
     g.textAlign = 'right'; g.fillText(tr('ตอนนี้', 'now'), hmW - 2, H - 5);
@@ -293,7 +293,7 @@
     const dpr = window.devicePixelRatio || 1;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = '#0b0e14'; g.fillRect(0, 0, W, H);
+    g.fillStyle = giC('#0b0e14'); g.fillRect(0, 0, W, H);
     const L = ladder(cur, range), w = walls(L);
     const padT = 26, padB = 26, labW = 64, x0 = labW + 8, x1 = W - 12;
     const plotH = H - padT - padB;
@@ -304,13 +304,13 @@
 
     // หัว/ท้ายภาพ: บอกว่าครึ่งบนคือคนรอขาย ครึ่งล่างคือคนรอซื้อ
     g.textAlign = 'left';
-    g.fillStyle = 'rgba(232,92,92,.9)'; g.fillText(tr('▲ คนรอขาย (ถ้าราคาขึ้นไปจะเจอ)', '▲ Sellers waiting (price meets them if it rises)'), x0, 13);
-    g.fillStyle = 'rgba(76,194,120,.95)'; g.fillText(tr('▼ คนรอซื้อ (ถ้าราคาลงมาจะเจอ)', '▼ Buyers waiting (price meets them if it falls)'), x0, H - 12);
+    g.fillStyle = giC('rgba(232,92,92,.9)'); g.fillText(tr('▲ คนรอขาย (ถ้าราคาขึ้นไปจะเจอ)', '▲ Sellers waiting (price meets them if it rises)'), x0, 13);
+    g.fillStyle = giC('rgba(76,194,120,.95)'); g.fillText(tr('▼ คนรอซื้อ (ถ้าราคาลงมาจะเจอ)', '▼ Buyers waiting (price meets them if it falls)'), x0, H - 12);
 
     const big = new Set([w.bid && w.bid.lo, w.ask && w.ask.lo].filter((v) => v != null));
     L.rows.forEach((r, k) => {
       const yT = y(r.hi), yB = y(r.lo), hh = Math.max(1, yB - yT - 2);
-      if(k % 2 === 0){ g.fillStyle = 'rgba(255,255,255,.025)'; g.fillRect(x0, yT, x1 - x0, yB - yT); }
+      if(k % 2 === 0){ g.fillStyle = giC('rgba(255,255,255,.025)'); g.fillRect(x0, yT, x1 - x0, yB - yT); }
       if(r.usd > 0 && r.side !== 'mid'){
         const isBig = big.has(r.lo);
         const len = Math.max(2, r.usd / mx * (x1 - x0) * (small ? 0.62 : 0.72));
@@ -320,7 +320,7 @@
         if(g.roundRect) g.roundRect(x0, yT + 1, len, hh, 3); else g.rect(x0, yT + 1, len, hh);
         g.fill();
         if(isBig && hh >= 6){
-          g.fillStyle = '#f2efe6'; g.textAlign = 'left';
+          g.fillStyle = giC('#f2efe6'); g.textAlign = 'left';
           g.font = '600 ' + (small ? '10px' : '12px') + ' system-ui, sans-serif';
           const lbl = (r.side === 'bid' ? tr('กำแพงซื้อ ', 'Buy wall ') : tr('กำแพงขาย ', 'Sell wall ')) + fmtUsd(r.usd);
           g.fillText(lbl, Math.min(x0 + len + 8, x1 - g.measureText(lbl).width), yT + hh / 2 + 1);
@@ -334,19 +334,19 @@
     L.rows.forEach((r, k) => {
       const isBig = big.has(r.lo);
       if(!(isBig || k % every === 0)) return;
-      g.fillStyle = isBig ? '#f2efe6' : '#8d95a6';
+      g.fillStyle = isBig ? giC('#f2efe6') : giC('#8d95a6');
       g.fillText(fmtPx(r.side === 'bid' ? r.hi : r.lo), labW, (y(r.hi) + y(r.lo)) / 2);
     });
     // เส้นราคาปัจจุบัน
     const ym = y(cur.mid);
-    g.strokeStyle = '#d4b26a'; g.lineWidth = 1.5; g.setLineDash([5, 4]);
+    g.strokeStyle = giC('#d4b26a'); g.lineWidth = 1.5; g.setLineDash([5, 4]);
     g.beginPath(); g.moveTo(x0, ym); g.lineTo(x1, ym); g.stroke(); g.setLineDash([]);
     const pill = tr('ราคาตอนนี้ ', 'Price now ') + fmtPx(cur.mid);
     g.font = '600 11px system-ui, sans-serif';
     const pw = g.measureText(pill).width + 14;
-    g.fillStyle = '#d4b26a';
+    g.fillStyle = giC('#d4b26a');
     g.beginPath(); if(g.roundRect) g.roundRect(x1 - pw, ym - 10, pw, 20, 10); else g.rect(x1 - pw, ym - 10, pw, 20); g.fill();
-    g.fillStyle = '#0b0e14'; g.textAlign = 'center'; g.fillText(pill, x1 - pw / 2, ym + 1);
+    g.fillStyle = giC('#0b0e14'); g.textAlign = 'center'; g.fillText(pill, x1 - pw / 2, ym + 1);
     geo = { kind: 'now', L, y, padT, plotH, x0 };
   }
 

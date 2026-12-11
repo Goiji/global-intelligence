@@ -166,7 +166,7 @@
   }
   const tiltLabel = (t) => t > 0.35 ? tr('กดดันให้คงหรือขึ้นดอกเบี้ย', 'Pressure to hold or hike') : t > 0.12 ? tr('เอียงไปทางเข้มงวด', 'Leaning hawkish') : t < -0.35 ? tr('มีช่องให้ลดดอกเบี้ย', 'Room to cut') : t < -0.12 ? tr('เอียงไปทางลด', 'Leaning to cut') : tr('สมดุล รอดูข้อมูล', 'Balanced, data-dependent');
   const tone = (s) => !num(s) ? 'ext' : s > 0.25 ? 'hot' : s < -0.25 ? 'cool' : '';
-  const toneColor = (s) => !num(s) ? 'var(--ext)' : s > 0.25 ? 'var(--hot)' : s < -0.25 ? 'var(--cool)' : '#55627f';
+  const toneColor = (s) => !num(s) ? 'var(--ext)' : s > 0.25 ? 'var(--hot)' : s < -0.25 ? 'var(--cool)' : giC('#55627f');
   const nodeName = (id) => { const n = NODES.find((x) => x.id === id); return n ? tr(n.th, n.en) : id; };
   const CONF = { 3: ['เกิดแทบทุกครั้ง', 'Almost always'], 2: ['เกิดบ่อย', 'Usually'], 1: ['ไม่แน่นอน', 'Unreliable'] };
   const chip = (c) => `<span class="mm-chip c${c}">${tr(CONF[c][0], CONF[c][1])}</span>`;
@@ -193,12 +193,12 @@
     const byId = {}; NODES.forEach((n) => { byId[n.id] = n; });
     let h = '<svg viewBox="0 0 1000 650" role="img" aria-label="' + esc(tr('แผนผังปัจจัยที่มีผลต่อการตัดสินใจของเฟด', 'Map of the forces behind Fed decisions')) + '"><defs>';
     ['hot', 'cool', 'ext'].forEach((k) => { h += `<marker id="mmA-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--${k})"/></marker>`; });
-    h += '<linearGradient id="mmNodeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2646"/><stop offset="1" stop-color="#111a31"/></linearGradient>'
-      + '<linearGradient id="mmFedG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a35"/><stop offset=".5" stop-color="#1c2440"/><stop offset="1" stop-color="#151d36"/></linearGradient>'
-      + '<pattern id="mmDots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#ffffff10"/></pattern></defs>';
+    h += ('<linearGradient id="mmNodeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + giC('#1b2646') + '"/><stop offset="1" stop-color="' + giC('#111a31') + '"/></linearGradient>')
+      + ('<linearGradient id="mmFedG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + giC('#2a2a35') + '"/><stop offset=".5" stop-color="' + giC('#1c2440') + '"/><stop offset="1" stop-color="' + giC('#151d36') + '"/></linearGradient>')
+      + ('<pattern id="mmDots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="' + giC('#ffffff10') + '"/></pattern></defs>');
     h += '<rect width="1000" height="650" fill="url(#mmDots)"/>';
-    h += `<rect class="mm-band" x="14" y="10" width="972" height="120" rx="20" fill="rgba(179,157,219,.045)"/><text class="mm-zl" x="986" y="146" text-anchor="end">${esc(tr('แรงจากภายนอก', 'OUTSIDE FORCES'))}</text>`;
-    h += `<path class="mm-band" d="M34,186 H226 a20,20 0 0 1 20,20 V522 H754 a20,20 0 0 1 20,20 V626 a20,20 0 0 1 -20,20 H34 a20,20 0 0 1 -20,-20 V206 a20,20 0 0 1 20,-20 Z" fill="rgba(76,201,240,.04)"/><text class="mm-zl" x="22" y="178">${esc(tr('ภารกิจของเฟด · ราคา + การจ้างงาน', 'THE MANDATE · PRICES + JOBS'))}</text>`;
+    h += `<rect class="mm-band" x="14" y="10" width="972" height="120" rx="20" fill="${giC('rgba(179,157,219,.045)')}"/><text class="mm-zl" x="986" y="146" text-anchor="end">${esc(tr('แรงจากภายนอก', 'OUTSIDE FORCES'))}</text>`;
+    h += `<path class="mm-band" d="M34,186 H226 a20,20 0 0 1 20,20 V522 H754 a20,20 0 0 1 20,20 V626 a20,20 0 0 1 -20,20 H34 a20,20 0 0 1 -20,-20 V206 a20,20 0 0 1 20,-20 Z" fill="${giC('rgba(76,201,240,.04)')}"/><text class="mm-zl" x="22" y="178">${esc(tr('ภารกิจของเฟด · ราคา + การจ้างงาน', 'THE MANDATE · PRICES + JOBS'))}</text>`;
     const F = byId.fed;
     [80, 130, 190].forEach((r, i) => { h += `<ellipse class="mm-ring" cx="${F.x}" cy="${F.y}" rx="${r * 1.55}" ry="${r}" stroke-dasharray="${i ? '2 6' : ''}"/>`; });
     EDGES.forEach((e, i) => {
@@ -208,21 +208,21 @@
     NODES.forEach((n) => {
       const r = reads[n.id];
       const isFed = n.id === 'fed';
-      const col = isFed ? 'var(--accent,#d4b26a)' : toneColor(r && r.score);
+      const col = isFed ? ('var(--accent,' + giC('#d4b26a') + ')') : toneColor(r && r.score);
       const val = isFed ? (fedRangeText() || '—') : (r ? r.v : '—');
       const stale = !isFed && isStale(r);
       const sub = isFed ? (tiltInfo ? tiltLabel(tiltInfo.tilt) : '') : stale ? '⚠ ' + tr('ค้างตั้งแต่ ', 'Stale since ') + dateOf(r.d) : (r ? r.s : tr('ไม่มีข้อมูล', 'no data'));
       const sc = r && num(r.score) ? r.score : null;
       const badge = isFed || sc == null ? '' : sc > 0.25 ? '▲' : sc < -0.25 ? '▼' : '●';
       const x0 = n.x - n.w / 2, y0 = n.y - n.h / 2, pad = isFed ? 20 : 18;
-      const vcol = isFed ? '' : sc == null ? (r ? '#d9c9f5' : '#6f7ea3') : sc > 0.25 ? 'var(--hot)' : sc < -0.25 ? 'var(--cool)' : '#eef3ff';
+      const vcol = isFed ? '' : sc == null ? (r ? giC('#d9c9f5') : giC('#6f7ea3')) : sc > 0.25 ? 'var(--hot)' : sc < -0.25 ? 'var(--cool)' : giC('#eef3ff');
       h += `<g class="mm-node${isFed ? ' mm-fed' : ''}${n.id === selected ? ' sel' : ''}" data-id="${n.id}" tabindex="0" role="button" aria-label="${esc(tr(n.th, n.en) + ' ' + val)}">`
         + `<rect class="box" x="${x0}" y="${y0}" width="${n.w}" height="${n.h}" rx="${isFed ? 22 : 16}"/>`
         + (isFed ? '' : `<rect x="${x0}" y="${y0 + 14}" width="4" height="${n.h - 28}" rx="2" fill="${col}"/>`)
         + `<text class="nl" x="${x0 + pad}" y="${y0 + (isFed ? 28 : 25)}">${ICON[n.id] || ''} ${esc(tr(n.th, n.en))}</text>`
         + (badge ? `<text class="badge" x="${x0 + n.w - 14}" y="${y0 + 24}" text-anchor="end" fill="${col}">${badge}</text>` : '')
         + `<text class="nv" x="${x0 + pad}" y="${n.y + (isFed ? 16 : 11)}"${vcol ? ` style="fill:${vcol}"` : ''}>${esc(val)}</text>`
-        + `<text class="ns" x="${x0 + pad}" y="${y0 + n.h - (isFed ? 16 : 13)}"${isFed ? ' style="fill:#d4b26a;font-weight:700"' : stale ? ' style="fill:#f5b942;font-weight:700"' : ''}>${esc(String(sub).length > 29 ? String(sub).slice(0, 28) + '…' : sub)}</text></g>`;
+        + `<text class="ns" x="${x0 + pad}" y="${y0 + n.h - (isFed ? 16 : 13)}"${isFed ? (' style="fill:' + giC('#d4b26a') + ';font-weight:700"') : stale ? (' style="fill:' + giC('#f5b942') + ';font-weight:700"') : ''}>${esc(String(sub).length > 29 ? String(sub).slice(0, 28) + '…' : sub)}</text></g>`;
     });
     h += '</svg>';
     map.innerHTML = h;
@@ -293,7 +293,7 @@
         tiltInfo.parts.forEach((q) => {
           const w = Math.round(Math.abs(q.score) * 50);
           h += `<li style="display:grid;grid-template-columns:7.5em 1fr 3.2em;gap:8px;align-items:center;padding:4px 0;border:0"><span>${esc(nodeName(q.id))}</span>`
-            + `<span style="height:6px;background:#202b42;border-radius:99px;position:relative"><i style="position:absolute;top:0;bottom:0;${q.score >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${toneColor(q.score)};border-radius:99px"></i><i style="position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#55627f"></i></span>`
+            + `<span style="height:6px;background:${giC('#202b42')};border-radius:99px;position:relative"><i style="position:absolute;top:0;bottom:0;${q.score >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${toneColor(q.score)};border-radius:99px"></i><i style="position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:${giC('#55627f')}"></i></span>`
             + `<b class="${tone(q.score)}" style="text-align:right">${sgn(q.score * 100, 0)}</b></li>`;
         });
         h += '</ul>';
@@ -432,7 +432,7 @@
 
 
   // ── prediction-market odds ───────────────────────────────────────────────────────────────────
-  const BUCKETS = [['cut50', 'ลด ≥50bp', 'Cut ≥50bp', '#2b8fd6', -50], ['cut25', 'ลด 25bp', 'Cut 25bp', '#4cc9f0', -25], ['hold', 'คงที่', 'Hold', '#8e9bb5', 0], ['hike25', 'ขึ้น 25bp', 'Hike 25bp', '#ff9f5a', 25], ['hike50', 'ขึ้น ≥50bp', 'Hike ≥50bp', '#ff6577', 50]];
+  const BUCKETS = [['cut50', 'ลด ≥50bp', 'Cut ≥50bp', giC('#2b8fd6'), -50], ['cut25', 'ลด 25bp', 'Cut 25bp', giC('#4cc9f0'), -25], ['hold', 'คงที่', 'Hold', giC('#8e9bb5'), 0], ['hike25', 'ขึ้น 25bp', 'Hike 25bp', giC('#ff9f5a'), 25], ['hike50', 'ขึ้น ≥50bp', 'Hike ≥50bp', giC('#ff6577'), 50]];
   function oddsSummary(odds){
     if(!odds) return null;
     let top = null, exp = 0, sum = 0;
@@ -449,7 +449,7 @@
       const m = src.meetings[0], sm = oddsSummary(m.odds);
       const link = k === 'polymarket' && m.slug ? 'https://polymarket.com/event/' + encodeURIComponent(m.slug) : url;
       const pctTxt = (v) => !num(v) ? '—' : v > 0 && v < 1 ? '<1%' : v.toFixed(0) + '%';
-      return `<div class="mm-tile" style="--tile-accent:${sm ? sm.top[3] : '#d4b26a'}"><div class="mm-oddhead"><div class="mm-k">${name} · ${esc(tr('ประชุม ', 'FOMC '))}${esc(dayOf(m.date))}</div><a href="${link}" target="_blank" rel="noopener">${esc(tr('ดูตลาด ↗', 'Market ↗'))}</a></div>`
+      return `<div class="mm-tile" style="--tile-accent:${sm ? sm.top[3] : giC('#d4b26a')}"><div class="mm-oddhead"><div class="mm-k">${name} · ${esc(tr('ประชุม ', 'FOMC '))}${esc(dayOf(m.date))}</div><a href="${link}" target="_blank" rel="noopener">${esc(tr('ดูตลาด ↗', 'Market ↗'))}</a></div>`
         + (sm ? `<div class="mm-big" style="margin-top:8px"><span style="color:${sm.top[3]}">${sm.p.toFixed(0)}%</span> <span style="font-size:17px;font-weight:700">${esc(tr(sm.top[1], sm.top[2]))}</span></div>` : '')
         + `<div class="mm-ladder">${BUCKETS.map((b) => { const v = m.odds[b[0]]; const isTop = sm && sm.top[0] === b[0];
             const hh = num(v) ? Math.max(3, v * 0.8) : 3;
@@ -468,11 +468,11 @@
     const arc = (a0, a1, r) => { const p = pt(a0, r), q = pt(a1, r); return `M${p[0].toFixed(1)},${p[1].toFixed(1)} A${r},${r} 0 0 1 ${q[0].toFixed(1)},${q[1].toFixed(1)}`; };
     const a = Math.PI / 2 - clamp(t) * Math.PI / 2 * 0.94;   // needle angle
     const tip = pt(a, R - 18), b1 = pt(a + Math.PI / 2, 6), b2 = pt(a - Math.PI / 2, 6);
-    let h = `<svg viewBox="0 0 240 140" aria-hidden="true"><defs><linearGradient id="mmDialG" x1="0" x2="1"><stop offset="0" stop-color="#2b8fd6"/><stop offset=".3" stop-color="#4cc9f0"/><stop offset=".5" stop-color="#55627f"/><stop offset=".7" stop-color="#ff9f5a"/><stop offset="1" stop-color="#ff6577"/></linearGradient></defs>`;
-    h += `<path d="${arc(Math.PI, 0, R)}" stroke="#1d2744" stroke-width="18" fill="none" stroke-linecap="round"/>`;
+    let h = `<svg viewBox="0 0 240 140" aria-hidden="true"><defs><linearGradient id="mmDialG" x1="0" x2="1"><stop offset="0" stop-color="${giC('#2b8fd6')}"/><stop offset=".3" stop-color="${giC('#4cc9f0')}"/><stop offset=".5" stop-color="${giC('#55627f')}"/><stop offset=".7" stop-color="${giC('#ff9f5a')}"/><stop offset="1" stop-color="${giC('#ff6577')}"/></linearGradient></defs>`;
+    h += `<path d="${arc(Math.PI, 0, R)}" stroke="${giC('#1d2744')}" stroke-width="18" fill="none" stroke-linecap="round"/>`;
     h += `<path d="${arc(Math.PI, 0, R)}" stroke="url(#mmDialG)" stroke-width="12" fill="none" stroke-linecap="round" opacity=".95"/>`;
-    for(let i = 0; i <= 10; i++){ const aa = Math.PI - i * Math.PI / 10, p = pt(aa, R - 14), q = pt(aa, R - (i % 5 ? 19 : 24)); h += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="#55627f" stroke-width="${i % 5 ? 1 : 1.6}"/>`; }
-    h += `<polygon points="${tip[0].toFixed(1)},${tip[1].toFixed(1)} ${b1[0].toFixed(1)},${b1[1].toFixed(1)} ${b2[0].toFixed(1)},${b2[1].toFixed(1)}" fill="#f3f6ff"/><circle cx="${cx}" cy="${cy}" r="9" fill="#f3f6ff"/><circle cx="${cx}" cy="${cy}" r="4" fill="#0b1020"/>`;
+    for(let i = 0; i <= 10; i++){ const aa = Math.PI - i * Math.PI / 10, p = pt(aa, R - 14), q = pt(aa, R - (i % 5 ? 19 : 24)); h += `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${giC('#55627f')}" stroke-width="${i % 5 ? 1 : 1.6}"/>`; }
+    h += `<polygon points="${tip[0].toFixed(1)},${tip[1].toFixed(1)} ${b1[0].toFixed(1)},${b1[1].toFixed(1)} ${b2[0].toFixed(1)},${b2[1].toFixed(1)}" fill="${giC('#f3f6ff')}"/><circle cx="${cx}" cy="${cy}" r="9" fill="${giC('#f3f6ff')}"/><circle cx="${cx}" cy="${cy}" r="4" fill="${giC('#0b1020')}"/>`;
     h += `<text class="lbl" x="18" y="136">${esc(tr('ลด', 'Cut'))}</text><text class="lbl" x="${cx}" y="14" text-anchor="middle">${esc(tr('คง', 'Hold'))}</text><text class="lbl" x="222" y="136" text-anchor="end">${esc(tr('คง/ขึ้น', 'High'))}</text>`;
     return h + '</svg>';
   }

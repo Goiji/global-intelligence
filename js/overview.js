@@ -801,10 +801,10 @@
     ? { 'CRISIS':'Crisis', 'DEFENSIVE':'Defensive', 'NEUTRAL':'Neutral', 'RISK-ON':'Risk-on' }
     : { 'CRISIS':'วิกฤต · Crisis', 'DEFENSIVE':'ระวัง · Defensive', 'NEUTRAL':'ปานกลาง · Neutral', 'RISK-ON':'ความเสี่ยงต่ำ · Risk-on' };
   function badgeColor(badge){
-    if(badge === 'CRISIS') return { bg:'#ff657722', fg:'#ff8b98' };
-    if(badge === 'DEFENSIVE') return { bg:'#ff657722', fg:'#ff8b98' };
-    if(badge === 'RISK-ON') return { bg:'#45d48322', fg:'#45d483' };
-    return { bg:'#ffca5822', fg:'#ffca58' };
+    if(badge === 'CRISIS') return { bg:giC('#ff657722'), fg:giC('#ff8b98') };
+    if(badge === 'DEFENSIVE') return { bg:giC('#ff657722'), fg:giC('#ff8b98') };
+    if(badge === 'RISK-ON') return { bg:giC('#45d48322'), fg:giC('#45d483') };
+    return { bg:giC('#ffca5822'), fg:giC('#ffca58') };
   }
 
   function assetBarClass(v){
@@ -854,7 +854,7 @@
       const attrs = link ? ' href="' + esc(link) + '" target="_blank" rel="noopener noreferrer"' : '';
       const readMore = link ? `<div class="ev-src">${ev.source ? esc(ev.source) + ' · ' : ''}${tr('อ่านข่าวต้นทาง', 'Read source')} ↗</div>` : '';
       return `<${tag} class="event"${attrs}>
-        <div class="rank">0${esc(ev.rank)} · ${esc(String(cat).toUpperCase())}</div>
+        <div class="rank"><span class="ev-n">0${esc(ev.rank)}</span><span class="ev-sep"> · </span>${esc(String(cat).toUpperCase())}</div>
         <h3>${esc(safeTitleTh)}</h3>
         ${EN ? '' : `<div class="muted" style="font-size:11px; margin-top:-6px; margin-bottom:8px;">${esc(ev.title)}</div>`}
         <p>${esc(safeDescTh)}</p>
@@ -910,7 +910,7 @@
       return x.toFixed(1) + ',' + y.toFixed(1);
     }).join(' ');
     const trendUp = scores[scores.length-1] >= scores[0];
-    const color = trendUp ? '#ff6577' : '#45d483'; // risk score UP = worse (red), DOWN = better (green)
+    const color = trendUp ? giC('#ff6577') : giC('#45d483'); // risk score UP = worse (red), DOWN = better (green)
     box.innerHTML = `
       <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:${h}px; display:block;">
         <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -2340,7 +2340,7 @@
     { key: 'hyOas', name: 'HY', what: tr('หุ้นกู้', 'credit'), cuts: [3.5, 5, 7], fmt: v => v.toFixed(2) + '%', go: 'mkHy' },
     { key: 'ovx', name: 'OVX', what: tr('น้ำมัน', 'oil'), cuts: [25, 40, 60], fmt: v => v.toFixed(0), go: 'mkOvx' }
   ];
-  const PULSE_COLORS = ['var(--good)', 'var(--accent)', '#e8894a', 'var(--bad)'];
+  const PULSE_COLORS = ['var(--good)', 'var(--accent)', giC('#e8894a'), 'var(--bad)'];
   function pulseLevel(v, cuts){ let l = 0; cuts.forEach(c => { if(v >= c) l++; }); return l; }
   function pulseState(levels){
     if(!levels.length) return null;

@@ -5,7 +5,7 @@
   // event and the count on the right. Used by the bank-reserves, Hash Ribbons and SOFR sections.
   const DAY = 86400000;
   const dnum = s => Math.round(Date.parse(s + 'T00:00:00Z') / DAY);
-  const C = { up: '#45d483', down: '#ff6577', px: '#5d6a85', grid: '#1b2540', mut: '#8e9bb5', txt: '#eef3ff', q: '#d4b26a' };
+  const C = { up: giC('#45d483'), down: giC('#ff6577'), px: giC('#5d6a85'), grid: giC('#1b2540'), mut: giC('#8e9bb5'), txt: giC('#eef3ff'), q: giC('#d4b26a') };
   const tr = (th, en) => (window.tr || (a => a))(th, en);
   const pc = x => x == null ? '–' : Math.round(x * 100) + '%';
   const pct = x => { if(x == null) return '–'; const t = (x * 100).toFixed(0); return +t === 0 ? '0%' : (x > 0 ? '+' : '') + t + '%'; };
@@ -43,7 +43,7 @@
     const LY = [[PB + 34, PB + 104], [PB + 112, PB + 182]], HH = PB + 192;
     [0, 1].forEach(l => {
       const [a, b] = LY[l], t = L0.t[l], col = o.lanes[l].color || (l ? C.down : C.up);
-      g.push('<rect x="4" y="' + a + '" width="' + (W - 8) + '" height="' + (b - a) + '" rx="12" fill="rgba(255,255,255,.045)" stroke="rgba(255,255,255,.08)"/>');
+      g.push('<rect x="4" y="' + a + '" width="' + (W - 8) + '" height="' + (b - a) + ('" rx="12" fill="' + giC('rgba(255,255,255,.045)') + '" stroke="' + giC('rgba(255,255,255,.08)') + '"/>'));
       g.push('<text x="18" y="' + (a + 30) + '" fill="' + col + '" font-size="15" font-weight="800">' + o.lanes[l].label + '</text>');
       g.push('<text x="18" y="' + (a + 50) + '" fill="' + C.mut + '" font-size="12">' + t.all + tr(' ครั้ง', ' events') + '</text>');
       g.push('<text x="' + (W - 18) + '" y="' + (a + 34) + '" text-anchor="end" fill="' + col + '"><tspan font-size="30" font-weight="800">' + t.up + '</tspan><tspan font-size="14" font-weight="700" dx="6">' + tr('จาก ', 'of ') + t.n + tr(' ครั้ง', '') + '</tspan></text>');
@@ -54,9 +54,9 @@
       const ou = e.out, xx = x(e.i), yy = y(px[e.i]), ln = last[e.lane], lv = xx - ln.x < 22 ? (ln.lv + 1) % 2 : 0; last[e.lane] = { x: xx, lv };
       const my = LY[e.lane][0] + 36 + (lv ? -16 : 6), col = !ou ? C.mut : ou.ret > 0 ? C.up : C.down;
       g.push('<line x1="' + xx.toFixed(1) + '" x2="' + xx.toFixed(1) + '" y1="' + (yy + 6).toFixed(1) + '" y2="' + (my - 12) + '" stroke="' + C.mut + '" stroke-opacity=".55" stroke-dasharray="2 3"/>');
-      g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + yy.toFixed(1) + '" r="5.5" fill="#0b1020" stroke="' + (ou ? col : C.txt) + '" stroke-width="2.4"/>');
+      g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + yy.toFixed(1) + ('" r="5.5" fill="' + giC('#0b1020') + '" stroke="') + (ou ? col : C.txt) + '" stroke-width="2.4"/>');
       if(!ou) g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + my + '" r="11" fill="none" stroke="' + C.q + '" stroke-width="1.6" stroke-dasharray="3 3"/><text x="' + xx.toFixed(1) + '" y="' + (my + 5) + '" fill="' + C.q + '" font-size="13" font-weight="800" text-anchor="middle">?</text>');
-      else g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + my + '" r="11" fill="' + col + '"/><path d="' + (ou.ret > 0 ? 'M' + (xx - 5).toFixed(1) + ' ' + (my + 3.5) + 'L' + (xx + 5).toFixed(1) + ' ' + (my + 3.5) + 'L' + xx.toFixed(1) + ' ' + (my - 5) + 'Z' : 'M' + (xx - 5).toFixed(1) + ' ' + (my - 3.5) + 'L' + (xx + 5).toFixed(1) + ' ' + (my - 3.5) + 'L' + xx.toFixed(1) + ' ' + (my + 5) + 'Z') + '" fill="#0b1020"/>');
+      else g.push('<circle cx="' + xx.toFixed(1) + '" cy="' + my + '" r="11" fill="' + col + '"/><path d="' + (ou.ret > 0 ? 'M' + (xx - 5).toFixed(1) + ' ' + (my + 3.5) + 'L' + (xx + 5).toFixed(1) + ' ' + (my + 3.5) + 'L' + xx.toFixed(1) + ' ' + (my - 5) + 'Z' : 'M' + (xx - 5).toFixed(1) + ' ' + (my - 3.5) + 'L' + (xx + 5).toFixed(1) + ' ' + (my - 3.5) + 'L' + xx.toFixed(1) + ' ' + (my + 5) + 'Z') + ('" fill="' + giC('#0b1020') + '"/>'));
     });
 
     const T0 = L0.t[0], T1 = L0.t[1], thin = T0.n < 3 || T1.n < 3, gap = thin ? 0 : T0.share - T1.share;
@@ -76,7 +76,7 @@
     if(window.btHover && wrap) window.btHover(wrap, { W, H: PB, L, R, T, B: 0, n, x: k => x(k + s0),
       label: i => dm(o.dates[i + s0]),
       bands: L0.ev.map(e => ({ from: Math.max(0, (e.from == null ? e.i : e.from) - s0), to: e.i - s0, name: (e.note || '') + (e.out ? ' → ' + pct(e.out.ret) + tr(' อีก ' + h + ' วัน', ' ' + h + ' days on') : '') })),
-      series: [{ name: o.name, color: '#d9e0ef', values: px.slice(s0), y: v => y(v), fmt: v => (o.prefix || '') + Math.round(v).toLocaleString('en-US') }],
+      series: [{ name: o.name, color: giC('#d9e0ef'), values: px.slice(s0), y: v => y(v), fmt: v => (o.prefix || '') + Math.round(v).toLocaleString('en-US') }],
       extra: o.extra ? i => o.extra(i + s0) : null });
     return L0;
   }
@@ -85,7 +85,7 @@
   function btLaneBlock(rootId, cfg){
     const root = document.getElementById(rootId); if(!root) return null;
     const hs = cfg.hs || [30, 90, 180], st = { h: cfg.h || 90 };
-    root.innerHTML = '<div class="yc-tg" role="group" aria-label="Horizon">' + hs.map(h => '<button type="button" data-v="' + h + '" style="--c:#eef3ff">' + h + tr(' วัน', ' days') + '</button>').join('') + '</div><div class="bl-panels"></div>';
+    root.innerHTML = '<div class="yc-tg" role="group" aria-label="Horizon">' + hs.map(h => '<button type="button" data-v="' + h + ('" style="--c:' + giC('#eef3ff') + '">') + h + tr(' วัน', ' days') + '</button>').join('') + '</div><div class="bl-panels"></div>';
     const btns = root.querySelectorAll ? Array.from(root.querySelectorAll('button')) : [];
     const panels = root.querySelector ? root.querySelector('.bl-panels') : null;
     function draw(){
