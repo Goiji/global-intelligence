@@ -118,7 +118,11 @@
       return { big: tr(k.th, k.en), sub: tr('ผลโหวต ' + fmtDay(lm.date) + ': ' + (12 - against) + ' ต่อ ' + against, 'Vote on ' + fmtDay(lm.date) + ': ' + (12 - against) + '–' + against), tone: k.v > 0 ? 'hot' : k.v < 0 ? 'cool' : '' };
     }
     const dir = sm.avg >= 0.5 ? ['เอียงไปทางขึ้นดอกเบี้ย', 'Leaning toward a hike', 'hot'] : sm.avg <= -0.5 ? ['เอียงไปทางลดดอกเบี้ย', 'Leaning toward a cut', 'cool'] : ['ส่วนใหญ่อยากคงไว้', 'Mostly for a hold', ''];
-    return { big: tr(dir[0], dir[1]), sub: tr('ก่อนประชุม ' + fmtDay(DATA.nextMeeting), 'Ahead of ' + fmtDay(DATA.nextMeeting)), tone: dir[2] };
+    // views written before the latest meeting describe THAT meeting, not the next one
+    const fresh = DATA.MEMBERS.some((m) => m.stance && m.stance.date && m.stance.date >= lastMeeting().date);
+    const sub = fresh ? tr('ก่อนประชุม ' + fmtDay(DATA.nextMeeting), 'Ahead of ' + fmtDay(DATA.nextMeeting))
+      : tr('คำพูดก่อนประชุม ' + fmtDay(lastMeeting().date) + ' (ยังไม่มีคำพูดใหม่) · ไม่ใช่ dot plot', 'Remarks before the ' + fmtDay(lastMeeting().date) + ' meeting (none newer yet) · not the dot plot');
+    return { big: tr(dir[0], dir[1]), sub, tone: dir[2] };
   }
 
   function countsHtml(sm){
