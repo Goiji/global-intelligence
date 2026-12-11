@@ -766,6 +766,8 @@ body{margin:0}
   .al-bell:hover,.al-bell[aria-expanded="true"]{border-color:var(--gold-line);background:light-dark(rgba(232,112,31,0.1),rgba(255,138,61,0.1))}
   .al-bell~.lang-toggle{margin-left:6px}
   /* ปุ่มเลือกธีม ☀ | ☾ (หน้าตาเดียวกับปุ่มภาษา) */
+  /* แถบบนขึ้นบรรทัดใหม่เมื่อจอแคบ แทนที่จะตัดปุ่มกระดิ่ง/ธีม/ภาษาทิ้งนอกจอ */
+  .tabbar{flex-wrap:wrap;row-gap:6px}
   .theme-toggle button{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px}
   .theme-toggle svg{width:15px;height:15px;display:block}
   .al-badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--bad,light-dark(#c0362c,#ff7a6e));color:#fff;font:700 10px/17px var(--sans,system-ui,sans-serif);text-align:center;box-shadow:0 0 0 2px light-dark(#ffffff,#0c1626)}
