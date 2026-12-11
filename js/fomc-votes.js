@@ -186,13 +186,45 @@
       + `<span class="fv-hist">${historyHtml(m)}</span></div>`;
   }
 
+  // Fed dot plot under the arc: one column per year, one dot per participant at their rate
+  function dotPlotHtml(){
+    const P = DATA.DOTPLOT; if(!P || !P.cols || !P.cols.length) return '';
+    const levels = []; P.cols.forEach((c) => Object.keys(c.dots).forEach((k) => levels.push(+k))); levels.push(P.current);
+    const lo = Math.min.apply(null, levels) - 0.125, hi = Math.max.apply(null, levels) + 0.125;
+    const W = 360, L = 34, R = 6, T = 8, B = 22, H = T + B + (hi - lo) / 0.125 * 11;
+    const colW = (W - L - R) / P.cols.length, y = (v) => T + (hi - v) / (hi - lo) * (H - T - B), r = 2.4, gap = 5.6;
+    let s = `<svg viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="${esc(tr('Dot plot ของ Fed', 'Fed dot plot'))}">`;
+    for(let v = Math.ceil(lo * 2) / 2; v <= hi; v += 0.5){ s += `<line x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#8e9bb5" stroke-opacity=".3"/><text x="${L - 5}" y="${(y(v) + 3).toFixed(1)}" text-anchor="end" class="fv-dp-ax">${v.toFixed(1)}%</text>`; }
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(P.current).toFixed(1)}" y2="${y(P.current).toFixed(1)}" stroke="#8e9bb5" stroke-dasharray="3 3"/>`;
+    P.cols.forEach((c, i) => {
+      const cx = L + colW * (i + 0.5);
+      if(typeof c.median === 'number') s += `<line x1="${(cx - colW * 0.45).toFixed(1)}" x2="${(cx + colW * 0.45).toFixed(1)}" y1="${y(c.median).toFixed(1)}" y2="${y(c.median).toFixed(1)}" stroke="#d4b26a" stroke-width="2"/>`;
+      const perRow = Math.max(1, Math.floor((colW - 8) / gap) + 1);
+      Object.keys(c.dots).forEach((k) => {
+        const v = +k, n = c.dots[k], col = v > P.current + 1e-9 ? '#ff9f5a' : v < P.current - 1e-9 ? '#4cc9f0' : '#8e9bb5';
+        const rows = Math.ceil(n / perRow);   // crowded levels wrap into two rows inside the 0.125 band
+        for(let j = 0; j < n; j++){
+          const row = Math.floor(j / perRow), inRow = Math.min(perRow, n - row * perRow), idx = j - row * perRow;
+          const dy = rows > 1 ? (row - (rows - 1) / 2) * 5.4 : 0;
+          s += `<circle cx="${(cx + (idx - (inRow - 1) / 2) * gap).toFixed(1)}" cy="${(y(v) + dy).toFixed(1)}" r="${r}" fill="${col}"/>`;
+        }
+      });
+      s += `<text x="${cx.toFixed(1)}" y="${(H - 6).toFixed(1)}" text-anchor="middle" class="fv-dp-ax">${esc(tr(c.th, c.en))}</text>`;
+    });
+    s += '</svg>';
+    const n = Object.values(P.cols[0].dots).reduce((a, b) => a + b, 0);
+    return `<div class="fv-dp"><div class="fv-dp-h">${esc(tr('Dot plot: กรรมการคาดดอกเบี้ยสิ้นปีไว้ที่เท่าไหร่', 'Dot plot: where members see rates at year-end'))}</div>`
+      + s + `<div class="fv-dp-k"><span><i style="background:#ff9f5a"></i>${esc(tr('สูงกว่าตอนนี้', 'above today'))}</span><span><i style="background:#8e9bb5"></i>${esc(tr('เท่าตอนนี้', 'same'))}</span><span><i style="background:#4cc9f0"></i>${esc(tr('ต่ำกว่าตอนนี้', 'below today'))}</span><span><b class="fv-dp-med"></b>${esc(tr('ค่ากลาง', 'median'))}</span><span><b class="fv-dp-now"></b>${esc(tr('ดอกเบี้ยตอนนี้', 'rate today'))}</span></div>`
+      + `<div class="fv-dp-n">${esc(tr('1 จุด = 1 คน · ' + n + ' คน รวมคนที่ไม่มีสิทธิ์โหวต · Fed ไม่บอกว่าจุดไหนเป็นของใคร · ประชุม ' + fmtDay(P.date, true), '1 dot = 1 member · ' + n + ' members incl. non-voters · dots carry no names · ' + fmtDay(P.date, true)))} <a href="${esc(P.url)}" target="_blank" rel="noopener">${esc(tr('ที่มา ↗', 'source ↗'))}</a></div></div>`;
+  }
+
   function render(){
     const arc = $('fvArc'), listEl = $('fvList');
     if(!arc || !listEl) return;
     const list = sortMembers(mode), sm = summary(mode), hl = headline(sm);
     arc.innerHTML = arcSvg(list, sm)
       + `<div class="fv-center"><div class="fv-big ${hl.tone}">${esc(hl.big)}</div><div class="fv-sub">${esc(hl.sub)}</div></div>`
-      + `<div class="fv-counts">${countsHtml(sm)}</div>`;
+      + `<div class="fv-counts">${countsHtml(sm)}</div>` + dotPlotHtml();
     const head = `<div class="fv-row fv-hrow"><span></span><span class="fv-hlbl">${esc(tr('กรรมการ (เรียงตามทิศทาง)', 'Member (ordered by direction)'))}</span><span class="fv-hlbl">${esc(mode === 'vote' ? tr('โหวต ' + fmtDay(lastMeeting().date), 'Voted ' + fmtDay(lastMeeting().date)) : tr('ท่าทีล่าสุด', 'Latest view'))}</span>`
       + `<span class="fv-hist fv-hlbl">${DATA.MEETINGS.map((mt) => `<i title="${esc(fmtDay(mt.date, true) + ' · ' + mt.range)}">${esc(fmtMon(mt.date))}</i>`).join('')}</span></div>`;
     listEl.innerHTML = head + list.slice().reverse().map(rowHtml).join('');
@@ -260,5 +292,5 @@
   }
   loadAutoVotes();
   loadSpeeches();
-  window.FV = { CODES, mergeAuto, latestSpeech, setSpeeches: (o) => { SPEECHES = o || {}; render(); }, memberVote, sortMembers, summary, stanceLook, setMode, render, get mode(){ return mode; } };
+  window.FV = { CODES, dotPlotHtml, mergeAuto, latestSpeech, setSpeeches: (o) => { SPEECHES = o || {}; render(); }, memberVote, sortMembers, summary, stanceLook, setMode, render, get mode(){ return mode; } };
 })();

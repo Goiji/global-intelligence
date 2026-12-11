@@ -72,6 +72,17 @@ window.FOMC_DATA = {
   ],
 
   // what the minutes of the latest meeting say about the whole committee (no names)
+  // Fed "dot plot" (SEP Figure 2): { rate midpoint: number of participants } per column. Anonymous.
+  // Update after each SEP meeting (Mar, Jun, Sep, Dec) from fomcprojtablYYYYMMDD.htm.
+  DOTPLOT: { date: '2026-12-09', current: 4.125, url: 'https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm',
+    cols: [
+      { th: '2026', en: '2026', median: 4.125, dots: { 4.125: 18 } },
+      { th: '2027', en: '2027', median: 4.625, dots: { 4.875: 8, 4.625: 9, 3.625: 1 } },
+      { th: '2028', en: '2028', median: 4.125, dots: { 4.875: 1, 4.625: 3, 4.375: 2, 4.125: 5, 3.875: 5, 3.625: 1 } },
+      { th: '2029', en: '2029', median: 3.625, dots: { 4.125: 2, 3.875: 6, 3.625: 4, 3.375: 3, 3.125: 2 } },
+      { th: 'ระยะยาว', en: 'Long run', median: 3.375, dots: { 4.0: 1, 3.875: 2, 3.625: 3, 3.5: 3, 3.375: 3, 3.25: 2, 3.125: 1, 3.0: 3 } }
+    ] },
+
   minutes: { date: '2026-12-09', th: 'Dot plot ธ.ค. มองสิ้นปี 2027: 8 คนขึ้นอีก 3 ครั้ง · 9 คนขึ้นอีก 2 ครั้ง · 1 คนลด 2 ครั้ง · ค่ากลาง 4.625% (ขึ้นอีก 2 ครั้ง) · จุดไม่ระบุชื่อ',
     en: 'December dot plot, end-2027: 8 see three more hikes · 9 see two more · 1 sees two cuts · median 4.625% (two more hikes) · dots carry no names',
     url: 'https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm' }
