@@ -60,22 +60,31 @@
   }
   const COL = { now: tr('ระดับ', 'level'), next: tr('ทิศทาง 1 เดือน', '1-month direction'), tilt: tr('ภาพรวมในตารางน้ำหนัก', 'overall tilt'), cal: tr('ตัวเลขออกแล้ว', 'just released'), co: tr('BTC ที่บริษัทถือ', 'company BTC holdings') };
 
+  let markSince = null; // ตอนเปิดกล่อง: เวลาที่เคยดูครั้งก่อน เพื่อยังติดป้าย "ใหม่" ให้เห็นในรอบที่เปิดนี้
   function render(st){
     const card = el('alertsCard'), list = el('alertsList');
     if(!card || !list) return;
     const log = ((st && st.log) || []).filter((c) => Date.now() - c.t < KEEP_MS);
     badge(log);
-    list.innerHTML = log.length ? log.map((c) => '<li class="' + (c.dir > 0 ? 'g' : c.dir < 0 ? 'r' : 'z') + '" data-go="' + esc(c.go) + '" tabindex="0" role="link">'
+    // รายการที่ใหม่กว่าครั้งก่อนที่เปิดดู (ตัวเดียวกับที่นับบนตัวเลขแดง) ติดป้าย "ใหม่" + แถบสี และมีเส้นแบ่งก่อนรายการที่เคยเห็นแล้ว
+    const since = markSince == null ? seenAt() : markSince;
+    const nNew = log.filter((c) => c.t > since).length;
+    const head = nNew ? '<li class="ac-div ac-div-new">' + esc(tr('ใหม่ ' + nNew + ' รายการ ตั้งแต่เปิดดูครั้งก่อน', nNew + ' new since you last looked')) + '</li>' : '';
+    const firstOld = log.findIndex((c) => c.t <= since);
+    const item = (c, i) => (nNew && i === firstOld && i > 0 ? '<li class="ac-div">' + esc(tr('ที่เคยเห็นแล้ว', 'Seen before')) + '</li>' : '')
+      + '<li class="' + (c.dir > 0 ? 'g' : c.dir < 0 ? 'r' : 'z') + (c.t > since ? ' new' : '') + '" data-go="' + esc(c.go) + '" tabindex="0" role="link">'
       + '<span class="ac-mk">' + (c.col === 'cal' ? '📅' : c.dir > 0 ? '▲' : c.dir < 0 ? '▼' : '•') + '</span><span class="ac-body">'
+      + (c.t > since ? '<span class="ac-new">' + esc(tr('ใหม่', 'NEW')) + '</span>' : '')
       + '<button type="button" class="ac-go" data-go="' + esc(c.go) + '">' + esc(c.name) + '</button> <small>' + esc(COL[c.col] || '') + (c.txt ? ' · ' + esc(c.txt) : '') + '</small>'
       + '<span class="ac-ft">' + (c.from ? '<s>' + esc(c.from) + '</s> → ' : '') + '<b>' + esc(c.to || tr('ไม่ชี้ทาง', 'no signal')) + '</b></span></span>'
-      + '<span class="ac-t">' + esc(ago(c.t)) + '</span></li>').join('')
+      + '<span class="ac-t">' + esc(ago(c.t)) + '</span></li>';
+    list.innerHTML = log.length ? head + log.map(item).join('')
       : '<li class="z ac-none">' + esc(!(st && st.at)
           ? tr('กำลังจำสถานะของตัวชี้วัดทุกตัวบนเครื่องนี้ (ราว 1 นาทีหลังเปิดหน้า) · ครั้งหน้าที่เปิดเว็บ ถ้ามีตัวไหนเปลี่ยนจะขึ้นที่นี่', 'Remembering every indicator\'s state on this device (about a minute after the page opens) · next time you open the site, anything that changed shows up here')
           : tr('ยังไม่มีตัวชี้วัดไหนเปลี่ยนสถานะใน 7 วันที่ผ่านมา', 'No indicator has changed state in the last 7 days')) + '</li>';
     renderNews();
-    const since = el('alertsSince');
-    if(since) since.textContent = st && st.firstAt ? tr('เริ่มจำบนเครื่องนี้ ', 'Watching on this device since ') + new Date(st.firstAt).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short' }) : '';
+    const sinceEl = el('alertsSince');
+    if(sinceEl) sinceEl.textContent = st && st.firstAt ? tr('เริ่มจำบนเครื่องนี้ ', 'Watching on this device since ') + new Date(st.firstAt).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short' }) : '';
     const btn = el('alertsNotify');
     if(btn){
       const ok = typeof Notification !== 'undefined';
@@ -94,7 +103,6 @@
       .sort((a, b) => b.t - a.t).slice(0, NEWS_MAX);
   }
   function newsIsNew(n, since){ const s = since == null ? seenAt() : since; return s ? n.t > s : Date.now() - n.t < NEWS_FRESH_MS; }
-  let markSince = null; // ตอนเปิดกล่อง: เวลาที่เคยดูครั้งก่อน เพื่อยังติดป้าย "ใหม่" ให้เห็นในรอบที่เปิดนี้
   function renderNews(){
     const box = el('alertsNews'), ul = el('alertsNewsList');
     if(!box || !ul) return;
