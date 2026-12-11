@@ -24,7 +24,6 @@
 
 const { __test: fred } = require('./fred-data.js');
 const { __test: ta } = require('./treasury-auctions.js');
-const TD_UPCOMING = 'https://www.treasurydirect.gov/TA_WS/securities/upcoming?format=json';
 
 const BLS_ICS = 'https://www.bls.gov/schedule/news_release/bls.ics';
 const FRED_DATES = 'https://api.stlouisfed.org/fred/release/dates';
@@ -270,7 +269,7 @@ function mergeEvents(lists, now = new Date()) {
 
 async function buildPayload(apiKey) {
   const lists = [fomcEvents(), claimsEvents(), ismEvents(), oilEvents()], sources = ['fomc', 'dol-schedule', 'ism-schedule', 'eia-schedule'], errors = {};
-  const [bls, td] = await Promise.allSettled([fetchText(BLS_ICS), fetchText(TD_UPCOMING)]);
+  const [bls, td] = await Promise.allSettled([fetchText(BLS_ICS), ta.td('upcoming?format=json')]);
   if (bls.status === 'fulfilled') { try { lists.push(blsEvents(bls.value)); sources.push('bls'); } catch (e) { errors.bls = e.message; } }
   else errors.bls = bls.reason && bls.reason.message;
   if (td.status === 'fulfilled') { try { lists.push(auctionEvents(td.value)); sources.push('treasurydirect'); } catch (e) { errors.treasurydirect = e.message; } }

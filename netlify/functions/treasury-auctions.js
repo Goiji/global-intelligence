@@ -26,7 +26,11 @@ const TTL_S = 3 * 3600;
 const TIMEOUT_MS = 9000;
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'treasury-auctions:lastGood';
-const BASE = 'https://www.treasurydirect.gov/TA_WS/securities/';
+// Cloudflare's fetch to www.treasurydirect.gov fails the TLS handshake (HTTP 525); the site itself
+// redirects www → treasurydirect.gov, so try the bare host first. Plain http is the last resort
+// (public data, nothing sent).
+const BASES = ['https://treasurydirect.gov/TA_WS/securities/', 'https://www.treasurydirect.gov/TA_WS/securities/', 'http://treasurydirect.gov/TA_WS/securities/'];
+let baseOk = 0;   // index of the host that answered last, tried first next time
 const YEARS = [2, 3, 5, 7, 10, 20, 30];
 const LOOKBACK = 6;
 const KEEP_DAYS = 120;
@@ -129,11 +133,22 @@ function parseUpcoming(rows, today = new Date().toISOString().slice(0, 10)) {
   }).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date) || a.years - b.years);
 }
 
+// GET a TreasuryDirect path, trying each host in turn
+async function td(pathQuery) {
+  let err;
+  for (let k = 0; k < BASES.length; k++) {
+    const i = (baseOk + k) % BASES.length;
+    try { const j = await fetchJson(BASES[i] + pathQuery); baseOk = i; return j; }
+    catch (e) { err = e; }
+  }
+  throw err;
+}
+
 async function load() {
-  const [notes, bonds, up] = await Promise.all([
-    fetchJson(BASE + 'auctioned?format=json&type=Note&days=450'),
-    fetchJson(BASE + 'auctioned?format=json&type=Bond&days=450').catch(() => []),
-    fetchJson(BASE + 'upcoming?format=json').catch(() => [])
+  const notes = await td('auctioned?format=json&type=Note&days=450');
+  const [bonds, up] = await Promise.all([
+    td('auctioned?format=json&type=Bond&days=450').catch(() => []),
+    td('upcoming?format=json').catch(() => [])
   ]);
   const auctions = grade([].concat(notes || [], bonds || []).map(parse));
   if (!auctions.length) throw new Error('treasury auctions: no results');
@@ -162,4 +177,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { parse, grade, overall, parseUpcoming, nyOnePm, T, YEARS, yearsOf, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
+module.exports.__test = { td, BASES, parse, grade, overall, parseUpcoming, nyOnePm, T, YEARS, yearsOf, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
