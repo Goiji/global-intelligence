@@ -158,24 +158,29 @@ async function ghCopy() {
   return j;
 }
 
+// the GitHub copy first (Cloudflare's direct request hangs or fails); straight from TreasuryDirect
+// when the copy is missing or more than 2 days old (e.g. on Netlify or the dev server, where it works)
 async function load() {
-  try {
-    const notes = await td('auctioned?format=json&type=Note&days=450');
-    const [bonds, up] = await Promise.all([
-      td('auctioned?format=json&type=Bond&days=450').catch(() => []),
-      td('upcoming?format=json').catch(() => [])
-    ]);
-    return { ...build(notes, bonds, up), source: 'TreasuryDirect' };
-  } catch (e) {
-    const c = await ghCopy();
-    return { ...build(c.notes, c.bonds, c.upcoming), fetchedAt: c.fetchedAt || null, source: 'TreasuryDirect (copy kept by GitHub Actions)' };
+  let c = null;
+  try { c = await ghCopy(); } catch (e) { /* fall through to TreasuryDirect */ }
+  const fresh = c && Date.now() - Date.parse(c.fetchedAt || 0) < 2 * 86400000;
+  if (!fresh) {
+    try {
+      const notes = await td('auctioned?format=json&type=Note&days=450');
+      const [bonds, up] = await Promise.all([
+        td('auctioned?format=json&type=Bond&days=450').catch(() => []),
+        td('upcoming?format=json').catch(() => [])
+      ]);
+      return { ...build(notes, bonds, up), source: 'TreasuryDirect' };
+    } catch (e) { if (!c) throw e; }
   }
+  return { ...build(c.notes, c.bonds, c.upcoming), fetchedAt: c.fetchedAt || null, source: 'TreasuryDirect (copy kept by GitHub Actions)' };
 }
 
-// upcoming list for the calendar: direct, else the GitHub copy
+// upcoming list for the calendar: the GitHub copy, else direct
 async function upcomingRows() {
-  try { return await td('upcoming?format=json'); }
-  catch (e) { return (await ghCopy()).upcoming; }
+  try { return (await ghCopy()).upcoming; }
+  catch (e) { return await td('upcoming?format=json'); }
 }
 
 exports.handler = async function (event) {

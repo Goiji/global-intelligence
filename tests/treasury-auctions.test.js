@@ -91,7 +91,7 @@ test('handler: reads TreasuryDirect notes, bonds and upcoming; 502 when it is do
   let down = false;
   global.fetch = async (url) => {
     url = String(url); seen.push(url);
-    if (down) return { ok: false, status: 503, json: async () => ({}) };
+    if (down || /githubusercontent/.test(url)) return { ok: false, status: 503, json: async () => ({}) };
     const body = /type=Note/.test(url) ? [...history, rec({ date: '2026-12-08', btc: 2.64, pd: 1.5, dir: 8.8, ind: 28.5 })]
       : /type=Bond/.test(url) ? [rec({ date: '2026-12-10', type: 'Bond', term: '30-Year', btc: 2.57, pd: 1.8, dir: 4.6, ind: 15.6 })]
       : [{ type: 'Note', securityTerm: '20-Year', competitiveAuctionCloseDate: '2099-01-01T00:00:00' }];
@@ -151,20 +151,20 @@ test('card verdict, market read and the asset-tilt rule agree', async () => {
   assert.equal(scoreLabel(null).dot, '⚪');
 });
 
-test('handler: when TreasuryDirect refuses us, it reads the copy the GitHub Action keeps', async (t) => {
+test('handler: reads the copy the GitHub Action keeps (TreasuryDirect refuses Cloudflare)', async (t) => {
   const realFetch = global.fetch;
   t.after(() => { global.fetch = realFetch; T._clearCache(); });
   global.fetch = async (url) => {
     url = String(url);
     if (/treasurydirect\.gov/.test(url)) return { ok: false, status: 525, json: async () => ({}) };
     assert.equal(url, T.GH_COPY);
-    return { ok: true, status: 200, json: async () => ({ fetchedAt: '2026-12-10T18:05:00Z', notes: [...history, rec({ date: '2026-12-08', btc: 2.64, pd: 1.5, dir: 8.8, ind: 28.5 })], bonds: [],
+    return { ok: true, status: 200, json: async () => ({ fetchedAt: new Date().toISOString(), notes: [...history, rec({ date: '2026-12-08', btc: 2.64, pd: 1.5, dir: 8.8, ind: 28.5 })], bonds: [],
       upcoming: [{ type: 'Bond', securityTerm: '20-Year', competitiveAuctionCloseDate: '2099-01-01T00:00:00' }] }) };
   };
   T._clearCache();
   const b = JSON.parse((await fn.handler({})).body);
   assert.equal(b.auctions[0].date, '2026-12-08');
-  assert.equal(b.fetchedAt, '2026-12-10T18:05:00Z');
+  assert.ok(b.fetchedAt);
   assert.match(b.source, /GitHub/);
   assert.equal((await T.upcomingRows())[0].securityTerm, '20-Year');
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github/workflows/treasury-auctions.yml'), 'utf8');
