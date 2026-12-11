@@ -214,7 +214,7 @@
     s += '</svg>';
     const n = Object.values(P.cols[0].dots).reduce((a, b) => a + b, 0);
     return `<div class="fv-dp"><div class="fv-dp-h">${esc(tr('Dot plot: กรรมการคาดดอกเบี้ยสิ้นปีไว้ที่เท่าไหร่', 'Dot plot: where members see rates at year-end'))}</div>`
-      + s + `<div class="fv-dp-k"><span><i style="background:#ff9f5a"></i>${esc(tr('สูงกว่าตอนนี้', 'above today'))}</span><span><i style="background:#8e9bb5"></i>${esc(tr('เท่าตอนนี้', 'same'))}</span><span><i style="background:#4cc9f0"></i>${esc(tr('ต่ำกว่าตอนนี้', 'below today'))}</span><span><b class="fv-dp-med"></b>${esc(tr('ค่ากลาง', 'median'))}</span><span><b class="fv-dp-now"></b>${esc(tr('ดอกเบี้ยตอนนี้', 'rate today'))}</span></div>`
+      + s + `<div class="fv-dp-k"><span><i style="background:#ff9f5a"></i>${esc(tr('สูงกว่าตอนนี้', 'above today'))}</span><span><i style="background:#8e9bb5"></i>${esc(tr('เท่าตอนนี้', 'same'))}</span><span><i style="background:#4cc9f0"></i>${esc(tr('ต่ำกว่าตอนนี้', 'below today'))}</span><span><b class="fv-dp-med"></b>${esc(tr('ค่ากลาง', 'median'))}</span><span><b class="fv-dp-now"></b>${esc(tr('ดอกเบี้ยตอนนี้', 'rate today') + (lastMeeting().range ? ' ' + lastMeeting().range : ''))}</span></div>`
       + `<div class="fv-dp-n">${esc(tr('1 จุด = 1 คน · ' + n + ' คน รวมคนที่ไม่มีสิทธิ์โหวต · Fed ไม่บอกว่าจุดไหนเป็นของใคร · ประชุม ' + fmtDay(P.date, true), '1 dot = 1 member · ' + n + ' members incl. non-voters · dots carry no names · ' + fmtDay(P.date, true)))} <a href="${esc(P.url)}" target="_blank" rel="noopener">${esc(tr('ที่มา ↗', 'source ↗'))}</a></div></div>`;
   }
 
@@ -224,7 +224,8 @@
     const list = sortMembers(mode), sm = summary(mode), hl = headline(sm);
     arc.innerHTML = arcSvg(list, sm)
       + `<div class="fv-center"><div class="fv-big ${hl.tone}">${esc(hl.big)}</div><div class="fv-sub">${esc(hl.sub)}</div></div>`
-      + `<div class="fv-counts">${countsHtml(sm)}</div>` + dotPlotHtml();
+      + `<div class="fv-counts">${countsHtml(sm)}</div>`
+      + (lastMeeting().range ? `<div class="fv-rate">${esc(tr('ดอกเบี้ย Fed ตอนนี้', 'Fed rate now'))} <b>${esc(lastMeeting().range)}</b> · ${esc(tr('ตั้งแต่ ', 'since '))}${esc(fmtDay(lastMeeting().date, true))}</div>` : '') + dotPlotHtml();
     const head = `<div class="fv-row fv-hrow"><span></span><span class="fv-hlbl">${esc(tr('กรรมการ (เรียงตามทิศทาง)', 'Member (ordered by direction)'))}</span><span class="fv-hlbl">${esc(mode === 'vote' ? tr('โหวต ' + fmtDay(lastMeeting().date), 'Voted ' + fmtDay(lastMeeting().date)) : tr('ท่าทีล่าสุด', 'Latest view'))}</span>`
       + `<span class="fv-hist fv-hlbl">${DATA.MEETINGS.map((mt) => `<i title="${esc(fmtDay(mt.date, true) + ' · ' + mt.range)}">${esc(fmtMon(mt.date))}</i>`).join('')}</span></div>`;
     listEl.innerHTML = head + list.slice().reverse().map(rowHtml).join('');
