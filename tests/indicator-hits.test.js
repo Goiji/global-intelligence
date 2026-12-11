@@ -133,3 +133,32 @@ test('hit rate: cards keep the same order when the horizon changes', async () =>
   assert.equal(a, b); assert.equal(b, c);
   assert.doesNotMatch(box.innerHTML, /NaN|undefined/);
 });
+
+test('hit rate: overlapping weeks are counted as separate times, and a gap from normal must pass the luck check', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const T = sb.window.__ihTest, RULES = sb.window.__allocTest.RULES;
+  // binomial tail sanity
+  assert.ok(Math.abs(T.binomTail(1, 1, 0.5) - 0.5) < 1e-12);
+  assert.ok(Math.abs(T.binomTail(8, 10, 0.5) - 56 / 1024) < 1e-12);
+  assert.equal(T.binomTail(0, 10, 0.3), 1);
+  // VIX ≥ 30 for weeks 100–145 (one long stretch) and 300–309 (a second): 56 weeks, 2 separate times
+  const n = 600, weeks = [], spx = [], vix = [];
+  for (let i = 0; i < n; i++) { weeks.push(wk(i)); vix.push((i >= 100 && i < 146) || (i >= 300 && i < 310) ? 35 : 15); spx.push(1000 + 100 * Math.sin(i / 5)); }
+  const D = { weeks, spx, vix };
+  const t = T.ihTests(RULES).find((x) => x.key === 'vix' && x.col === 'now' && x.asset === 'spx');
+  const s = T.ihStat(D, t, 13);
+  assert.equal(s.down.n, 56);
+  assert.equal(s.down.eps, 2);
+  assert.equal(s.down.indep, 5, 'windows 13 weeks apart: 100,113,126,139 and 300');
+  const sits = T.ihSituations(T.ihAll(D, RULES, 13).filter((x) => x.t.asset === 'spx'));
+  const down = sits.find((x) => x.key === 'vix:now|down');
+  assert.equal(down.grade, 'thin', 'only 2 separate times → too early to tell, however many weeks');
+  // a 10-point gap on 5 independent checks is not enough; on 200 it is
+  assert.ok(T.chanceP(0.7, 0.6, 5) > 0.025);
+  assert.ok(T.chanceP(0.7, 0.6, 200) < 0.025);
+  assert.ok(T.chanceP(0.4, 0.6, 200) < 0.025, 'works on the bad side too');
+  T.setData(D, 13); T.render();
+  const html = sb.document.getElementById('ihPanels').innerHTML;
+  assert.match(html, /เคยเกิด \d+ ครั้ง \(รวม \d+ สัปดาห์\)/);
+  assert.doesNotMatch(html, /NaN|undefined/);
+});
