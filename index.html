@@ -1186,6 +1186,17 @@ body{margin:0}
   #btcTab .btc-subnav button{border-color:transparent!important;color:var(--muted)!important;background:var(--panel2)!important;border-radius:999px!important;font-family:var(--disp)!important;font-weight:600}
   #btcTab .btc-subnav button:hover{color:var(--text)!important}
   #btcTab .btc-subnav button.on{color:var(--accent-hi)!important;border-color:var(--gold-line)!important;background:var(--accent-soft)!important}
+  /* ลูกศรเลื่อนแถบลัด: โผล่เฉพาะเมื่อยังมีปุ่มซ่อนอยู่ด้านนั้น */
+  .btc-subnav .sn-arrow,#btcTab .btc-subnav .sn-arrow{position:sticky;z-index:2;flex:none;align-self:stretch;width:44px;min-height:36px;padding:0;margin:-8px 0;border:0!important;border-radius:0!important;
+    display:flex;align-items:center;cursor:pointer;color:var(--text)!important;opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
+  .btc-subnav .sn-arrow.show,#btcTab .btc-subnav .sn-arrow.show{opacity:1;visibility:visible}
+  .btc-subnav .sn-prev,#btcTab .btc-subnav .sn-prev{left:-8px;margin-left:-8px;margin-right:-42px;justify-content:flex-start;padding-left:8px;
+    background:linear-gradient(90deg,light-dark(#fff,#111e33) 58%,light-dark(rgba(255,255,255,0),rgba(17,30,51,0)))!important}
+  .btc-subnav .sn-next,#btcTab .btc-subnav .sn-next{right:-8px;margin-right:-8px;margin-left:-42px;justify-content:flex-end;padding-right:8px;
+    background:linear-gradient(270deg,light-dark(#fff,#111e33) 58%,light-dark(rgba(255,255,255,0),rgba(17,30,51,0)))!important}
+  .btc-subnav .sn-arrow i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--panel);box-shadow:var(--tile-shadow);font-style:normal}
+  .btc-subnav .sn-arrow:hover i{border-color:var(--gold-line);color:var(--accent-hi)}
+  .btc-subnav .sn-arrow svg{width:14px;height:14px;display:block}
 
   /* ---------- cards ---------- */
   .card,#btcTab .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--tile-shadow);padding:22px 24px}
@@ -4044,7 +4055,33 @@ window.setHeaderStamp();
   const nav = document.getElementById(navId);
   if(!nav || !nav.querySelectorAll) return;
   const bar = document.querySelector('.tabbar');
-  const btns = Array.prototype.slice.call(nav.querySelectorAll('button'));
+  const btns = Array.prototype.slice.call(nav.querySelectorAll('button[data-sec]'));
+  // ลูกศรซ้าย/ขวา: แถบยาวเกินจอ ปุ่มท้าย ๆ ซ่อนอยู่ จึงมีลูกศรให้กดเลื่อน (โผล่เฉพาะด้านที่ยังมีปุ่มซ่อน)
+  const mkArrow = function(dir){
+    const a = document.createElement('button');
+    a.type = 'button';
+    a.className = 'sn-arrow sn-' + dir;
+    a.tabIndex = -1;
+    a.setAttribute('aria-hidden', 'true');
+    a.innerHTML = '<i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+      (dir === 'prev' ? 'M10 3 5 8l5 5' : 'M6 3l5 5-5 5') + '"/></svg></i>';
+    a.addEventListener('click', function(){
+      const step = Math.max(160, Math.round((nav.clientWidth || 300) * 0.7));
+      nav.scrollBy({ left: dir === 'prev' ? -step : step, behavior: 'smooth' });
+    });
+    return a;
+  };
+  const prevA = mkArrow('prev'), nextA = mkArrow('next');
+  if(nav.insertBefore && nav.appendChild){ nav.insertBefore(prevA, nav.firstChild); nav.appendChild(nextA); }
+  function updArrows(){
+    const max = (nav.scrollWidth || 0) - (nav.clientWidth || 0);
+    prevA.classList.toggle('show', max > 2 && nav.scrollLeft > 2);
+    nextA.classList.toggle('show', max > 2 && nav.scrollLeft < max - 2);
+  }
+  nav.addEventListener('scroll', updArrows, { passive: true });
+  window.addEventListener('resize', updArrows);
+  if(typeof ResizeObserver === 'function') new ResizeObserver(updArrows).observe(nav);
+  updArrows();
   function setOffset(){
     const h = bar && bar.offsetHeight ? bar.offsetHeight : 60;
     const st = document.documentElement.style;
@@ -4072,7 +4109,7 @@ window.setHeaderStamp();
       btns.forEach(function(b){ const t = document.getElementById(b.dataset.sec); if(t && t.getBoundingClientRect().top <= line) cur = b; });
       btns.forEach(function(b){ b.classList.toggle('on', b === cur); });
       if(cur && cur.scrollIntoView && nav.scrollWidth > nav.clientWidth){
-        const l = cur.offsetLeft - 16, r = cur.offsetLeft + cur.offsetWidth + 16;
+        const l = cur.offsetLeft - 48, r = cur.offsetLeft + cur.offsetWidth + 48;
         if(l < nav.scrollLeft || r > nav.scrollLeft + nav.clientWidth) nav.scrollTo({ left: l, behavior: 'smooth' });
       }
     });
