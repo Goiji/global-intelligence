@@ -222,6 +222,10 @@
     'tv series', 'season finale', 'episode', 'netflix series', 'album', 'concert', 'grammys?', 'oscars?', 'emmys?',
     'celebrity', 'red carpet', 'video games?', 'recipe', 'horoscope', 'museum', 'anniversary', 'reenactment',
     'historians?', 'on this day', 'obituary', 'dies at \\d+',
+    // ข่าวสัตว์/เรื่องแปลก — หลุดเข้าหมวดเพราะคำว่า conflict/killed/attack ("Escaped tiger captured in India after eight-day search")
+    // ไม่ใส่ bear/bull เพราะชนกับ bear market
+    'tig(?:er|ers|ress)', 'leopards?', 'lions?', 'lioness', 'cheetahs?', 'elephants?', 'crocodiles?', 'alligators?', 'pythons?', 'snakes?(?! island)', 'cobras?',
+    'monkeys?', 'gorillas?', 'chimpanzees?', 'pandas?', 'zoos?', 'safari', 'poach(?:er|ers|ing)', 'man-eat(?:er|ing)', 'pets?', 'pupp(?:y|ies)', 'kittens?',
     // ไลฟ์สไตล์ / บทความแนะนำ / ลิสต์ — ไม่ใช่ข่าวความเสี่ยง (เช่น "bargains in a crash", "AI-powered gadgets")
     'gadgets?', 'home office', 'house rules', 'wildlife', 'divorce', 'showrunner', 'how to', 'should you', 'what to (?:buy|watch|know)',
     'best (?:\\w+ )?(?:bargains?|buys?|deals?|stocks to buy)', 'bargains? in a', 'could (?:be|make) (?:among )?(?:the |your )?(?:best|smarter)',
@@ -672,11 +676,17 @@
   function buildNewsList(feedResults){
     const seen = new Set(), out = [];
     const now = Date.now();
+    const toks = [];
     feedResults.forEach(f => (f.items || []).forEach(it => {
       const key = storyKey(it.title);
       if(!key || seen.has(key)) return;
+      // ข่าวที่ไม่ใช้คิดคะแนน (สัตว์/กีฬา/ดีลสินค้า หรือเซิร์ฟเวอร์บอกว่านอกหมวด) ก็ไม่ต้องโชว์ใต้ชื่อหมวด
+      if(it.onTopic === false || isOffTopic(stripSource(it.title, it.source))) return;
       const ts = Date.parse(it.pubDate);
       if(isFinite(ts) && now - ts > NEWS_MAX_AGE_MS) return;   // ข่าวเก่าเกิน 48 ชม. ไม่เอา
+      const tok = headlineTokens(it.title);
+      if(toks.some(t => sameStory(t, tok))) return;              // เรื่องเดียวกันจากอีกสำนัก โชว์ครั้งเดียว
+      toks.push(tok);
       seen.add(key);
       out.push({
         cat: f.key, catLabel: f.label,

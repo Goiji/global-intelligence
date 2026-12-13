@@ -241,3 +241,30 @@ test('the World Risk Score skips unscored categories and never turns an empty re
   assert.match(src, /const pick = fresh\[0\] \|\| null;/);
   assert.match(html, /d\.worldRiskScore == null/);
 });
+
+test('animal and oddity stories are off topic (they rode into geopolitics on "conflict"/"killed")', () => {
+  for (const t of ['Escaped tiger captured in India after eight-day search', 'Escaped tiger recaptured alive in India after a week on loose',
+    'Leopard kills two villagers in human-wildlife conflict']) {
+    assert.ok(api.isOffTopic(t), t);
+    assert.equal(net(t), 0, t);
+  }
+  for (const t of ['Stocks slide deeper into bear market', 'Russia strikes Snake Island again', 'Israel launches military strikes on Lebanon']) {
+    assert.ok(!api.isOffTopic(t), t);
+  }
+});
+
+test('news list hides off-topic stories and shows a story told by two outlets only once', () => {
+  const k = html.indexOf('  const DEDUPE_STOP'), l = html.indexOf('  const SCORE_HEADLINES');
+  const a = html.indexOf('  function storyKey(title)'), b = html.indexOf('  function newsAgo(ts)');
+  // eslint-disable-next-line no-new-func
+  const { buildNewsList } = new Function('isOffTopic', 'stripSource', 'cleanHeadline',
+    html.slice(k, l) + html.slice(a, b) + '\nreturn { buildNewsList };')(api.isOffTopic, (t) => t, (t) => String(t || ''));
+  const now = new Date().toUTCString();
+  const list = buildNewsList([{ key: 'geopolitical', label: 'Geo', items: [
+    { title: 'Escaped tiger captured in India after eight-day search', pubDate: now },
+    { title: 'Iran and US resume nuclear talks in Oman', pubDate: now },
+    { title: 'Iran, US resume nuclear talks in Oman - Reuters', pubDate: now },
+    { title: 'Coup attempt reported in capital', pubDate: now, onTopic: false }
+  ] }]);
+  assert.deepEqual(list.map((x) => x.title), ['Iran and US resume nuclear talks in Oman']);
+});
