@@ -359,8 +359,9 @@
     let list = (input || []).map((x, i) => (typeof x === 'string' ? { title: x, pubDate: '', i }
         : { title: x && stripSource(x.title, x.source), pubDate: x && x.pubDate, onTopic: x && x.onTopic, i }))
       .filter(x => x.title && x.onTopic !== false && !isOffTopic(x.title));
-    const fresh = list.filter(x => { const ts = Date.parse(x.pubDate); return !isFinite(ts) || now - ts <= STALE_DAYS * 86400000; });
-    if(fresh.length) list = fresh;
+    // ข่าวเก่ากว่า 7 วันไม่นับเลย — เดิมถ้าทั้งหมวดไม่มีข่าวใหม่ จะย้อนไปใช้ข่าวเก่าทั้งชุดคิดคะแนน
+    // ทำให้หมวดที่แหล่งข่าวค้างยังมีคะแนนเหมือนเป็นของวันนี้ (หมวดที่ used = 0 ถูกตัดออกใน computeAnalysis)
+    list = list.filter(x => { const ts = Date.parse(x.pubDate); return !isFinite(ts) || now - ts <= STALE_DAYS * 86400000; });
     // เลือก 5 เรื่อง "ล่าสุด" ไม่ใช่ 5 อันแรกตามลำดับของ Google (ซึ่งเรียงตามความเกี่ยวข้อง — ข่าวขีปนาวุธตกในโปแลนด์
     // เมื่อ 3 ชม.ก่อนเคยอยู่อันดับ 9 เลยไม่ถูกนับ) ข่าวที่ไม่มีวันที่คงลำดับเดิม
     list = list.slice().sort((a, b) => ((Date.parse(b.pubDate) || 0) - (Date.parse(a.pubDate) || 0)) || (a.i - b.i));
@@ -391,9 +392,12 @@
     // หมวดที่ดึงข่าวไม่ได้ (ไม่มีพาดหัวเลย) ไม่นับ — เดิมได้ 50 แล้วถูกเฉลี่ยรวม/บันทึกลงประวัติ ทำให้คะแนนรวมกับ "จากเมื่อวาน" เพี้ยน
     const feedResults = allFeeds.filter(f => !f.listOnly && ((f.items && f.items.length) || (f.titles && f.titles.length)));
     const categories = {}, drivers = {};
-    feedResults.forEach(f => { const r = scoreCategoryDetail(f.items && f.items.length ? f.items : f.titles, null, f.q); categories[f.key] = r.score; drivers[f.key] = r.drivers; });
+    // หมวดที่ไม่มีข่าวใช้ได้ใน 7 วัน (used = 0) ไม่นับ และแสดง "–" แทนคะแนน 50 ที่ไม่ได้มาจากข่าวจริง
+    feedResults.forEach(f => { const r = scoreCategoryDetail(f.items && f.items.length ? f.items : f.titles, null, f.q); if(!r.used) return; categories[f.key] = r.score; drivers[f.key] = r.drivers; });
 
     const vals = Object.values(categories);
+    // ไม่มีหมวดไหนมีข่าวใหม่เลย → ไม่มีคะแนน (ห้ามได้ NaN แล้วตกไปเป็นป้าย RISK-ON) — refreshNews จะไม่แสดงผลนี้
+    if(!vals.length) return { worldRiskScore: null, noRecentNews: true };
     const worldRiskScore = Math.round(vals.reduce((a,b)=>a+b,0) / vals.length);
 
     let badge;
@@ -416,7 +420,7 @@
     };
 
     // Top events: highest-scoring categories' first real headline (deterministic, no AI paraphrase).
-    const sorted = [...feedResults].sort((a,b)=>categories[b.key]-categories[a.key]);
+    const sorted = feedResults.filter(f => categories[f.key] != null).sort((a,b)=>categories[b.key]-categories[a.key]);
     const usedStories = new Set();
     const topEvents = sorted.filter(f=>f.titles.length>0).map(f => {
       // ข้ามข่าวที่ไม่ได้ใช้คิดคะแนน (กีฬา/ดีลสินค้า/บทความอธิบาย) — เดิมเอาข่าวแรกของหมวดมาโชว์ ข่าวลดราคาหูฟังเลยขึ้น Top Events
@@ -424,7 +428,7 @@
       const ok = (f.items || []).filter(it => it && it.onTopic !== false && !isOffTopic(stripSource(it.title, it.source))
         && !usedStories.has(storyKey(it.title)));
       const fresh = ok.filter(it => { const ts = Date.parse(it.pubDate); return !isFinite(ts) || Date.now() - ts <= STALE_DAYS * 86400000; });
-      const pick = fresh[0] || ok[0] || null;
+      const pick = fresh[0] || null;   // ไม่ย้อนไปเอาข่าวเก่ากว่า 7 วันมาเรียกว่า "พาดหัวข่าวล่าสุด"
       if(pick) usedStories.add(storyKey(pick.title));
       return pick ? { f, pick } : null;
     }).filter(Boolean).slice(0,3).map(({ f, pick }, i)=>({
@@ -971,6 +975,10 @@
       }
       el('newsStatus').textContent = tr('กำลังวิเคราะห์ข่าว…', 'Analysing news…');
       const d = computeAnalysis(feedResults);
+      if(d.worldRiskScore == null){
+        el('newsStatus').textContent = tr('ไม่มีข่าวใหม่ใน 7 วันที่ผ่านมา — แสดงข่าวล่าสุดที่มี', 'No headlines from the last 7 days. Showing the latest available.');
+        return;
+      }
 
       const diff = await computeChangeLabel(d.worldRiskScore);
       el('riskChange').textContent = diff == null ? tr('ยังไม่มีคะแนนของเมื่อวานให้เทียบ', 'No score from yesterday to compare yet')
