@@ -192,3 +192,20 @@ test('when too few stories are on topic, filler is kept for the list but flagged
   assert.equal(items.find((i) => i.title.startsWith('Oil')).onTopic, undefined);
   assert.equal(items.find((i) => i.title.startsWith('Celebrity')).onTopic, false);
 });
+
+test('animal stories are flagged off topic from every source, even when they match a search term', async (t) => {
+  const { fromCategoryFeeds, flagOffTopic } = require('../netlify/functions/news-feed.js').__test;
+  const flagged = flagOffTopic([{ title: 'Escaped tiger captured in India after eight-day search' }, { title: 'Russia masses troops on border' },
+    { title: 'Stocks extend bear market losses' }]);
+  assert.deepEqual(flagged.map((i) => i.onTopic), [false, undefined, undefined]);
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; });
+  const rss = '<rss><channel>' +
+    '<item><title>Tiger that killed two in human-animal conflict is captured</title><pubDate>Fri, 20 Nov 2026 12:00:00 GMT</pubDate></item>' +
+    ['Russia strikes Kyiv', 'Iran talks stall', 'NATO summit opens', 'Gaza ceasefire holds'].map((x, n) =>
+      `<item><title>${x}</title><pubDate>Fri, 20 Nov 2026 0${n}:00:00 GMT</pubDate></item>`).join('') +
+    '</channel></rss>';
+  global.fetch = async () => ({ ok: true, status: 200, text: async () => rss });
+  const items = await fromCategoryFeeds('geopolitics OR conflict OR war', 'en', 'geopolitical');
+  assert.ok(!items.some((i) => /Tiger/.test(i.title)), items.map((i) => i.title).join(' | '));
+});

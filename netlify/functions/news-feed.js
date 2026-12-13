@@ -187,6 +187,17 @@ const TOPIC_TERMS = {
     'google', 'microsoft', 'apple', 'meta', 'amazon', 'tesla', 'tsmc', 'data center', 'data centers', 'tech', 'big tech', 'regulation',
     'antitrust', 'cyber', 'cyberattack', 'hack', 'hackers', 'outage', 'outages', 'ipo', 'shares', 'stocks', 'export controls', 'startup', 'funding']
 };
+// Animal and oddity stories ride into the topic lists on words like "conflict" (human-wildlife
+// conflict), "killed" or "attack", e.g. "Escaped tiger captured in India after eight-day search" under
+// geopolitics. Any story that names one of these is flagged onTopic:false whatever source it came from,
+// so the page neither lists it nor scores it. "bear"/"bull" are left out on purpose (bear market).
+const OFF_TOPIC_TERMS = ['tiger', 'tigers', 'tigress', 'leopard', 'leopards', 'lion', 'lions', 'lioness', 'cheetah', 'elephant', 'elephants',
+  'crocodile', 'crocodiles', 'alligator', 'alligators', 'python', 'pythons', 'snakes', 'cobra', 'monkey', 'monkeys', 'gorilla',
+  'chimpanzee', 'panda', 'pandas', 'zoo', 'zoos', 'wildlife', 'wild animal', 'wild animals', 'safari', 'poacher', 'poachers', 'poaching',
+  'man-eater', 'man-eating', 'shark attack', 'dog attack', 'pet', 'pets', 'puppy', 'puppies', 'kitten', 'kittens', 'escaped animal'];
+const offTopicTesters = OFF_TOPIC_TERMS.map((t) => termTester(t));
+function isOffTopicItem(it) { return offTopicTesters.some((f) => f(it.title || '')); }
+function flagOffTopic(items) { return items.map((it) => (isOffTopicItem(it) ? { ...it, onTopic: false } : it)); }
 function termTester(t) {
   if (!/^[\x00-\x7f]+$/.test(t)) return (text) => text.includes(t);
   const re = new RegExp('(?:^|[^a-z0-9])' + t.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])', 'i');
@@ -218,7 +229,7 @@ async function fromCategoryFeeds(q, lang, cat) {
   const topic = TOPIC_TERMS[cat];
   if (!strict && topic) {
     const testers = topic.map(termTester);
-    const onTopic = (it) => { const text = it.title + ' ' + it.description; return hit(it) || testers.some((f) => f(text)); };
+    const onTopic = (it) => { const text = it.title + ' ' + it.description; return !isOffTopicItem(it) && (hit(it) || testers.some((f) => f(text))); };
     const yes = ranked.filter(onTopic);
     ranked = yes.length >= MIN_ON_TOPIC ? yes : yes.concat(ranked.filter((it) => !onTopic(it)).map((it) => ({ ...it, onTopic: false })));
   }
@@ -267,7 +278,7 @@ exports.handler = async function (event) {
   const errors = [];
   for (const [name, fn] of [['google-news', fromGoogleNews], ['publisher-rss', fromCategoryFeeds], ['bing-news', fromBingNews], ['rss2json', fromRss2Json]]) {
     try {
-      const items = await fn(q, lang, cat);
+      const items = flagOffTopic(await fn(q, lang, cat));
       return json(200, { status: 'ok', source: name, query: q, lang, count: items.length, items });
     } catch (e) {
       errors.push(`${name}: ${e.message}`);
@@ -280,4 +291,4 @@ exports.handler = async function (event) {
 };
 
 // Exported for local unit testing (node --test / plain require). Netlify ignores extra exports.
-module.exports.__test = { parseRssItems, decodeEntities, stripTags, cleanText, unwrapBingLink, CATEGORY_FEEDS, STRICT_TOPICS, TOPIC_TERMS, MIN_ON_TOPIC, fromCategoryFeeds };
+module.exports.__test = { parseRssItems, decodeEntities, stripTags, cleanText, unwrapBingLink, CATEGORY_FEEDS, STRICT_TOPICS, TOPIC_TERMS, MIN_ON_TOPIC, fromCategoryFeeds, OFF_TOPIC_TERMS, isOffTopicItem, flagOffTopic };
