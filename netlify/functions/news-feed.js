@@ -163,30 +163,68 @@ const STRICT_TOPICS = {
     'economy', 'economic', 'baht', 'set index', 'stocks', 'gold', 'inflation', 'interest rate', 'bank of thailand', 'gdp', 'export', 'tariff',
     'budget', 'government', 'prime minister', 'oil', 'investment', 'investor', 'fed', 'bitcoin', 'crypto']
 };
-// The English publisher feeds are whole sections too (BBC Business carries GTA 6 sales and Airbnb
-// house rules; The Verge carries gadget round-ups), so each topic also has a relevance list. Stories
-// that match neither it nor the search terms are dropped when at least MIN_ON_TOPIC stories match;
-// otherwise they are kept to fill the list but flagged onTopic:false, and the page does not score them.
+// A story belongs to a topic only when it carries that topic's own vocabulary. Matching the search
+// words is not enough: Google answers "geopolitics OR conflict OR war" with "The Bookies Bookstore offers
+// titles from Cold War to Canada" and "tiger that killed two in human-wildlife conflict". So for every
+// source the title + summary are checked, after NEUTRAL_PHRASES ("cold war", "price war", "conflict of
+// interest", "heart attack") are blanked out, against two lists per topic:
+//   TOPIC_TERMS       strong words: one is enough ("missile", "nato", "opec", "inflation")
+//   WEAK_TOPIC_TERMS  common words that also fill local and lifestyle news ("election", "killed", "market",
+//                     "gas", "google"): two different ones are needed ("president" + "border" passes,
+//                     "Canada" + nothing does not)
+// Stories that fail are flagged onTopic:false; the page neither lists nor scores them. Publisher feeds
+// (whole sections) also drop them when at least MIN_ON_TOPIC stories pass.
 const MIN_ON_TOPIC = 4;
 const TOPIC_TERMS = {
-  geopolitical: ['war', 'military', 'missile', 'missiles', 'troops', 'nato', 'sanction', 'sanctions', 'ceasefire', 'truce', 'invasion',
-    'coup', 'election', 'president', 'prime minister', 'minister', 'government', 'diplomat', 'diplomatic', 'summit', 'border', 'attack',
-    'strike', 'strikes', 'nuclear', 'iran', 'israel', 'gaza', 'ukraine', 'russia', 'china', 'taiwan', 'korea', 'protest', 'protests',
-    'refugee', 'refugees', 'un', 'treaty', 'talks', 'drone', 'drones', 'army', 'rebels', 'killed'],
+  geopolitical: ['geopolitics', 'geopolitical', 'war', 'wars', 'warfare', 'conflict', 'military', 'missile', 'missiles', 'troops', 'nato',
+    'sanction', 'sanctions', 'ceasefire', 'cease-fire', 'truce', 'invasion', 'invade', 'invaded', 'coup', 'diplomat', 'diplomats', 'diplomatic',
+    'diplomacy', 'nuclear', 'airstrike', 'airstrikes', 'air strike', 'air strikes', 'drone strike', 'drone strikes', 'iran', 'israel', 'gaza',
+    'hamas', 'hezbollah', 'houthi', 'houthis', 'ukraine', 'kyiv', 'russia', 'kremlin', 'putin', 'zelensky', 'taiwan', 'north korea', 'pyongyang',
+    'beijing', 'refugee', 'refugees', 'united nations', 'security council', 'un', 'treaty', 'army', 'navy', 'rebels', 'militants', 'militia',
+    'insurgents', 'peace talks', 'peace deal', 'annex', 'annexation', 'martial law', 'junta', 'shelling', 'bombing', 'bombardment',
+    'hostages', 'hostage', 'genocide', 'occupied', 'separatists', 'pentagon', 'defense minister', 'foreign minister', 'secretary of state',
+    'state department', 'g7', 'g20', 'brics', 'arms deal', 'weapons', 'warship', 'warships', 'border clash', 'border clashes', 'geopolitics'],
   economic: ['fed', 'federal reserve', 'central bank', 'inflation', 'cpi', 'ppi', 'interest rate', 'interest rates', 'rate hike', 'rate cut',
-    'rates', 'gdp', 'economy', 'economic', 'economist', 'economists', 'recession', 'jobs', 'unemployment', 'payrolls', 'wages', 'retail sales',
-    'consumer spending', 'consumer prices', 'tariff', 'tariffs', 'trade', 'deficit', 'debt', 'treasury', 'budget', 'tax', 'taxes', 'boj',
-    'ecb', 'bank of england', 'bank of japan', 'imf', 'growth', 'manufacturing', 'pmi', 'housing market', 'mortgage', 'mortgages',
-    'cost of living', 'prices', 'shares', 'stocks', 'markets', 'ipo'],
-  energy: ['oil', 'crude', 'brent', 'wti', 'opec', 'gas', 'lng', 'lpg', 'energy', 'fuel', 'gasoline', 'petrol', 'diesel', 'refinery',
-    'refineries', 'pipeline', 'power grid', 'electricity', 'coal', 'nuclear', 'hormuz', 'barrel', 'barrels', 'iea', 'solar', 'wind power', 'utilities'],
-  financial: ['stock', 'stocks', 'shares', 'market', 'markets', 'wall st', 'wall street', 's&p', 'nasdaq', 'dow', 'bond', 'bonds', 'yield',
-    'yields', 'treasury', 'treasuries', 'investor', 'investors', 'ipo', 'earnings', 'bank', 'banks', 'credit', 'dollar', 'currency', 'yen',
-    'euro', 'bitcoin', 'crypto', 'gold', 'hedge fund', 'fund', 'index', 'selloff', 'sell-off', 'rally', 'fed', 'rates', 'valuation'],
-  techAi: [' ai ', 'ai', 'a.i.', 'artificial intelligence', 'chip', 'chips', 'semiconductor', 'semiconductors', 'nvidia', 'openai', 'anthropic',
-    'google', 'microsoft', 'apple', 'meta', 'amazon', 'tesla', 'tsmc', 'data center', 'data centers', 'tech', 'big tech', 'regulation',
-    'antitrust', 'cyber', 'cyberattack', 'hack', 'hackers', 'outage', 'outages', 'ipo', 'shares', 'stocks', 'export controls', 'startup', 'funding']
+    'gdp', 'economy', 'economic', 'economist', 'economists', 'recession', 'unemployment', 'payrolls', 'nonfarm', 'retail sales',
+    'consumer spending', 'consumer prices', 'tariff', 'tariffs', 'trade deficit', 'trade war', 'treasury', 'boj', 'ecb', 'bank of england',
+    'bank of japan', 'imf', 'world bank', 'manufacturing', 'pmi', 'housing market', 'mortgage rates', 'cost of living', 'jobless claims',
+    'labor market', 'job market', 'powell', 'shares', 'stocks', 'ipo', 'stagflation', 'deflation', 'fiscal', 'monetary policy', 'national debt', 'debt ceiling'],
+  energy: ['oil', 'crude', 'brent', 'wti', 'opec', 'opec+', 'lng', 'lpg', 'natural gas', 'gasoline', 'petrol', 'diesel', 'refinery',
+    'refineries', 'pipeline', 'pipelines', 'power grid', 'hormuz', 'barrel', 'barrels', 'iea', 'oilfield', 'oil field', 'drilling', 'shale',
+    'energy crisis', 'energy prices', 'energy security', 'energy policy', 'opec', 'tanker', 'tankers', 'electricity prices', 'power prices'],
+  financial: ['stock market', 'stocks', 'wall st', 'wall street', 's&p', 's&p 500', 'nasdaq', 'dow', 'dow jones', 'bond', 'bonds', 'yield', 'yields',
+    'treasuries', 'investor', 'investors', 'ipo', 'earnings', 'hedge fund', 'hedge funds', 'selloff', 'sell-off', 'equities', 'futures',
+    'bitcoin', 'crypto', 'forex', 'dollar', 'yen', 'valuation', 'valuations', 'sec', 'shareholders', 'bull market', 'bear market', 'etf', 'etfs'],
+  techAi: ['ai', 'a.i.', 'artificial intelligence', 'chip', 'chips', 'chipmaker', 'semiconductor', 'semiconductors', 'nvidia', 'openai',
+    'anthropic', 'chatgpt', 'llm', 'tsmc', 'data center', 'data centers', 'big tech', 'tech industry', 'antitrust', 'cyberattack',
+    'cyberattacks', 'cybersecurity', 'hackers', 'ransomware', 'export controls', 'machine learning', 'quantum computing', 'gpu', 'gpus',
+    'silicon valley', 'robotics', 'deepmind', 'gemini', 'copilot']
 };
+const WEAK_TOPIC_TERMS = {
+  geopolitical: ['election', 'elections', 'president', 'prime minister', 'minister', 'government', 'parliament', 'summit', 'border',
+    'attack', 'attacks', 'strike', 'strikes', 'protest', 'protests', 'talks', 'killed', 'drone', 'drones', 'china', 'korea', 'india', 'pakistan',
+    'syria', 'lebanon', 'iraq', 'yemen', 'venezuela', 'cuba', 'sudan', 'europe', 'eu', 'canada', 'mexico', 'japan', 'turkey', 'saudi',
+    'trump', 'biden', 'xi', 'modi', 'tensions', 'crisis', 'security', 'foreign', 'allies', 'ally', 'regime', 'opposition', 'unrest', 'violence'],
+  economic: ['rates', 'prices', 'growth', 'trade', 'tax', 'taxes', 'debt', 'deficit', 'budget', 'jobs', 'wages', 'spending', 'consumers',
+    'markets', 'mortgage', 'mortgages', 'housing', 'exports', 'imports'],
+  energy: ['gas', 'energy', 'fuel', 'power', 'electricity', 'coal', 'nuclear', 'solar', 'wind power', 'utilities', 'utility', 'prices',
+    'supply', 'output', 'production', 'exports', 'sanctions', 'iran', 'russia', 'saudi'],
+  financial: ['stock', 'shares', 'market', 'markets', 'bank', 'banks', 'credit', 'currency', 'euro', 'gold', 'fund', 'funds', 'index',
+    'rally', 'fed', 'rates', 'treasury', 'debt', 'profit', 'revenue', 'trading', 'traders', 'price', 'prices'],
+  techAi: ['tech', 'google', 'microsoft', 'apple', 'meta', 'amazon', 'tesla', 'regulation', 'cyber', 'hack', 'outage', 'outages', 'shares',
+    'stocks', 'startup', 'startups', 'funding', 'software', 'model', 'models', 'robot', 'robots', 'computing', 'cloud', 'platform', 'app']
+};
+// Phrases that only look like a topic word. Blanked out before matching (both lists, every topic).
+const NEUTRAL_PHRASES = new RegExp('(?:^|[^a-z0-9])(?:' + [
+  'cold war', 'cold war era', 'war of \\d{4}', 'world war (?:i|ii|one|two|1|2)', 'civil war (?:era|history|battlefield|reenactment)',
+  'star wars', '(?:price|bidding|culture|console|streaming|talent|format|flame|turf|pillow|water|snowball|word|bake[- ]off) wars?',
+  'war chest', 'war room', 'war on (?:drugs|poverty|cancer|christmas|fun)', 'love and war', 'tug of war', 'war horse', 'war of words',
+  'conflicts? of interest', 'human[- ](?:wildlife|animal) conflict', 'heart attacks?', 'panic attacks?', 'shark attacks?', 'dog attacks?',
+  'asthma attacks?', 'strikes? (?:a|an) (?:deal|balance|chord|tone|pose)', 'lightning strikes?', 'strikes? out', 'strike gold',
+  'bowling strike', 'nuclear family', 'army of', 'navy blue', 'gas station', 'power couple', 'power ranking', 'power rankings',
+  'oil painting', 'olive oil', 'essential oils?', 'coconut oil', 'fish oil', 'stock up', 'chicken stock', 'stock photos?', 'apple pie',
+  'bond (?:film|movie|girl)', 'james bond', 'yield to', 'chip in', 'chocolate chips?', 'potato chips?', 'meta description'
+].join('|') + ')(?![a-z0-9])', 'gi');
 // Animal and oddity stories ride into the topic lists on words like "conflict" (human-wildlife
 // conflict), "killed" or "attack", e.g. "Escaped tiger captured in India after eight-day search" under
 // geopolitics. Any story that names one of these is flagged onTopic:false whatever source it came from,
@@ -197,7 +235,23 @@ const OFF_TOPIC_TERMS = ['tiger', 'tigers', 'tigress', 'leopard', 'leopards', 'l
   'man-eater', 'man-eating', 'shark attack', 'dog attack', 'pet', 'pets', 'puppy', 'puppies', 'kitten', 'kittens', 'escaped animal'];
 const offTopicTesters = OFF_TOPIC_TERMS.map((t) => termTester(t));
 function isOffTopicItem(it) { return offTopicTesters.some((f) => f(it.title || '')); }
-function flagOffTopic(items) { return items.map((it) => (isOffTopicItem(it) ? { ...it, onTopic: false } : it)); }
+const topicTesters = {};
+function testersFor(cat) {
+  if (!topicTesters[cat]) topicTesters[cat] = { strong: (TOPIC_TERMS[cat] || []).map(termTester), weak: (WEAK_TOPIC_TERMS[cat] || []).map(termTester) };
+  return topicTesters[cat];
+}
+// true / false for topics that have term lists, null for topics that do not (Thai: STRICT_TOPICS instead)
+function isRelevant(it, cat) {
+  if (isOffTopicItem(it)) return false;
+  if (!TOPIC_TERMS[cat]) return null;
+  const text = ' ' + ((it.title || '') + ' ' + (it.description || '')).replace(/[‘’]/g, "'").replace(NEUTRAL_PHRASES, ' ~ ') + ' ';
+  const t = testersFor(cat);
+  if (t.strong.some((f) => f(text))) return true;
+  let weak = 0;
+  for (const f of t.weak) if (f(text) && ++weak >= 2) return true;
+  return false;
+}
+function flagOffTopic(items, cat) { return items.map((it) => (isRelevant(it, cat) === false ? { ...it, onTopic: false } : it)); }
 function termTester(t) {
   if (!/^[\x00-\x7f]+$/.test(t)) return (text) => text.includes(t);
   const re = new RegExp('(?:^|[^a-z0-9])' + t.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])', 'i');
@@ -228,8 +282,7 @@ async function fromCategoryFeeds(q, lang, cat) {
   const strict = STRICT_TOPICS[cat];
   const topic = TOPIC_TERMS[cat];
   if (!strict && topic) {
-    const testers = topic.map(termTester);
-    const onTopic = (it) => { const text = it.title + ' ' + it.description; return !isOffTopicItem(it) && (hit(it) || testers.some((f) => f(text))); };
+    const onTopic = (it) => isRelevant(it, cat);
     const yes = ranked.filter(onTopic);
     ranked = yes.length >= MIN_ON_TOPIC ? yes : yes.concat(ranked.filter((it) => !onTopic(it)).map((it) => ({ ...it, onTopic: false })));
   }
@@ -278,7 +331,7 @@ exports.handler = async function (event) {
   const errors = [];
   for (const [name, fn] of [['google-news', fromGoogleNews], ['publisher-rss', fromCategoryFeeds], ['bing-news', fromBingNews], ['rss2json', fromRss2Json]]) {
     try {
-      const items = flagOffTopic(await fn(q, lang, cat));
+      const items = flagOffTopic(await fn(q, lang, cat), cat);
       return json(200, { status: 'ok', source: name, query: q, lang, count: items.length, items });
     } catch (e) {
       errors.push(`${name}: ${e.message}`);
@@ -291,4 +344,4 @@ exports.handler = async function (event) {
 };
 
 // Exported for local unit testing (node --test / plain require). Netlify ignores extra exports.
-module.exports.__test = { parseRssItems, decodeEntities, stripTags, cleanText, unwrapBingLink, CATEGORY_FEEDS, STRICT_TOPICS, TOPIC_TERMS, MIN_ON_TOPIC, fromCategoryFeeds, OFF_TOPIC_TERMS, isOffTopicItem, flagOffTopic };
+module.exports.__test = { parseRssItems, decodeEntities, stripTags, cleanText, unwrapBingLink, CATEGORY_FEEDS, STRICT_TOPICS, TOPIC_TERMS, MIN_ON_TOPIC, fromCategoryFeeds, OFF_TOPIC_TERMS, isOffTopicItem, flagOffTopic, isRelevant, WEAK_TOPIC_TERMS };
