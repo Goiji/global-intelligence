@@ -209,3 +209,17 @@ test('animal stories are flagged off topic from every source, even when they mat
   const items = await fromCategoryFeeds('geopolitics OR conflict OR war', 'en', 'geopolitical');
   assert.ok(!items.some((i) => /Tiger/.test(i.title)), items.map((i) => i.title).join(' | '));
 });
+
+test('a story needs its topic\'s own words, not just the search words, from every source', () => {
+  const { isRelevant, flagOffTopic } = require('../netlify/functions/news-feed.js').__test;
+  const yes = [['geopolitical', 'Russia strikes Kyiv overnight'], ['geopolitical', 'Thailand and Cambodia clash at border, president warns'],
+    ['geopolitical', 'Trump says talks with Xi went well'], ['economic', 'Fed holds rates steady'], ['energy', 'Oil prices climb as OPEC+ cuts'],
+    ['financial', 'Wall Street ends higher as yields fall'], ['techAi', 'Nvidia unveils new AI chip']];
+  const no = [['geopolitical', 'The Bookies Bookstore offers titles from Cold War to Canada'], ['geopolitical', 'Local school board election heats up'],
+    ['geopolitical', 'Escaped tiger recaptured alive in India after a week on loose'], ['geopolitical', 'Senator resigns over conflict of interest'],
+    ['economic', 'Best pizza places in Denver'], ['energy', 'Olive oil prices soar in Spain'], ['financial', 'Retailers brace for holiday price war']];
+  for (const [c, t] of yes) assert.equal(isRelevant({ title: t }, c), true, t);
+  for (const [c, t] of no) assert.equal(isRelevant({ title: t }, c), false, t);
+  assert.equal(isRelevant({ title: 'ราคาทองวันนี้' }, 'thai'), null, 'Thai keeps its own STRICT_TOPICS list');
+  assert.deepEqual(flagOffTopic([{ title: 'The Bookies Bookstore offers titles from Cold War to Canada' }], 'geopolitical')[0].onTopic, false);
+});
