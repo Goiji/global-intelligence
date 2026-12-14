@@ -166,7 +166,7 @@ const STRICT_TOPICS = {
 // A story belongs to a topic only when it carries that topic's own vocabulary. Matching the search
 // words is not enough: Google answers "geopolitics OR conflict OR war" with "The Bookies Bookstore offers
 // titles from Cold War to Canada" and "tiger that killed two in human-wildlife conflict". So for every
-// source the title + summary are checked, after NEUTRAL_PHRASES ("cold war", "price war", "conflict of
+// source the headline is checked (not the summary, see isRelevant), after NEUTRAL_PHRASES ("cold war", "price war", "conflict of
 // interest", "heart attack") are blanked out, against two lists per topic:
 //   TOPIC_TERMS       strong words: one is enough ("missile", "nato", "opec", "inflation")
 //   WEAK_TOPIC_TERMS  common words that also fill local and lifestyle news ("election", "killed", "market",
@@ -241,15 +241,26 @@ function testersFor(cat) {
   return topicTesters[cat];
 }
 // true / false for topics that have term lists, null for topics that do not (Thai: STRICT_TOPICS instead)
+// The headline alone decides. Bing / rss2json summaries are long snippets that mention "war" or
+// "government" in passing ("The Bookies Bookstore offers titles from Cold War to Canada" passed on its
+// summary after the first version of this check), so the summary is not used.
+const neutral = (s) => ' ' + String(s || '').replace(/[‘’]/g, "'").replace(NEUTRAL_PHRASES, ' ~ ') + ' ';
+// Company / investor stories that only mention a war as background ("BP … what it'll do with its Iran war
+// windfall") are market news, not geopolitics, unless the headline also reports something happening.
+const BUSINESS_HEADLINE = /(?:^|[^a-z])(?:investors?|shareholders?|takeover|earnings|shares|stocks?|windfall|profits?|revenues?|ceo|dividends?|buybacks?|ipo|valuation|analysts?)(?![a-z])/i;
+const GEO_EVENT_TERMS = ['military', 'missile', 'missiles', 'troops', 'sanction', 'sanctions', 'ceasefire', 'cease-fire', 'truce', 'invasion',
+  'invade', 'invades', 'coup', 'airstrike', 'airstrikes', 'air strike', 'air strikes', 'strike', 'strikes', 'attack', 'attacks', 'shelling',
+  'bombing', 'hostages', 'nato', 'treaty', 'peace talks', 'peace deal', 'martial law', 'annex', 'blockade', 'embargo', 'escalation',
+  'escalates', 'clash', 'clashes', 'seize', 'seizes', 'seized'].map(termTester);
 function isRelevant(it, cat) {
   if (isOffTopicItem(it)) return false;
   if (!TOPIC_TERMS[cat]) return null;
-  const text = ' ' + ((it.title || '') + ' ' + (it.description || '')).replace(/[‘’]/g, "'").replace(NEUTRAL_PHRASES, ' ~ ') + ' ';
+  const title = neutral(it.title);
   const t = testersFor(cat);
-  if (t.strong.some((f) => f(text))) return true;
-  let weak = 0;
-  for (const f of t.weak) if (f(text) && ++weak >= 2) return true;
-  return false;
+  const strongTitle = t.strong.some((f) => f(title));
+  const weakTitle = t.weak.filter((f) => f(title)).length;
+  if (cat === 'geopolitical' && BUSINESS_HEADLINE.test(title) && !GEO_EVENT_TERMS.some((f) => f(title))) return false;
+  return strongTitle || weakTitle >= 2;
 }
 function flagOffTopic(items, cat) { return items.map((it) => (isRelevant(it, cat) === false ? { ...it, onTopic: false } : it)); }
 function termTester(t) {

@@ -223,3 +223,14 @@ test('a story needs its topic\'s own words, not just the search words, from ever
   assert.equal(isRelevant({ title: 'ราคาทองวันนี้' }, 'thai'), null, 'Thai keeps its own STRICT_TOPICS list');
   assert.deepEqual(flagOffTopic([{ title: 'The Bookies Bookstore offers titles from Cold War to Canada' }], 'geopolitical')[0].onTopic, false);
 });
+
+test('the headline decides: a summary that mentions war does not pull a bookstore into geopolitics, and company stories about a war windfall stay out', () => {
+  const { isRelevant } = require('../netlify/functions/news-feed.js').__test;
+  assert.equal(isRelevant({ title: 'The Bookies Bookstore offers titles from Cold War to Canada',
+    description: 'The Denver bookstore stocks books on war, government, diplomacy and history' }, 'geopolitical'), false);
+  assert.equal(isRelevant({ title: 'BP weathered takeover talk. Now investors want to know what it’ll do with its Iran war windfall' }, 'geopolitical'), false);
+  assert.equal(isRelevant({ title: 'Defense stocks rise as Russia war drags on' }, 'geopolitical'), false);
+  assert.equal(isRelevant({ title: 'Oil stocks jump as Israel strikes Iran' }, 'geopolitical'), true);
+  assert.equal(isRelevant({ title: 'Ukraine war briefing: Putin agrees to holiday ceasefire and prisoner swap in ‘constructive’ Trump call' }, 'geopolitical'), true);
+  assert.equal(isRelevant({ title: 'Dozens killed in Sudan as fighting spreads' }, 'geopolitical'), true);
+});
