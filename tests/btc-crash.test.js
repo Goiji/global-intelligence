@@ -58,3 +58,15 @@ test('crRender fills the table, list, points and note; section is in the page an
   assert.match(HTML, /id="btGrpCr"/);
   assert.match(HTML, /btCrashActivate\(\)/);
 });
+
+test('month view: counts by month and labels months', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const t = sb.__crTest, el = (id) => sb.document.getElementById(id).innerHTML;
+  const P = series(); P.binanceFrom = '2020-01-01';
+  const S = t.crStats(P, 1, 2020, 2020);
+  assert.deepEqual(Array.from(S.rows[0].mo), [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  t.opt.by = 'mo'; t.opt.y0 = 2011; t.opt.y1 = 2030; t.crRender(P);
+  assert.match(el('crTable'), /ม\.ค\.|Jan/); assert.match(el('crTable'), /ธ\.ค\.|Dec/);
+  assert.match(el('crList'), /กุมภาพันธ์|February/);
+  assert.match(el('crPoints'), /เดือน|in January/);
+});
