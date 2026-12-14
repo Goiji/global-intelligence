@@ -2,6 +2,7 @@
 // สคริปต์อื่นส่งค่าเข้ามาทาง window.GI_SIG แล้วเรียก window.giAllocUpdate(key):
 //   overview.js → markets (ซีรีส์ตลาดสหรัฐฯ ทั้งชุด), extra (Real yield / Breakeven / ISM / GDP / JOLTS / Sahm / UMich / สต็อกน้ำมัน)
 //   btc.js      → btcScore, dvol, etf, stable, gex
+//   bank-stocks.js → banks (หุ้นธนาคาร BKX / KRE เทียบ S&P 500)
 //   treasury-auctions.js → auction (ผลประมูลพันธบัตรสหรัฐ คะแนนเฉลี่ย 30 วัน)
 //   btc-onchain.js → pi (Pi Cycle Top: ดึงเฉพาะราคารายวันหลังหน้าโหลด แม้ยังไม่เปิดแท็บ BTC)
 //                    cot (รายงาน COT ของ CFTC: ฟิวเจอร์ส BTC ใน CME ดึงหลังหน้าโหลดเช่นกัน)
@@ -79,6 +80,8 @@
       const pick = (k) => (C[k] && isNum(C[k].v) ? { v: C[k].v, ch: isNum(C[k].ch1m) ? C[k].ch1m : null } : null);
       s.credit = { ccc: pick('ccc'), b: pick('b'), bb: pick('bb'), bbb: pick('bbb') };
     }
+    const B = G.banks;
+    if(B && isNum(B.v)) s.banks = { v: B.v, ma: isNum(B.ma) ? B.ma : null, dd: isNum(B.dd) ? B.dd : null, rel: isNum(B.rel) ? B.rel : null, kre: isNum(B.kre) ? B.kre : null };
     const A = G.auction;
     if(A && A.overall && isNum(A.overall.score)) s.auction = { v: A.overall.score, n: A.overall.n, latest: A.latest || null };
     const cape = lat('cape'), buf = lat('buffett');
@@ -256,6 +259,22 @@
         else if(ease){ o.next = { spx: 1, tech: 1, btc: 1, bond: -1 }; o.nextWhy = tr('BB และ BBB แคบลงพร้อมกันใน 1 เดือน: บริษัทกลับมากู้ง่ายขึ้น', 'BB and BBB both narrowed over the month: borrowing is getting easier'); }
         else if((isNum(ccc.ch) && ccc.ch >= 1) || (isNum(b.ch) && b.ch >= 0.75)) o.nextWhy = tr('CCC หรือ B ถ่างแรง แต่ BB และ BBB ยังไม่ตาม: ตึงเฉพาะกลุ่มอ่อนแอ ยังไม่ลาม', 'CCC or B widened sharply but BB and BBB have not followed: tight in weak companies only');
         else o.nextWhy = isNum(bb.ch) ? tr('ไม่มีกลุ่มไหนถ่างแรงใน 1 เดือน', 'no group widened sharply in a month') : tr('ยังไม่มีค่าย้อนหลัง 1 เดือน', 'no 1-month history yet');
+        return o;
+      } },
+    // เกณฑ์ตรงกับข้อความสรุปบนการ์ด (assess ใน js/bank-stocks.js: rel 5 จุด · dd 20% · KRE 15%)
+    { key: 'banks', go: 'bankCard', name: tr('หุ้นธนาคารสหรัฐ (BKX)', 'US bank stocks (BKX)'),
+      watch: { now: ['spx', 'tech', 'btc'], next: ['spx', 'tech', 'btc', 'bond'] },
+      read(x){
+        const below = isNum(x.ma) && x.v < x.ma;
+        const o = { txt: 'BKX ' + x.v.toFixed(2) + (isNum(x.rel) ? tr(' · เทียบ S&P 1 เดือน ', ' · vs S&P 1 month ') + sgn(x.rel, 1) + tr(' จุด', ' pts') : '') };
+        if(isNum(x.dd) && x.dd <= -20){ o.now = { spx: -1, tech: -1, btc: -1 }; o.nowWhy = tr('ต่ำกว่าจุดสูงสุด 1 ปีเกิน 20%: ตลาดกังวลเรื่องธนาคาร', 'more than 20% below the 1-year high: the market is worried about banks'); }
+        else if(isNum(x.kre) && x.kre <= -15){ o.now = { spx: -1, tech: -1, btc: -1 }; o.nowWhy = tr('ธนาคารภูมิภาค (KRE) ลง 15% ขึ้นไปใน 1 เดือน: คล้ายช่วงแบงก์ล้มปี 2023', 'regional banks (KRE) down 15% or more in a month: like the 2023 bank failures'); }
+        else if(below){ o.now = { spx: -1, tech: -1, btc: -1 }; o.nowWhy = tr('อยู่ใต้เส้นเฉลี่ย 200 วัน: แนวโน้มหุ้นธนาคารอ่อน', 'below the 200-day average: banks are in a weak trend'); }
+        else if(isNum(x.ma)){ o.now = { spx: 1 }; o.nowWhy = tr('อยู่เหนือเส้นเฉลี่ย 200 วัน: ธนาคารแข็งแรง ปล่อยกู้ได้ปกติ', 'above the 200-day average: banks are healthy and lending normally'); }
+        else o.nowWhy = tr('ยังไม่มีเส้นเฉลี่ย 200 วัน', 'no 200-day average yet');
+        if(isNum(x.rel) && x.rel <= -5){ o.next = { spx: -1, tech: -1, btc: -1, bond: 1 }; o.nextWhy = tr('แพ้ S&P 500 ตั้งแต่ 5 จุดขึ้นไปใน 1 เดือน: หุ้นธนาคารมักร่วงก่อนตอนตลาดเริ่มกลัว', 'lagging the S&P 500 by 5 points or more in a month: banks often fall first when fear starts'); }
+        else if(isNum(x.rel) && x.rel >= 5){ o.next = { spx: 1, tech: 1, btc: 1, bond: -1 }; o.nextWhy = tr('ชนะ S&P 500 ตั้งแต่ 5 จุดขึ้นไปใน 1 เดือน: ตลาดมั่นใจในเศรษฐกิจ', 'beating the S&P 500 by 5 points or more in a month: confidence in the economy'); }
+        else o.nextWhy = isNum(x.rel) ? tr('วิ่งพอ ๆ กับตลาดใน 1 เดือน', 'moving with the market this month') : tr('ยังไม่มีค่าย้อนหลัง 1 เดือน', 'no 1-month history yet');
         return o;
       } },
     { key: 'auction', go: 'auctionCard', name: tr('ผลประมูลพันธบัตรสหรัฐ', 'US Treasury auctions'),

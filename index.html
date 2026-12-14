@@ -86,7 +86,7 @@
 // เพราะพวกนั้นมีแหล่งสำรองสดของตัวเองที่ดีกว่าราคาเก่า และไม่ใช้กับ visitors (เขียนข้อมูล)
 (function(){
   if(typeof window === 'undefined' || typeof window.fetch !== 'function' || typeof Response !== 'function') return;
-  var CACHED = /^\/\.netlify\/functions\/(fred-data|markets|credit-spreads|treasury-auctions|econ-extra|consensus|calendar|etf-flow|stablecoins|news-feed|capital-markets|country-profiles|btc-mining|us-gainers)\/?(\?|$)/;
+  var CACHED = /^\/\.netlify\/functions\/(fred-data|markets|credit-spreads|bank-stocks|treasury-auctions|econ-extra|consensus|calendar|etf-flow|stablecoins|news-feed|capital-markets|country-profiles|btc-mining|us-gainers)\/?(\?|$)/;
   var MAX_AGE = 3 * 86400000;
   var orig = window.fetch.bind(window);
   window.fetch = function(input, init){
@@ -881,6 +881,13 @@ body{margin:0}
   .cs-verdict.w{border-left-color:var(--warn)} .cs-verdict.w b{color:var(--warn)}
   .cs-verdict.r{border-left-color:var(--bad)} .cs-verdict.r b{color:var(--bad)}
   .cs-verdict small{color:var(--muted);font-size:12px}
+  /* 🏦 หุ้นธนาคารสหรัฐ (#bankCard) — ใช้ .cs-* ร่วมกับการ์ดหุ้นกู้ */
+  #bankCard{--ug-hi:var(--accent)}
+  #bankCard .cs-chip{cursor:default}
+  #bankCard .cs-chip .k{font-weight:600}
+  .bk-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:0 0 6px}
+  .bk-legend i{display:inline-block;width:14px;height:0;border-top:2px solid var(--c);vertical-align:middle;margin-right:6px}
+  .bk-legend i.dash{border-top-style:dashed}
   /* 🏛️ ผลประมูลพันธบัตรรัฐบาลสหรัฐ (#auctionCard) */
   .ta-head{font-size:13px;color:var(--muted);margin:0 0 8px}
   .ta-head b{color:var(--text);font-size:15px}
@@ -1377,6 +1384,7 @@ body{margin:0}
   <button type="button" data-sec="pricesCard" data-en="Prices">ราคา</button>
   <button type="button" data-sec="ovUs" data-en="US markets">ตลาดสหรัฐฯ</button>
   <button type="button" data-sec="creditCard" data-en="Bond spreads">หุ้นกู้</button>
+  <button type="button" data-sec="bankCard" data-en="Bank stocks">หุ้นธนาคาร</button>
   <button type="button" data-sec="ovFed" data-en="Fed &amp; economy">Fed &amp; เศรษฐกิจ</button>
   <button type="button" data-sec="ovCal" data-en="Calendar">ปฏิทิน</button>
   <button type="button" data-sec="ovBrief" data-en="Morning brief">สรุปเช้านี้</button>
@@ -1729,6 +1737,34 @@ body{margin:0}
 <div class="cs-chart" id="csChart"><div class="cs-hover" id="csHover" hidden></div></div>
 <div class="src-warn" id="csWarn"></div>
 <details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="csNote" data-en="FRED, ICE BofA option-adjusted spreads: CCC & lower (BAMLH0A3HYC) · B (BAMLH0A2HYB) · BB (BAMLH0A1HYBB) · BBB (BAMLC0A4CBBB) · whole high-yield index (BAMLH0A0HYM2) · daily close, out the next morning, so about a day behind the market · chart drawn with TradingView Lightweight Charts">FRED ส่วนต่างหุ้นกู้ของ ICE BofA: CCC ลงไป (BAMLH0A3HYC) · B (BAMLH0A2HYB) · BB (BAMLH0A1HYBB) · BBB (BAMLC0A4CBBB) · ดัชนีหุ้นกู้ HY ทั้งหมด (BAMLH0A0HYM2) · ราคาปิดรายวัน ออกเช้าวันถัดไป จึงช้ากว่าตลาดราว 1 วัน · วาดกราฟด้วย TradingView Lightweight Charts</div></details>
+</section>
+<section class="card full" id="bankCard">
+<h2>🏦 <span data-en="US bank stocks (BKX)">หุ้นธนาคารสหรัฐ (BKX)</span> <span class="h-en" data-en="Banks often fall first when the market starts to worry">หุ้นธนาคารมักร่วงก่อน ตอนตลาดเริ่มกังวล</span> <div class="tip"><button type="button" class="tip-btn" aria-label="การ์ดนี้อ่านยังไง" data-en-aria="How to read this card" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+<p><b data-en="What it is:">คืออะไร:</b> <span data-en="BKX = the KBW Nasdaq Bank Index, the share prices of 24 big US banks · KRE = a fund of smaller regional banks · both are compared with the S&amp;P 500 (the whole market)">BKX = ดัชนีราคาหุ้นธนาคารใหญ่ของสหรัฐ 24 แห่ง (KBW Nasdaq Bank Index) · KRE = กองทุนหุ้นธนาคารขนาดกลางและเล็ก (ธนาคารภูมิภาค) · ทั้งคู่เทียบกับ S&amp;P 500 (ทั้งตลาด)</span></p>
+<p><b data-en="Why it matters:">ทำไมต้องดู:</b> <span data-en="banks earn from lending, so their shares fall first when people fear bad loans or deposits leaving (for example the US bank failures of March 2023) · weak banks lend less, which slows the economy and hurts stocks and BTC">ธนาคารหากินกับการปล่อยกู้ เวลาคนกลัวหนี้เสียหรือกลัวคนถอนเงินฝาก หุ้นธนาคารจะร่วงก่อน (เช่นตอนแบงก์สหรัฐล้มเดือนมีนาคม 2023) · ธนาคารอ่อนแอจะปล่อยกู้น้อยลง เศรษฐกิจชะลอ หุ้นและ BTC มักโดนตาม</span></p>
+<p><b data-en="How to read it:">อ่านยังไง:</b> <span data-en="green = above the 200-day average and moving with the market · amber = below the 200-day average, or lagging the S&amp;P 500 by 5 points or more in a month · red = lagging by 5 points and below the average, or 20% or more below the 1-year high, or KRE down 15% or more in a month">เขียว = อยู่เหนือเส้นเฉลี่ย 200 วัน และวิ่งพอ ๆ กับตลาด · เหลือง = อยู่ใต้เส้นเฉลี่ย 200 วัน หรือแพ้ S&amp;P 500 ตั้งแต่ 5 จุดใน 1 เดือน · แดง = แพ้ตลาด 5 จุดและอยู่ใต้เส้นเฉลี่ย หรือต่ำกว่าจุดสูงสุด 1 ปีเกิน 20% หรือ KRE ลง 15% ขึ้นไปใน 1 เดือน</span></p>
+<p><b data-en="Using the chart:">ใช้กราฟ:</b> <span data-en="BKX price = the index with its 200-day average · vs market = BKX, KRE and the S&amp;P 500 as % change from the left edge of the chart · scroll or pinch to zoom, drag to move back in time">ราคา BKX = ดัชนีพร้อมเส้นเฉลี่ย 200 วัน · เทียบตลาด = BKX, KRE และ S&amp;P 500 เป็น % เปลี่ยนแปลงจากขอบซ้ายของกราฟ · เลื่อนลูกกลิ้งหรือถ่างสองนิ้วเพื่อซูม ลากเพื่อดูย้อนหลัง</span></p>
+<p><b data-en="Good to know:">ควรรู้:</b> <span data-en="daily closes plus today's price, at least ~15 minutes behind (not real time) · '1 month' = the last 30 days">ราคาปิดรายวันบวกราคาวันนี้ ช้ากว่าตลาดราว 15 นาทีขึ้นไป (ไม่ใช่เรียลไทม์) · "1 เดือน" = 30 วันล่าสุด</span></p>
+</div></div></h2>
+<div class="cs-verdict" id="bkVerdict" data-en="Loading…">กำลังโหลด…</div>
+<div class="cs-chips" id="bkTiles"></div>
+<div class="cs-tools">
+  <div class="ug-seg" id="bkView" role="group" aria-label="มุมมองกราฟ" data-en-aria="Chart view">
+    <button type="button" data-v="price" aria-pressed="true" data-en="BKX price">ราคา BKX</button>
+    <button type="button" data-v="cmp" aria-pressed="false" data-en="vs market %">เทียบตลาด %</button>
+  </div>
+  <div class="ug-seg" id="bkRange" role="group" aria-label="ช่วงเวลา" data-en-aria="Period">
+    <button type="button" data-r="3m" aria-pressed="false">3M</button>
+    <button type="button" data-r="6m" aria-pressed="false">6M</button>
+    <button type="button" data-r="1y" aria-pressed="true">1Y</button>
+    <button type="button" data-r="3y" aria-pressed="false">3Y</button>
+    <button type="button" data-r="all" aria-pressed="false" data-en="5Y">5 ปี</button>
+  </div>
+</div>
+<div class="bk-legend" id="bkLegend"></div>
+<div class="cs-chart" id="bkChart"><div class="cs-hover" id="bkHover" hidden></div></div>
+<div class="src-warn" id="bkWarn"></div>
+<details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="bkNote" data-en="Yahoo Finance daily closes for 5 years: KBW Nasdaq Bank Index (^BKX) · SPDR S&amp;P Regional Banking ETF (KRE) · S&amp;P 500 (^GSPC) · 200-day average = the mean of the last 200 closes · chart drawn with TradingView Lightweight Charts">Yahoo Finance ราคาปิดรายวัน 5 ปี: ดัชนีหุ้นธนาคาร KBW Nasdaq (^BKX) · กองทุนธนาคารภูมิภาค SPDR S&amp;P Regional Banking (KRE) · S&amp;P 500 (^GSPC) · เส้นเฉลี่ย 200 วัน = ค่าเฉลี่ยราคาปิด 200 วันล่าสุด · วาดกราฟด้วย TradingView Lightweight Charts</div></details>
 </section>
 
 
@@ -2157,10 +2193,11 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=445787a3da"></script>
-<script src="js/site-news.js?v=a74a53947c"></script>
+<script src="js/site-news.js?v=cf52518b12"></script>
 <script src="js/alerts.js?v=403d78952d"></script>
-<script src="js/allocation.js?v=fff9eff40e"></script>
+<script src="js/allocation.js?v=66f68d76b5"></script>
 <script src="js/credit-spreads.js?v=36e3a48560"></script>
+<script src="js/bank-stocks.js?v=318b5df177"></script>
 <script src="js/treasury-auctions.js?v=c31d9d8425"></script>
 
 </section>
