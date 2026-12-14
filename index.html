@@ -2146,7 +2146,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=ee8b19c1d7"></script>
-<script src="js/site-news.js?v=1e5139e173"></script>
+<script src="js/site-news.js?v=32f9b7feac"></script>
 <script src="js/alerts.js?v=403d78952d"></script>
 <script src="js/allocation.js?v=fff9eff40e"></script>
 <script src="js/credit-spreads.js?v=248169d182"></script>
@@ -2287,6 +2287,22 @@ window.setHeaderStamp();
   #backtestTab .cy-tile.nexthi{border-color:light-dark(rgba(192,54,44,0.45),rgba(255,122,110,0.45))} #backtestTab .cy-tile.nexthi b{color:light-dark(#a32d24,#ffa49b)}
   #backtestTab .cy-h3{margin:16px 0 4px;font-size:15px}
   #backtestTab .cy-caveat{margin:4px 0 0;color:var(--muted);font-size:12px}
+  #backtestTab .bt-band.cr{margin-top:22px;background:linear-gradient(90deg,light-dark(rgba(192,54,44,0.18),rgba(255,122,110,0.18)),light-dark(rgba(192,54,44,0.03),rgba(255,122,110,0.03)) 70%);border:1px solid light-dark(rgba(192,54,44,0.45),rgba(255,122,110,0.45))}
+  #backtestTab .bt-band.cr b{color:light-dark(#a32d24,#ffa49b)}
+  #backtestTab .bt-g.cr{border-left:4px solid light-dark(#c0362c,#ff7a6e);background:linear-gradient(90deg,light-dark(rgba(192,54,44,0.05),rgba(255,122,110,0.05)),transparent 35%),light-dark(rgba(255,255,255,0.94),rgba(17,30,51,0.94))}
+  #backtestTab .bt-g.cr .bt-what li::before{background:light-dark(#c0362c,#ff7a6e);color:light-dark(#ffffff,#0c1626)}
+  #backtestTab .cr-yr{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:6px 0 10px;font-size:13px;max-width:560px}
+  #backtestTab .cr-yr label{color:var(--muted)}
+  #backtestTab .cr-yr input{width:100%;accent-color:light-dark(#c0362c,#ff7a6e)}
+  #backtestTab .cr-yr output{grid-column:1/-1;font-weight:800;font-size:16px}
+  #backtestTab #crTable{min-width:0} #backtestTab #crTable th:first-child,#backtestTab #crTable td:first-child{min-width:0;padding-right:4px}
+  #backtestTab #crTable th,#backtestTab #crTable td{padding:9px 4px}
+  #backtestTab .cr-list{max-height:440px;overflow-y:auto}
+  #backtestTab #crListHead{font-size:13px;font-weight:700;margin:4px 0}
+  #backtestTab #crTable td.cr-c{text-align:center;font-weight:700;background:light-dark(rgba(192,54,44,var(--a)),rgba(255,122,110,var(--a)))}
+  #backtestTab #crTable td.cr-top{outline:2px solid light-dark(#a32d24,#ffa49b);outline-offset:-2px}
+  #backtestTab #crTable th{text-align:center} #backtestTab #crTable th:first-child{text-align:left}
+  #backtestTab #crList{min-width:480px}
   #backtestTab tr.cy-now td{background:light-dark(rgba(224,123,0,0.07),rgba(247,147,26,0.07))}
   #backtestTab .fc-warn{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:light-dark(rgba(185,139,0,0.08),rgba(255,193,7,0.08));border:1px solid light-dark(rgba(185,139,0,0.35),rgba(255,193,7,0.35));color:light-dark(#9a5b00,#f2b457);font-size:13px;line-height:1.55}
   #backtestTab .rs-panel{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
@@ -2386,6 +2402,7 @@ window.setHeaderStamp();
   <button type="button" data-sec="btGrpNl" data-en="Fed net liquidity">เงินในระบบจาก Fed</button>
   <button type="button" data-sec="btGrpFc" data-en="Fed first hike / cut">Fed เริ่มขึ้น/ลดดอก</button>
   <button type="button" data-sec="btGrpCy" data-en="BTC cycle timing">รอบเวลา BTC</button>
+  <button type="button" data-sec="btGrpCr" data-en="BTC crash days">วันที่ BTC ดิ่งแรง</button>
 </nav>
 <main class="grid">
 <div class="bt-band ih" id="btGrpIh"><span class="ico">🎯</span><div><b data-en="Indicator hit rate">ความแม่นของตัวชี้วัด</b><small data-en="Weekly data, 2003 to today · the votes of the asset tilt table on the Overview tab">ข้อมูลรายสัปดาห์ 2003 – ปัจจุบัน · ใช้เกณฑ์เดียวกับตารางน้ำหนักสินทรัพย์ในหน้า Overview</small></div></div>
@@ -2652,6 +2669,28 @@ window.setHeaderStamp();
 <ul class="bt-points" id="cyPoints"></ul>
 <details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="cyNote"></div></details>
 </section>
+<div class="bt-band cr" id="btGrpCr"><span class="ico">📉</span><div><b data-en="BTC crash days">วันที่ BTC ดิ่งแรง</b><small data-en="Daily BTC price, 2011 to today · Binance (from 2017) and blockchain.com">ราคา BTC รายวัน 2011 – ปัจจุบัน · จาก Binance (ตั้งแต่ 2017) และ blockchain.com</small></div></div>
+<section class="card full bt-g cr" id="cr">
+<h2>📉 <span data-en="Backtest: which day of the week did BTC crash?">Backtest: BTC ดิ่งแรงวันไหนของสัปดาห์</span> <div class="tip"><button type="button" class="tip-btn" aria-label="อ่านค่ายังไง" data-en-aria="How to read this" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+<p><b data-en="What counts as a fall:">นับยังไงว่าดิ่ง:</b> <span data-en="in 1 day = the close is X% or more below the day before · within 7 or 30 days = the close is X% or more below the highest close of the last 7 or 30 days · the day it first reaches X% is the day counted">ใน 1 วัน = ราคาปิดต่ำกว่าวันก่อนหน้า X% ขึ้นไป · ใน 7 หรือ 30 วัน = ราคาปิดต่ำกว่าราคาปิดสูงสุดของ 7 หรือ 30 วันก่อนหน้า X% ขึ้นไป · นับวันที่ลงถึง X% เป็นวันแรก</span></p>
+<p><b data-en="Not counted twice:">ไม่นับซ้ำ:</b> <span data-en="while the price stays down, it is the same fall · a new fall needs the price to come back above the line first">ระหว่างที่ราคายังลงอยู่ถือเป็นการดิ่งครั้งเดิม · ต้องกลับขึ้นมาก่อน แล้วลงใหม่ จึงนับเป็นอีกครั้ง</span></p>
+<p><b data-en="Reading the table:">อ่านตาราง:</b> <span data-en="number = how many times · darker red = more often · the outlined box = the day it happened most">ตัวเลข = กี่ครั้ง · สีแดงเข้ม = เกิดบ่อย · ช่องที่มีกรอบ = วันที่เกิดบ่อยสุด</span></p>
+</div></div></h2>
+<p class="bt-lead" data-en="Big BTC falls: which day of the week did they happen on, and how many times has each size of fall happened? Drag the sliders to pick the years.">BTC ร่วงแรง ๆ มักเกิดวันไหนของสัปดาห์ และร่วงแต่ละขนาดเคยเกิดมาแล้วกี่ครั้ง เลื่อนแถบด้านล่างเพื่อเลือกช่วงปี</p>
+<div class="yc-tg" role="group" aria-label="Fall within"><span id="crWin" style="display:contents"><button type="button" data-v="1" style="--c:light-dark(#c0362c,#ff7a6e)" data-en="Fall in 1 day">ดิ่งใน 1 วัน</button><button type="button" data-v="7" style="--c:light-dark(#c0362c,#ff7a6e)" data-en="Fall within 7 days">ดิ่งใน 7 วัน</button><button type="button" data-v="30" style="--c:light-dark(#c0362c,#ff7a6e)" data-en="Fall within 30 days">ดิ่งใน 30 วัน</button></span></div>
+<div class="cr-yr"><output id="crYears">2011 – 2026</output><label for="crY0" data-en="From year">ตั้งแต่ปี</label><input type="range" id="crY0" min="2011" max="2026" step="1" value="2011"><label for="crY1" data-en="To year">ถึงปี</label><input type="range" id="crY1" min="2011" max="2026" step="1" value="2026"></div>
+<p class="muted" id="crStatus" data-en="Loading the BTC price…">กำลังโหลดราคา BTC…</p>
+<div class="bt-scroll"><table id="crTable"></table></div>
+<h3 class="cy-h3" data-en="Every fall, newest first">ดูทุกครั้ง ล่าสุดอยู่บน</h3>
+<div class="yc-tg" role="group" aria-label="Size of fall"><span id="crTh" style="display:contents"><button type="button" data-v="0.1" style="--c:light-dark(#c0362c,#ff7a6e)">10%+</button><button type="button" data-v="0.15" style="--c:light-dark(#c0362c,#ff7a6e)">15%+</button><button type="button" data-v="0.2" style="--c:light-dark(#c0362c,#ff7a6e)">20%+</button><button type="button" data-v="0.3" style="--c:light-dark(#c0362c,#ff7a6e)">30%+</button></span></div>
+<p class="muted" id="crListHead"></p>
+<div class="bt-scroll cr-list"><table id="crList"></table></div>
+</section>
+<section class="card full bt-g cr">
+<h2>💡 <span data-en="What stands out in BTC's crash days">สิ่งที่เห็นจากวันที่ BTC ดิ่งแรง</span></h2>
+<ul class="bt-points" id="crPoints"></ul>
+<details class="src-note"><summary data-en="ⓘ Sources and limits">ⓘ แหล่งข้อมูลและข้อจำกัด</summary><div class="muted" id="crNote"></div></details>
+</section>
 </main>
 </div>
 <script src="js/backtest-lanes.js?v=d606c27ebb"></script>
@@ -2664,6 +2703,7 @@ window.setHeaderStamp();
 <script src="js/backtest-fed.js?v=5e54dd3635"></script>
 <script src="js/backtest-curve.js?v=23c299e986"></script>
 <script src="js/backtest-cycle.js?v=a2dfd32cb5"></script>
+<script src="js/backtest-crash.js?v=3ef8982721"></script>
 <script src="js/backtest-hits.js?v=96e919b4bb"></script>
 </section>
 
@@ -4105,6 +4145,7 @@ window.setHeaderStamp();
     if(tabId === 'backtestTab' && typeof window.btFedActivate === 'function') window.btFedActivate();
     if(tabId === 'backtestTab' && typeof window.btHitsActivate === 'function') window.btHitsActivate();
     if(tabId === 'backtestTab' && typeof window.btCycleActivate === 'function') window.btCycleActivate();
+    if(tabId === 'backtestTab' && typeof window.btCrashActivate === 'function') window.btCrashActivate();
     if(typeof window.btcLiveSync === 'function') window.btcLiveSync();   // เปิด/ปิดสตรีมราคา BTC ตามแท็บ
   }
 
