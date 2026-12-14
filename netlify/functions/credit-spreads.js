@@ -10,11 +10,13 @@
 //   hy  BAMLH0A0HYM2 (the whole high-yield index, the same series as the HY card)
 // The five are joined on the union of their dates (a series missing a day gets null there).
 // ch1m = latest minus the value ~30 calendar days earlier, in percentage points.
-// A series that fails is left out (its array is all null) as long as at least BB or BBB loaded.
+// A series that fails is filled from the last good copy (listed in staleFields), else left out (its
+// array is all null) as long as at least BB or BBB loaded. Either way the answer is cached only briefly
+// (partialTtl) and a copy with a series still missing never replaces the stored last good copy.
 
 const TTL_S = 6 * 3600;
 const { fredSeries } = require('../lib/fred.js');
-const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
+const { partialTtl, kvGetGood, kvPutGood } = require('../lib/last-good.js');
 const KV_KEY = 'credit-spreads:lastGood';
 const IDS = { ccc: 'BAMLH0A3HYC', b: 'BAMLH0A2HYB', bb: 'BAMLH0A1HYBB', bbb: 'BAMLC0A4CBBB', hy: 'BAMLH0A0HYM2' };
 const KEYS = Object.keys(IDS);
@@ -51,11 +53,27 @@ function build(rowsByKey) {
   return { dates, series, latest, asOf };
 }
 
-async function load() {
+// a stored payload's series → [[date, value], ...] (to fill a series that failed this time)
+function rowsFrom(good, k) {
+  const a = good && good.series && good.series[k], dates = good && good.dates;
+  if (!Array.isArray(a) || !Array.isArray(dates)) return [];
+  const out = [];
+  a.forEach((v, i) => { if (v != null && dates[i]) out.push([dates[i], v]); });
+  return out;
+}
+
+// → { data, missing: keys that failed this time, filled: keys taken from the last good copy }
+async function load(event) {
   const got = await Promise.all(KEYS.map((k) => fredSeries(IDS[k]).catch(() => [])));
   const rows = {};
-  KEYS.forEach((k, i) => { rows[k] = got[i]; });
-  return build(rows);
+  KEYS.forEach((k, i) => { rows[k] = got[i] || []; });
+  const missing = KEYS.filter((k) => !rows[k].length);
+  const filled = [];
+  if (missing.length) {
+    const good = memCache.lastGood || (await kvGetGood(event, KV_KEY, 7 * 86400000));
+    missing.forEach((k) => { const r = rowsFrom(good, k); if (r.length) { rows[k] = r; filled.push(k); } });
+  }
+  return { data: build(rows), missing, filled };
 }
 
 exports.handler = async function (event) {
@@ -69,9 +87,16 @@ exports.handler = async function (event) {
     return { statusCode: 200, headers, body: JSON.stringify({ ...memCache.data, cached: true }) };
   }
   try {
-    const data = { ...(await load()), ids: IDS, source: 'FRED (ICE BofA option-adjusted spreads)' };
-    memCache = { data, expiresAt: now + TTL_S * 1000, lastGood: data };
-    await kvPutGood(event, KV_KEY, data);
+    const got = await load(event);
+    const data = { ...got.data, ids: IDS, source: 'FRED (ICE BofA option-adjusted spreads)' };
+    if (got.filled.length) data.staleFields = got.filled;
+    const stillMissing = got.missing.filter((k) => !got.filled.includes(k));
+    if (stillMissing.length) data.missing = stillMissing;
+    const ttl = partialTtl(TTL_S, got.missing.length, stillMissing.length);
+    if (ttl < TTL_S) headers['Cache-Control'] = `public, max-age=${ttl}, s-maxage=${ttl}`;
+    // a copy with a series that is gone (not even filled) is never the "last good" one
+    memCache = { data, expiresAt: now + ttl * 1000, lastGood: stillMissing.length && memCache.lastGood ? memCache.lastGood : data };
+    if (!got.missing.length) await kvPutGood(event, KV_KEY, data);
     return { statusCode: 200, headers, body: JSON.stringify(data) };
   } catch (e) {
     const good = memCache.lastGood || (await kvGetGood(event, KV_KEY, 7 * 86400000));
@@ -80,4 +105,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { build, IDS, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
+module.exports.__test = { build, rowsFrom, IDS, _clearCache: (o) => { memCache = { data: null, expiresAt: 0, lastGood: o && o.keepGood ? memCache.lastGood : null }; } };

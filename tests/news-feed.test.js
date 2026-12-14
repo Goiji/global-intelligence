@@ -192,3 +192,45 @@ test('when too few stories are on topic, filler is kept for the list but flagged
   assert.equal(items.find((i) => i.title.startsWith('Oil')).onTopic, undefined);
   assert.equal(items.find((i) => i.title.startsWith('Celebrity')).onTopic, false);
 });
+
+test('animal stories are flagged off topic from every source, even when they match a search term', async (t) => {
+  const { fromCategoryFeeds, flagOffTopic } = require('../netlify/functions/news-feed.js').__test;
+  const flagged = flagOffTopic([{ title: 'Escaped tiger captured in India after eight-day search' }, { title: 'Russia masses troops on border' },
+    { title: 'Stocks extend bear market losses' }]);
+  assert.deepEqual(flagged.map((i) => i.onTopic), [false, undefined, undefined]);
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; });
+  const rss = '<rss><channel>' +
+    '<item><title>Tiger that killed two in human-animal conflict is captured</title><pubDate>Fri, 20 Nov 2026 12:00:00 GMT</pubDate></item>' +
+    ['Russia strikes Kyiv', 'Iran talks stall', 'NATO summit opens', 'Gaza ceasefire holds'].map((x, n) =>
+      `<item><title>${x}</title><pubDate>Fri, 20 Nov 2026 0${n}:00:00 GMT</pubDate></item>`).join('') +
+    '</channel></rss>';
+  global.fetch = async () => ({ ok: true, status: 200, text: async () => rss });
+  const items = await fromCategoryFeeds('geopolitics OR conflict OR war', 'en', 'geopolitical');
+  assert.ok(!items.some((i) => /Tiger/.test(i.title)), items.map((i) => i.title).join(' | '));
+});
+
+test('a story needs its topic\'s own words, not just the search words, from every source', () => {
+  const { isRelevant, flagOffTopic } = require('../netlify/functions/news-feed.js').__test;
+  const yes = [['geopolitical', 'Russia strikes Kyiv overnight'], ['geopolitical', 'Thailand and Cambodia clash at border, president warns'],
+    ['geopolitical', 'Trump says talks with Xi went well'], ['economic', 'Fed holds rates steady'], ['energy', 'Oil prices climb as OPEC+ cuts'],
+    ['financial', 'Wall Street ends higher as yields fall'], ['techAi', 'Nvidia unveils new AI chip']];
+  const no = [['geopolitical', 'The Bookies Bookstore offers titles from Cold War to Canada'], ['geopolitical', 'Local school board election heats up'],
+    ['geopolitical', 'Escaped tiger recaptured alive in India after a week on loose'], ['geopolitical', 'Senator resigns over conflict of interest'],
+    ['economic', 'Best pizza places in Denver'], ['energy', 'Olive oil prices soar in Spain'], ['financial', 'Retailers brace for holiday price war']];
+  for (const [c, t] of yes) assert.equal(isRelevant({ title: t }, c), true, t);
+  for (const [c, t] of no) assert.equal(isRelevant({ title: t }, c), false, t);
+  assert.equal(isRelevant({ title: 'ราคาทองวันนี้' }, 'thai'), null, 'Thai keeps its own STRICT_TOPICS list');
+  assert.deepEqual(flagOffTopic([{ title: 'The Bookies Bookstore offers titles from Cold War to Canada' }], 'geopolitical')[0].onTopic, false);
+});
+
+test('the headline decides: a summary that mentions war does not pull a bookstore into geopolitics, and company stories about a war windfall stay out', () => {
+  const { isRelevant } = require('../netlify/functions/news-feed.js').__test;
+  assert.equal(isRelevant({ title: 'The Bookies Bookstore offers titles from Cold War to Canada',
+    description: 'The Denver bookstore stocks books on war, government, diplomacy and history' }, 'geopolitical'), false);
+  assert.equal(isRelevant({ title: 'BP weathered takeover talk. Now investors want to know what it’ll do with its Iran war windfall' }, 'geopolitical'), false);
+  assert.equal(isRelevant({ title: 'Defense stocks rise as Russia war drags on' }, 'geopolitical'), false);
+  assert.equal(isRelevant({ title: 'Oil stocks jump as Israel strikes Iran' }, 'geopolitical'), true);
+  assert.equal(isRelevant({ title: 'Ukraine war briefing: Putin agrees to holiday ceasefire and prisoner swap in ‘constructive’ Trump call' }, 'geopolitical'), true);
+  assert.equal(isRelevant({ title: 'Dozens killed in Sudan as fighting spreads' }, 'geopolitical'), true);
+});

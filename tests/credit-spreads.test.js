@@ -99,3 +99,44 @@ test('the card summary and the asset-tilt rule agree', async () => {
   assert.equal(read(l).now, undefined);
   assert.equal(read(l).next, undefined);
 });
+
+test('handler: a failed series is filled from the last good copy, cached briefly, and never stored as the good copy', async (t) => {
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; T._clearCache(); });
+  const csv = (r) => 'date,v\n' + r.map((x) => x.join(',')).join('\n');
+  let down = new Set();
+  global.fetch = async (url) => {
+    const id = (String(url).match(/id=([A-Z0-9]+)/) || [])[1];
+    if (!id || down.has(id)) return { ok: false, status: 503, text: async () => '' };
+    return { ok: true, status: 200, text: async () => csv(rows(() => 2)) };
+  };
+  T._clearCache();
+  let r = await fn.handler({});
+  assert.match(r.headers['Cache-Control'], /s-maxage=21600/);
+  // CCC fails next time → filled from the copy above, marked stale, short cache
+  down = new Set(['BAMLH0A3HYC']);
+  T._clearCache({ keepGood: true });
+  r = await fn.handler({});
+  let b = JSON.parse(r.body);
+  assert.deepEqual(b.staleFields, ['ccc']);
+  assert.equal(b.latest.ccc.v, 2);
+  assert.equal(b.missing, undefined);
+  assert.match(r.headers['Cache-Control'], /s-maxage=900\b/);
+  // no good copy at all → series left out, listed as missing, retried within 2 minutes
+  T._clearCache();
+  r = await fn.handler({});
+  b = JSON.parse(r.body);
+  assert.deepEqual(b.missing, ['ccc']);
+  assert.match(r.headers['Cache-Control'], /s-maxage=120\b/);
+});
+
+test('card: lines whose date lags, or that were refilled or missing, are named under the chart', async () => {
+  const w = await runAllScripts(makeSandbox());
+  const { lineNotes } = w.__csTest;
+  assert.equal(lineNotes({ asOf: '2026-12-10', latest: { bb: { date: '2026-12-10' }, bbb: { date: '2026-12-10' } } }), '');
+  const s = lineNotes({ asOf: '2026-12-10', latest: { ccc: { date: '2026-11-10' }, bb: { date: '2026-12-10' }, b: { date: '2026-12-10' } }, staleFields: ['b'], missing: ['hy'] });
+  assert.match(s, /CCC/);
+  assert.match(s, /B .*ค่าเดิม|B .*last copy/);
+  assert.match(s, /HY/);
+  assert.doesNotMatch(s, /BB /);
+});

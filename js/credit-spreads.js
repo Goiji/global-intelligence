@@ -38,6 +38,22 @@
     return { cls: 'g', head: tr('ยังสงบ ไม่มีสัญญาณลาม', 'Calm, no sign of spreading'), why: tr('ไม่มีกลุ่มไหนถ่างขึ้นแรงใน 1 เดือน', 'no group widened sharply over the month') };
   }
 
+  // เส้นที่วันที่ไม่ตรงกับ "ข้อมูลถึงวันที่" / ใช้ค่าเดิมเพราะดึงใหม่ไม่ได้ / โหลดไม่ได้เลย — บอกรายเส้น
+  // ไม่ให้วันที่รวมวันเดียวทำให้เข้าใจว่าทุกเส้นใหม่เท่ากัน
+  function lineNotes(D){
+    const L = D.latest || {}, name = (k) => (LINES.find((x) => x.k === k) || { name: k.toUpperCase() }).name;
+    const day = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const stale = Array.isArray(D.staleFields) ? D.staleFields : [];
+    const out = [];
+    LINES.forEach((x) => {
+      const p = L[x.k];
+      if(p && D.asOf && p.date < D.asOf) out.push(x.name + tr(' ถึง ', ' to ') + day(p.date) + (stale.includes(x.k) ? tr(' (ดึงใหม่ไม่ได้ ใช้ค่าเดิม)', ' (could not refresh, last copy)') : ''));
+      else if(p && stale.includes(x.k)) out.push(x.name + tr(' ดึงใหม่ไม่ได้ ใช้ค่าเดิม', ' could not refresh, last copy'));
+    });
+    (Array.isArray(D.missing) ? D.missing : []).forEach((k) => out.push(name(k) + tr(' โหลดไม่ได้ตอนนี้', ' could not load right now')));
+    return out.length ? ' · ' + out.join(' · ') : '';
+  }
+
   function renderTop(D){
     const L = D.latest || {};
     const a = assess(L), box = el('csVerdict');
@@ -61,7 +77,8 @@
     if(warn){
       const lat = D.asOf ? new Date(D.asOf + 'T00:00:00Z').toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '';
       warn.textContent = (lat ? tr('ข้อมูลถึงวันที่ ', 'Data up to ') + lat + tr(' · อัปเดตวันละครั้ง ไม่ใช่เรียลไทม์', ' · updated once a day, not real time') : '')
-        + (D.stale ? tr(' · ดึงใหม่ไม่ได้ ใช้ข้อมูลล่าสุดที่มี', ' · could not refresh, showing the last copy') : '');
+        + (D.stale ? tr(' · ดึงใหม่ไม่ได้ ใช้ข้อมูลล่าสุดที่มี', ' · could not refresh, showing the last copy') : '')
+        + lineNotes(D);
     }
   }
 
@@ -182,6 +199,6 @@
   }
 
   wire();
-  window.__csTest = { assess, T, LINES, load };
+  window.__csTest = { lineNotes, assess, T, LINES, load };
   if(typeof fetch === 'function') load();
 })();
