@@ -212,9 +212,9 @@ test('time line: when the source put the number out, not when this browser notic
   assert.equal(A.whenText({ t: now, prev: now - 48 * H, pub: now - 9 * H, pubKind: 'close', col: 'next', date: '2026-12-16' }), 'ราคาปิด ' + A.clock(now - 9 * H) + ' · ข้อมูลวันที่ 16 ธ.ค.');
   assert.equal(A.whenText({ t: now, prev: now - 48 * H, pub: now - H, pubKind: 'live', col: 'next', date: '2026-12-17' }), 'ราคา ณ ' + A.clock(now - H));
   // no publish time known (live BTC numbers) → the window it changed in
-  assert.match(A.whenText({ t: now, prev: now - 5 * 60000, col: 'now' }), /^เปลี่ยนเมื่อ /);
-  assert.match(A.whenText({ t: now, prev: now - 48 * H, col: 'now' }), /^เปลี่ยนช่วง .* – /);
-  assert.match(A.whenText({ t: now, col: 'now' }), /^เห็นเมื่อ วันนี้ \d\d:\d\d$/);
+  // no publish time known (live BTC numbers, old entries) → "x min ago" as before
+  assert.equal(A.whenText({ t: now - 3 * 60000, prev: now - 48 * H, col: 'now' }), '3 นาทีที่แล้ว');
+  assert.equal(A.whenText({ t: now - 60000, col: 'now' }), '1 นาทีที่แล้ว');
 });
 
 test('old bell entries borrow the publish time of the current data when the indicator is still in the state it changed to', async () => {

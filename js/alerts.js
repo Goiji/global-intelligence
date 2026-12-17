@@ -78,19 +78,16 @@
     const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || '');
     return m ? (+m[3]) + ' ' + tr(MON_TH[+m[2] - 1], MON_EN[+m[2] - 1]) : '';
   }
-  const OPEN_GAP_MS = 15 * 60000;    // เช็กครั้งก่อนห่างไม่เกินนี้ = หน้าเว็บเปิดอยู่ตอนที่เปลี่ยน
   // บรรทัดเวลาในกระดิ่ง = เวลาที่ตัวเลขออกจริงจากแหล่งข้อมูล (ไม่ใช่ตอนที่เว็บเพิ่งตรวจเจอ) แสดงเป็นเวลาเครื่องผู้ใช้
   //   at  = เวลาประกาศจากปฏิทินเศรษฐกิจ
   //   pub = เวลาที่แหล่งข้อมูลปล่อยตัวเลข: 'live' เวลาของราคาสด · 'rel' ประกาศตามตาราง · 'close' ราคาปิดของวันนั้น
-  //   ไม่รู้เวลาออก (เช่นข้อมูล BTC ที่คำนวณสด): บอกช่วงที่เปลี่ยน ระหว่างที่เครื่องนี้เช็กครั้งก่อนถึงตอนที่เจอ
+  //   ไม่รู้เวลาออก (เช่นข้อมูล BTC ที่คำนวณสด): "x นาทีที่แล้ว" นับจากตอนที่เว็บเจอ
   function whenText(c){
     const parts = [];
     if(Number.isFinite(c.at)) parts.push(tr('ประกาศ ', 'released ') + clock(c.at));
     else if(Number.isFinite(c.pub)) parts.push((c.pubKind === 'live' ? tr('ราคา ณ ', 'quote at ') : c.pubKind === 'close' ? tr('ราคาปิด ', 'close ') : tr('ประกาศ ', 'released ')) + clock(c.pub));
     else if(c.rel) parts.push(tr('ประกาศวันที่ ', 'released ') + dataDay(c.rel));
-    else if(Number.isFinite(c.prev) && c.t - c.prev <= OPEN_GAP_MS) parts.push(tr('เปลี่ยนเมื่อ ', 'changed ') + clock(c.t));
-    else if(Number.isFinite(c.prev)) parts.push(tr('เปลี่ยนช่วง ', 'changed between ') + clock(c.prev) + ' – ' + clock(c.t));
-    else parts.push(tr('เห็นเมื่อ ', 'seen ') + clock(c.t));
+    else parts.push(ago(c.t));   // ไม่รู้เวลาออกจากแหล่งข้อมูล: บอกแบบเดิม "x นาทีที่แล้ว" (Doy เลือก)
     if(c.date && c.col !== 'cal' && c.pubKind !== 'live') parts.push(tr('ข้อมูลวันที่ ', 'data for ') + dataDay(c.date));
     return parts.join(' · ');
   }
