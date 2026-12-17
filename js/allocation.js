@@ -111,6 +111,22 @@
     if(G.gex && isNum(G.gex.total)) s.gex = G.gex;
     if(G.pi && isNum(G.pi.v)) s.pi = G.pi;
     if(G.cot && isNum(G.cot.pct)) s.cot = G.cot;
+    // วันที่ของข้อมูลล่าสุดของแต่ละตัวชี้วัด (กระดิ่งใช้บอกว่าตัวเลขที่ทำให้เปลี่ยนเป็นของวันไหน)
+    //   date = วันของข้อมูล · rel = วันที่ประกาศ (มีเฉพาะตัวเลขเศรษฐกิจที่รู้วันประกาศ)
+    const day = (d) => (typeof d === 'string' && /^\d{4}-\d\d-\d\d/.test(d) ? d.slice(0, 10) : null);
+    const latestDay = (...ds) => ds.map(day).filter(Boolean).sort().pop() || null;
+    const D = {
+      ry: X.ry10, be: X.be10, ism: X.ism, gdp: X.gdp, jolts: X.jolts, sahm: X.sahm, umich: X.umich, oil: X.oil,
+      curve: { date: latestDay(S.us10y && S.us10y.date, S.us2y && S.us2y.date) }, y10: S.us10y, vix: S.vix, hy: S.hyOas, breadth: S.spxew,
+      credit: { date: C ? latestDay(...Object.keys(C).map((k) => C[k] && C[k].date)) : null }, banks: B, auction: A && A.latest,
+      val: { date: latestDay(S.cape && S.cape.date, S.buffett && S.buffett.date) }, sofr: S.sofrSpread, nl: S.netLiq, move: S.move,
+      dollar: S.dollar, usjp: uj, dvol: G.dvol, etf: G.etf, pi: G.pi, cot: G.cot
+    };
+    Object.keys(s).forEach((k) => {
+      const o = D[k];
+      if(!o) return;
+      s[k] = Object.assign({}, s[k], { _date: day(o.date), _rel: day(o.releaseDate) });
+    });
     return s;
   }
 
@@ -449,7 +465,8 @@
       try{ o = r.read(s[r.key]); }catch(e){ return; }
       if(!o) return;
       used++;
-      readings.push({ key: r.key, go: r.go, name: r.name, txt: o.txt, now: o.now || {}, next: o.next || {}, nowWhy: o.nowWhy || '', nextWhy: o.nextWhy || '' });
+      readings.push({ key: r.key, go: r.go, name: r.name, txt: o.txt, now: o.now || {}, next: o.next || {}, nowWhy: o.nowWhy || '', nextWhy: o.nextWhy || '',
+        date: s[r.key]._date || null, rel: s[r.key]._rel || null });
       ['now', 'next'].forEach((col) => {
         r.watch[col].forEach((k) => {
           const d = (o[col] && o[col][k]) || 0;

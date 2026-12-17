@@ -30,7 +30,8 @@
         ['now', 'next'].forEach((col) => {
           if(old[col] !== cur[col]){
             const ups = Object.values(r[col] || {}).filter((d) => d > 0).length, downs = Object.values(r[col] || {}).filter((d) => d < 0).length;
-            changes.push({ key: r.key, go: r.go, name: r.name, col, from: old[col + 'Why'] || '', to: cur[col + 'Why'] || '', txt: r.txt, dir: ups > downs ? 1 : downs > ups ? -1 : 0 });
+            changes.push({ key: r.key, go: r.go, name: r.name, col, from: old[col + 'Why'] || '', to: cur[col + 'Why'] || '', txt: r.txt, dir: ups > downs ? 1 : downs > ups ? -1 : 0,
+              date: r.date || null, rel: r.rel || null });
           }
         });
       }
@@ -58,6 +59,49 @@
     if(h < 24) return tr(h + ' ชม.ที่แล้ว', h + ' h ago');
     return tr(Math.round(h / 24) + ' วันที่แล้ว', Math.round(h / 24) + ' d ago');
   }
+  // เวลาจริงตามเครื่องผู้ใช้: "วันนี้ 21:30" · "เมื่อวาน 21:30" · "15 ธ.ค. 21:30"
+  const MON_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const MON_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dayKey = (d) => d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+  function dayName(d){
+    const today = new Date(), yest = new Date(Date.now() - 86400000);
+    if(dayKey(d) === dayKey(today)) return tr('วันนี้', 'today');
+    if(dayKey(d) === dayKey(yest)) return tr('เมื่อวาน', 'yesterday');
+    return d.getDate() + ' ' + tr(MON_TH[d.getMonth()], MON_EN[d.getMonth()]);
+  }
+  function clock(t){
+    const d = new Date(t);
+    return dayName(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  // วันที่ของข้อมูล 'YYYY-MM-DD' → "12 ธ.ค." (ไม่แปลงเขตเวลา เพราะเป็นวันของข้อมูล ไม่ใช่เวลา)
+  function dataDay(s){
+    const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || '');
+    return m ? (+m[3]) + ' ' + tr(MON_TH[+m[2] - 1], MON_EN[+m[2] - 1]) : '';
+  }
+  const OPEN_GAP_MS = 15 * 60000;    // เช็กครั้งก่อนห่างไม่เกินนี้ = หน้าเว็บเปิดอยู่ตอนที่เปลี่ยน จึงบอกเวลาได้ใกล้เคียง (ไม่เกิน ~5 นาที)
+  // บรรทัดเวลาในกระดิ่ง: บอกว่าเปลี่ยน/ประกาศ "ตอนไหนจริง" ไม่ใช่ตอนที่เว็บเพิ่งตรวจเจอ
+  //   at   = เวลาประกาศจริงจากปฏิทินเศรษฐกิจ (รู้แน่)
+  //   prev = ครั้งก่อนที่เครื่องนี้เช็กแล้วยังเป็นค่าเดิม → เปลี่ยนระหว่าง prev ถึง t
+  //   rel/date = วันที่ประกาศ / วันของข้อมูลที่ทำให้เปลี่ยน
+  function whenText(c){
+    const parts = [];
+    if(Number.isFinite(c.at)) parts.push(tr('ประกาศ ', 'released ') + clock(c.at) + ' (' + ago(c.at) + ')');
+    else if(Number.isFinite(c.prev) && c.t - c.prev <= OPEN_GAP_MS) parts.push(tr('เปลี่ยนเมื่อ ', 'changed ') + clock(c.t) + ' (' + ago(c.t) + ')');
+    else if(Number.isFinite(c.prev)) parts.push(tr('เปลี่ยนช่วง ', 'changed between ') + clock(c.prev) + ' – ' + clock(c.t) + tr(' (ตอนที่ไม่ได้เปิดเว็บ)', ' (while the site was closed)'));
+    else parts.push(tr('เห็นเมื่อ ', 'seen ') + clock(c.t));
+    if(!Number.isFinite(c.at) && c.rel) parts.push(tr('ประกาศวันที่ ', 'released ') + dataDay(c.rel));
+    else if(c.date && c.col !== 'cal') parts.push(tr('ข้อมูลวันที่ ', 'data for ') + dataDay(c.date));
+    return parts.join(' · ');
+  }
+  // หาเวลาประกาศจริงจากปฏิทินที่จำไว้ (cal2): รายการที่ชี้ไปการ์ดเดียวกันและประกาศระหว่างครั้งก่อนที่เช็กถึงตอนนี้
+  function releaseAt(cal, go, from, to){
+    let at = null;
+    Object.keys(cal || {}).forEach((id) => {
+      const r = cal[id];
+      if(r && r.go === go && Number.isFinite(r.at) && r.at > (from || 0) && r.at <= to && (at == null || r.at > at)) at = r.at;
+    });
+    return at;
+  }
   const COL = { now: tr('ระดับ', 'level'), next: tr('ทิศทาง 1 เดือน', '1-month direction'), tilt: tr('ภาพรวมในตารางน้ำหนัก', 'overall tilt'), cal: tr('ตัวเลขออกแล้ว', 'just released'), co: tr('BTC ที่บริษัทถือ', 'company BTC holdings') };
 
   let markSince = null; // ตอนเปิดกล่อง: เวลาที่เคยดูครั้งก่อน เพื่อยังติดป้าย "ใหม่" ให้เห็นในรอบที่เปิดนี้
@@ -77,7 +121,7 @@
       + (c.t > since ? '<span class="ac-new">' + esc(tr('ใหม่', 'NEW')) + '</span>' : '')
       + '<button type="button" class="ac-go" data-go="' + esc(c.go) + '">' + esc(c.name) + '</button> <small>' + esc(COL[c.col] || '') + (c.txt ? ' · ' + esc(c.txt) : '') + '</small>'
       + '<span class="ac-ft">' + (c.from ? '<s>' + esc(c.from) + '</s> → ' : '') + '<b>' + esc(c.to || tr('ไม่ชี้ทาง', 'no signal')) + '</b></span></span>'
-      + '<span class="ac-t">' + esc(ago(c.t)) + '</span></li>';
+      + '<span class="ac-t">' + esc(whenText(c)) + '</span></li>';
     list.innerHTML = log.length ? head + log.map(item).join('')
       : '<li class="z ac-none">' + esc(!(st && st.at)
           ? tr('กำลังจำสถานะของตัวชี้วัดทุกตัวบนเครื่องนี้ (ราว 1 นาทีหลังเปิดหน้า) · ครั้งหน้าที่เปิดเว็บ ถ้ามีตัวไหนเปลี่ยนจะขึ้นที่นี่', 'Remembering every indicator\'s state on this device (about a minute after the page opens) · next time you open the site, anything that changed shows up here')
@@ -158,8 +202,23 @@
     const now = Date.now();
     // ครั้งแรกบนเครื่องนี้: แค่จำไว้ ยังไม่มีอะไรให้เทียบ
     const log = ((st.log) || []).filter((c) => now - c.t < KEEP_MS);
-    d.changes.forEach((c) => { c.t = now; });
-    const next = { snap: d.snap, tilt: d.tilt, cal2: st.cal2, co: st.co, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
+    const prev = Number.isFinite(st.at) ? st.at : null;
+    d.changes.forEach((c) => {
+      c.t = now;
+      if(prev != null) c.prev = prev;
+      if(c.col === 'tilt') return;
+      const at = releaseAt(st.cal2, c.go, prev, now);
+      if(at != null) c.at = at;
+    });
+    // ภาพรวมของสินทรัพย์เปลี่ยนเพราะตัวชี้วัดในรอบเดียวกัน → ใช้เวลาประกาศ/วันของข้อมูลล่าสุดของตัวชี้วัดเหล่านั้น
+    const inds = d.changes.filter((c) => c.col !== 'tilt');
+    const ats = inds.map((c) => c.at).filter(Number.isFinite), dates = inds.map((c) => c.date).filter(Boolean).sort();
+    d.changes.forEach((c) => {
+      if(c.col !== 'tilt') return;
+      if(ats.length) c.at = Math.max(...ats);
+      if(dates.length) c.date = dates[dates.length - 1];
+    });
+    const next = { snap: d.snap, tilt: d.tilt, cal2: st.cal2, co: st.co, coAt: st.coAt, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
     save(next);
     // ระหว่างเปิดหน้าอยู่: เด้งแจ้งเตือน (การเปลี่ยนที่เจอตอนเพิ่งเปิดเว็บแสดงในการ์ดอย่างเดียว)
     if(!firstRun) notify(d.changes);
@@ -193,7 +252,7 @@
       else if(rec.base && hasNum(t) && t !== rec.base) to = t;
       if(!to) return;
       rec.done = now;
-      changes.push({ key: 'cal:' + id, go: rec.go, name: rec.name, col: 'cal', from: '', to, txt: fc ? tr('ตลาดคาด ', 'forecast ') + fc : '', dir: 0, t: now });
+      changes.push({ key: 'cal:' + id, go: rec.go, name: rec.name, col: 'cal', from: '', to, txt: fc ? tr('ตลาดคาด ', 'forecast ') + fc : '', dir: 0, t: now, at: rec.at });
     });
     return { cal, changes };
   }
@@ -232,7 +291,7 @@
       changes.push({ key: 'co:' + h.name, go: 'ocMstrTop', name: h.name, col: 'co',
         from: '',
         to: d > 0 ? tr('ซื้อเพิ่ม +' + btcFmt(d) + ' BTC', 'bought +' + btcFmt(d) + ' BTC') : tr('ขาย −' + btcFmt(-d) + ' BTC', 'sold −' + btcFmt(-d) + ' BTC'),
-        txt: tr('ถือรวม ', 'now holds ') + btcFmt(h.btc) + ' BTC', dir: d > 0 ? 1 : -1, t: now });
+        txt: tr('ถือรวม ', 'now holds ') + btcFmt(h.btc) + ' BTC', dir: d > 0 ? 1 : -1, t: now, prev: Number.isFinite(st.coAt) ? st.coAt : undefined });
     });
     return { co, changes };
   }
@@ -250,7 +309,7 @@
     const now = Date.now();
     const d = coCheck(holders, st, now);
     const log = (st.log || []).filter((c) => now - c.t < KEEP_MS);
-    const next = Object.assign({}, st, { co: d.co, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) });
+    const next = Object.assign({}, st, { co: d.co, coAt: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) });
     save(next);
     if(d.changes.length){ if(!coFirst) notify(d.changes); render(next); }
     coFirst = false;
@@ -310,5 +369,5 @@
   })();
 
   render(load());
-  window.__alertsTest = { diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge, news, newsIsNew, calCheck, calRun, coCheck, coRun };
+  window.__alertsTest = { whenText, releaseAt, clock, diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge, news, newsIsNew, calCheck, calRun, coCheck, coRun };
 })();
