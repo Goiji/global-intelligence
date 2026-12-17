@@ -178,7 +178,7 @@ test('company BTC buys and sells: listed once the holdings change by 1 BTC or mo
 test('the indicator check keeps the remembered company holdings', async () => {
   const sb = await runAllScripts(makeSandbox());
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'alerts.js'), 'utf8');
-  assert.match(src, /co: st\.co, at: now/);
+  assert.match(src, /co: st\.co, coAt: st\.coAt, at: now/);
 });
 
 test('items newer than the last look are tagged new, with a divider before the ones seen before, and stay tagged in the box just opened', async () => {
@@ -198,4 +198,44 @@ test('items newer than the last look are tagged new, with a divider before the o
   assert.equal(sb.document.getElementById('alertsBadge').hidden, true, 'opening clears the badge');
   A.setOpen(false); A.setOpen(true);
   assert.doesNotMatch(sb.document.getElementById('alertsList').innerHTML, /new|ac-div/, 'reopening: nothing new any more');
+});
+
+test('time line: real release time from the calendar, exact time when the page was open, otherwise the window the site was closed + data date', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  const now = Date.now(), min = 60000;
+  // EIA release from the calendar → "ประกาศ <time>"
+  const rel = A.whenText({ t: now, prev: now - 2 * 86400000, at: now - 3 * 3600000, col: 'now', date: '2026-12-12' });
+  assert.match(rel, /^ประกาศ /);
+  assert.ok(rel.includes(A.clock(now - 3 * 3600000)));
+  assert.match(rel, / · ข้อมูลวันที่ 12 ธ\.ค\.$/, 'which week/month the released number is for');
+  // page was open, last check 5 min earlier → exact time
+  assert.match(A.whenText({ t: now, prev: now - 5 * min, col: 'next', date: '2026-12-16' }), /^เปลี่ยนเมื่อ .* · ข้อมูลวันที่ 16 ธ\.ค\.$/);
+  // site closed for two days → window, not "1 minute ago"
+  const gap = A.whenText({ t: now, prev: now - 2 * 86400000, col: 'now', date: '2026-12-12' });
+  assert.match(gap, /^เปลี่ยนช่วง .* – .*ตอนที่ไม่ได้เปิดเว็บ.* · ข้อมูลวันที่ 12 ธ\.ค\.$/);
+  assert.doesNotMatch(gap, /นาทีที่แล้ว/);
+  // known release day (econ numbers) when the calendar did not have it
+  assert.match(A.whenText({ t: now, prev: now - 2 * 86400000, col: 'now', rel: '2026-12-16', date: '2026-11-01' }), /ประกาศวันที่ 16 ธ\.ค\.$/);
+  // old log entries without prev still show a clock time, not "x min ago"
+  assert.match(A.whenText({ t: now, col: 'now' }), /^เห็นเมื่อ วันนี้ \d\d:\d\d$/);
+});
+
+test('release time is looked up from remembered calendar rows for the same card inside the window', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  const cal = { 'oil|2026-12-10': { go: 'oilStocks', at: 1000 }, 'oil|2026-12-17': { go: 'oilStocks', at: 5000 }, 'ism|x': { go: 'ismMfg', at: 4000 } };
+  assert.equal(A.releaseAt(cal, 'oilStocks', 2000, 9000), 5000);
+  assert.equal(A.releaseAt(cal, 'oilStocks', 6000, 9000), null, 'release before the last check is not this change');
+  assert.equal(A.releaseAt(cal, 'mkVix', 0, 9000), null);
+});
+
+test('readings carry the data date (and release day when known) to the bell', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  sb.GI_SIG = { markets: { vix: { latest: 24, date: '2026-12-16', monthAgo: 19, hist: [] } }, extra: { oil: { value: 1.7, total4w: 23.5, date: '2026-12-12', releaseDate: '2026-12-17' } } };
+  const res = sb.__allocTest.compute(sb.GI_SIG);
+  const vix = res.readings.find((r) => r.key === 'vix'), oil = res.readings.find((r) => r.key === 'oil');
+  assert.equal(vix.date, '2026-12-16');
+  assert.equal(oil.date, '2026-12-12');
+  assert.equal(oil.rel, '2026-12-17');
 });
