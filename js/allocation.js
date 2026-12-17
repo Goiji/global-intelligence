@@ -126,7 +126,9 @@
       const o = D[k];
       if(!o) return;
       const date = day(o.date), rel = day(o.releaseDate);
-      const p = pubAt(k, date, rel, o.time);
+      let p = pubAt(k, date, rel, o.time);
+      // เวลาตามตารางที่ยังไม่ถึง = ปีนี้ผู้ออกข้อมูลปล่อยเร็วกว่าตาราง (เช่น CFTC ปล่อย COT ชดเชยหลังรัฐบาลปิด) → ไม่รู้เวลาจริง ไม่แสดงเวลาผิด
+      if(p && p.t > Date.now() + 5 * 60000) p = null;
       s[k] = Object.assign({}, s[k], { _date: date, _rel: rel, _pub: p ? p.t : null, _pubKind: p ? p.kind : null });
     });
     return s;
