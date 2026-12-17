@@ -31,7 +31,7 @@
           if(old[col] !== cur[col]){
             const ups = Object.values(r[col] || {}).filter((d) => d > 0).length, downs = Object.values(r[col] || {}).filter((d) => d < 0).length;
             changes.push({ key: r.key, go: r.go, name: r.name, col, from: old[col + 'Why'] || '', to: cur[col + 'Why'] || '', txt: r.txt, dir: ups > downs ? 1 : downs > ups ? -1 : 0,
-              date: r.date || null, rel: r.rel || null });
+              date: r.date || null, rel: r.rel || null, pub: r.pub || null, pubKind: r.pubKind || null });
           }
         });
       }
@@ -78,20 +78,29 @@
     const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || '');
     return m ? (+m[3]) + ' ' + tr(MON_TH[+m[2] - 1], MON_EN[+m[2] - 1]) : '';
   }
-  const OPEN_GAP_MS = 15 * 60000;    // เช็กครั้งก่อนห่างไม่เกินนี้ = หน้าเว็บเปิดอยู่ตอนที่เปลี่ยน จึงบอกเวลาได้ใกล้เคียง (ไม่เกิน ~5 นาที)
-  // บรรทัดเวลาในกระดิ่ง: บอกว่าเปลี่ยน/ประกาศ "ตอนไหนจริง" ไม่ใช่ตอนที่เว็บเพิ่งตรวจเจอ
-  //   at   = เวลาประกาศจริงจากปฏิทินเศรษฐกิจ (รู้แน่)
-  //   prev = ครั้งก่อนที่เครื่องนี้เช็กแล้วยังเป็นค่าเดิม → เปลี่ยนระหว่าง prev ถึง t
-  //   rel/date = วันที่ประกาศ / วันของข้อมูลที่ทำให้เปลี่ยน
+  const OPEN_GAP_MS = 15 * 60000;    // เช็กครั้งก่อนห่างไม่เกินนี้ = หน้าเว็บเปิดอยู่ตอนที่เปลี่ยน
+  // บรรทัดเวลาในกระดิ่ง = เวลาที่ตัวเลขออกจริงจากแหล่งข้อมูล (ไม่ใช่ตอนที่เว็บเพิ่งตรวจเจอ) แสดงเป็นเวลาเครื่องผู้ใช้
+  //   at  = เวลาประกาศจากปฏิทินเศรษฐกิจ
+  //   pub = เวลาที่แหล่งข้อมูลปล่อยตัวเลข: 'live' เวลาของราคาสด · 'rel' ประกาศตามตาราง · 'close' ราคาปิดของวันนั้น
+  //   ไม่รู้เวลาออก (เช่นข้อมูล BTC ที่คำนวณสด): บอกช่วงที่เปลี่ยน ระหว่างที่เครื่องนี้เช็กครั้งก่อนถึงตอนที่เจอ
   function whenText(c){
     const parts = [];
-    if(Number.isFinite(c.at)) parts.push(tr('ประกาศ ', 'released ') + clock(c.at) + ' (' + ago(c.at) + ')');
-    else if(Number.isFinite(c.prev) && c.t - c.prev <= OPEN_GAP_MS) parts.push(tr('เปลี่ยนเมื่อ ', 'changed ') + clock(c.t) + ' (' + ago(c.t) + ')');
-    else if(Number.isFinite(c.prev)) parts.push(tr('เปลี่ยนช่วง ', 'changed between ') + clock(c.prev) + ' – ' + clock(c.t) + tr(' (ตอนที่ไม่ได้เปิดเว็บ)', ' (while the site was closed)'));
+    if(Number.isFinite(c.at)) parts.push(tr('ประกาศ ', 'released ') + clock(c.at));
+    else if(Number.isFinite(c.pub)) parts.push((c.pubKind === 'live' ? tr('ราคา ณ ', 'quote at ') : c.pubKind === 'close' ? tr('ราคาปิด ', 'close ') : tr('ประกาศ ', 'released ')) + clock(c.pub));
+    else if(c.rel) parts.push(tr('ประกาศวันที่ ', 'released ') + dataDay(c.rel));
+    else if(Number.isFinite(c.prev) && c.t - c.prev <= OPEN_GAP_MS) parts.push(tr('เปลี่ยนเมื่อ ', 'changed ') + clock(c.t));
+    else if(Number.isFinite(c.prev)) parts.push(tr('เปลี่ยนช่วง ', 'changed between ') + clock(c.prev) + ' – ' + clock(c.t));
     else parts.push(tr('เห็นเมื่อ ', 'seen ') + clock(c.t));
-    if(!Number.isFinite(c.at) && c.rel) parts.push(tr('ประกาศวันที่ ', 'released ') + dataDay(c.rel));
-    else if(c.date && c.col !== 'cal') parts.push(tr('ข้อมูลวันที่ ', 'data for ') + dataDay(c.date));
+    if(c.date && c.col !== 'cal' && c.pubKind !== 'live') parts.push(tr('ข้อมูลวันที่ ', 'data for ') + dataDay(c.date));
     return parts.join(' · ');
+  }
+  // รายการเก่าที่ยังไม่มีเวลาออก: ถ้าตัวชี้วัดนั้นยังอยู่ในสถานะเดิมที่เปลี่ยนไป ใช้เวลาออกของข้อมูลชุดปัจจุบัน
+  let curReadings = {};
+  function withPub(c){
+    if(Number.isFinite(c.at) || Number.isFinite(c.pub) || c.date) return c;
+    const r = curReadings[c.key];
+    if(!r || (c.col !== 'now' && c.col !== 'next') || (r[c.col + 'Why'] || '') !== (c.to || '')) return c;
+    return Object.assign({}, c, { date: r.date || null, rel: r.rel || null, pub: r.pub || null, pubKind: r.pubKind || null });
   }
   // หาเวลาประกาศจริงจากปฏิทินที่จำไว้ (cal2): รายการที่ชี้ไปการ์ดเดียวกันและประกาศระหว่างครั้งก่อนที่เช็กถึงตอนนี้
   function releaseAt(cal, go, from, to){
@@ -121,7 +130,7 @@
       + (c.t > since ? '<span class="ac-new">' + esc(tr('ใหม่', 'NEW')) + '</span>' : '')
       + '<button type="button" class="ac-go" data-go="' + esc(c.go) + '">' + esc(c.name) + '</button> <small>' + esc(COL[c.col] || '') + (c.txt ? ' · ' + esc(c.txt) : '') + '</small>'
       + '<span class="ac-ft">' + (c.from ? '<s>' + esc(c.from) + '</s> → ' : '') + '<b>' + esc(c.to || tr('ไม่ชี้ทาง', 'no signal')) + '</b></span></span>'
-      + '<span class="ac-t">' + esc(whenText(c)) + '</span></li>';
+      + '<span class="ac-t">' + esc(whenText(withPub(c))) + '</span></li>';
     list.innerHTML = log.length ? head + log.map(item).join('')
       : '<li class="z ac-none">' + esc(!(st && st.at)
           ? tr('กำลังจำสถานะของตัวชี้วัดทุกตัวบนเครื่องนี้ (ราว 1 นาทีหลังเปิดหน้า) · ครั้งหน้าที่เปิดเว็บ ถ้ามีตัวไหนเปลี่ยนจะขึ้นที่นี่', 'Remembering every indicator\'s state on this device (about a minute after the page opens) · next time you open the site, anything that changed shows up here')
@@ -212,11 +221,12 @@
     });
     // ภาพรวมของสินทรัพย์เปลี่ยนเพราะตัวชี้วัดในรอบเดียวกัน → ใช้เวลาประกาศ/วันของข้อมูลล่าสุดของตัวชี้วัดเหล่านั้น
     const inds = d.changes.filter((c) => c.col !== 'tilt');
-    const ats = inds.map((c) => c.at).filter(Number.isFinite), dates = inds.map((c) => c.date).filter(Boolean).sort();
+    const ats = inds.map((c) => (Number.isFinite(c.at) ? c.at : c.pub)).filter(Number.isFinite);
     d.changes.forEach((c) => {
       if(c.col !== 'tilt') return;
-      if(ats.length) c.at = Math.max(...ats);
-      if(dates.length) c.date = dates[dates.length - 1];
+      if(ats.length){ c.pub = Math.max(...ats); c.pubKind = 'rel'; }
+      const src = inds.find((x) => (Number.isFinite(x.at) ? x.at : x.pub) === c.pub);
+      if(src){ c.pubKind = Number.isFinite(src.at) ? 'rel' : src.pubKind; if(src.date) c.date = src.date; }
     });
     const next = { snap: d.snap, tilt: d.tilt, cal2: st.cal2, co: st.co, coAt: st.coAt, at: now, firstAt: st.firstAt || now, log: d.changes.concat(log).slice(0, MAX_LOG) };
     save(next);
@@ -319,6 +329,7 @@
 
   window.giAlertsSeen = function(res){
     latest = res;
+    curReadings = {}; (res.readings || []).forEach((r) => { curReadings[r.key] = r; });
     if(!timer) timer = setTimeout(evaluate, firstRun ? SETTLE_MS : EVERY_MS);
   };
 
@@ -369,5 +380,5 @@
   })();
 
   render(load());
-  window.__alertsTest = { whenText, releaseAt, clock, diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge, news, newsIsNew, calCheck, calRun, coCheck, coRun };
+  window.__alertsTest = { withPub, whenText, releaseAt, clock, diff, sig, evaluate: () => evaluate(), load, KEY, setOpen, badge, news, newsIsNew, calCheck, calRun, coCheck, coRun };
 })();
