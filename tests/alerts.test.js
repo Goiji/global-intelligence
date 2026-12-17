@@ -236,12 +236,12 @@ test('release time is looked up from remembered calendar rows for the same card 
 
 test('readings carry the data date (and release day when known) to the bell', async () => {
   const sb = await runAllScripts(makeSandbox());
-  sb.GI_SIG = { markets: { vix: { latest: 24, date: '2026-12-16', monthAgo: 19, hist: [] } }, extra: { oil: { value: 1.7, total4w: 23.5, date: '2026-12-12', releaseDate: '2026-12-17' } } };
+  sb.GI_SIG = { markets: { vix: { latest: 24, date: '2026-12-16', monthAgo: 19, hist: [] } }, extra: { oil: { value: 1.7, total4w: 23.5, date: '2026-12-11', releaseDate: '2026-12-16' } } };
   const res = sb.__allocTest.compute(sb.GI_SIG);
   const vix = res.readings.find((r) => r.key === 'vix'), oil = res.readings.find((r) => r.key === 'oil');
   assert.equal(vix.date, '2026-12-16');
-  assert.equal(oil.date, '2026-12-12');
-  assert.equal(oil.rel, '2026-12-17');
+  assert.equal(oil.date, '2026-12-11');
+  assert.equal(oil.rel, '2026-12-16');
   assert.equal(oil.pubKind, 'rel');
   assert.equal(vix.pubKind, 'close');
 });
@@ -262,4 +262,13 @@ test('publish time from the source schedule, in New York time with daylight savi
   assert.equal(new Date(P.pubAt('pi', '2026-12-16').t).toISOString(), '2026-12-17T00:00:00.000Z');
   assert.equal(P.pubAt('dvol', '2026-12-16'), null);
   assert.equal(P.pubAt('ism', '2026-11-01', null), null, 'monthly survey without a release day: unknown');
+});
+
+test('a schedule time still in the future is dropped instead of shown (source published early)', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const today = new Date().toISOString().slice(0, 10);
+  sb.GI_SIG = { cot: { pct: 1, am: 100, date: today } };
+  const cot = sb.__allocTest.compute(sb.GI_SIG).readings.find((r) => r.key === 'cot');
+  assert.equal(cot.pub, null);
+  assert.equal(cot.date, today);
 });
