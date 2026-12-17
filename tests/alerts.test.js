@@ -200,25 +200,29 @@ test('items newer than the last look are tagged new, with a divider before the o
   assert.doesNotMatch(sb.document.getElementById('alertsList').innerHTML, /new|ac-div/, 'reopening: nothing new any more');
 });
 
-test('time line: real release time from the calendar, exact time when the page was open, otherwise the window the site was closed + data date', async () => {
+test('time line: when the source put the number out, not when this browser noticed', async () => {
   const sb = await runAllScripts(makeSandbox());
   const A = sb.__alertsTest;
-  const now = Date.now(), min = 60000;
-  // EIA release from the calendar → "ประกาศ <time>"
-  const rel = A.whenText({ t: now, prev: now - 2 * 86400000, at: now - 3 * 3600000, col: 'now', date: '2026-12-12' });
-  assert.match(rel, /^ประกาศ /);
-  assert.ok(rel.includes(A.clock(now - 3 * 3600000)));
-  assert.match(rel, / · ข้อมูลวันที่ 12 ธ\.ค\.$/, 'which week/month the released number is for');
-  // page was open, last check 5 min earlier → exact time
-  assert.match(A.whenText({ t: now, prev: now - 5 * min, col: 'next', date: '2026-12-16' }), /^เปลี่ยนเมื่อ .* · ข้อมูลวันที่ 16 ธ\.ค\.$/);
-  // site closed for two days → window, not "1 minute ago"
-  const gap = A.whenText({ t: now, prev: now - 2 * 86400000, col: 'now', date: '2026-12-12' });
-  assert.match(gap, /^เปลี่ยนช่วง .* – .*ตอนที่ไม่ได้เปิดเว็บ.* · ข้อมูลวันที่ 12 ธ\.ค\.$/);
-  assert.doesNotMatch(gap, /นาทีที่แล้ว/);
-  // known release day (econ numbers) when the calendar did not have it
-  assert.match(A.whenText({ t: now, prev: now - 2 * 86400000, col: 'now', rel: '2026-12-16', date: '2026-11-01' }), /ประกาศวันที่ 16 ธ\.ค\.$/);
-  // old log entries without prev still show a clock time, not "x min ago"
+  const now = Date.now(), H = 3600000;
+  // calendar release time wins
+  const rel = A.whenText({ t: now, prev: now - 48 * H, at: now - 3 * H, pub: now - 5 * H, pubKind: 'rel', col: 'now', date: '2026-12-12' });
+  assert.equal(rel, 'ประกาศ ' + A.clock(now - 3 * H) + ' · ข้อมูลวันที่ 12 ธ.ค.');
+  // source schedule / close / live quote time
+  assert.equal(A.whenText({ t: now, prev: now - 48 * H, pub: now - 5 * H, pubKind: 'rel', col: 'now', date: '2026-12-09' }), 'ประกาศ ' + A.clock(now - 5 * H) + ' · ข้อมูลวันที่ 9 ธ.ค.');
+  assert.equal(A.whenText({ t: now, prev: now - 48 * H, pub: now - 9 * H, pubKind: 'close', col: 'next', date: '2026-12-16' }), 'ราคาปิด ' + A.clock(now - 9 * H) + ' · ข้อมูลวันที่ 16 ธ.ค.');
+  assert.equal(A.whenText({ t: now, prev: now - 48 * H, pub: now - H, pubKind: 'live', col: 'next', date: '2026-12-17' }), 'ราคา ณ ' + A.clock(now - H));
+  // no publish time known (live BTC numbers) → the window it changed in
+  assert.match(A.whenText({ t: now, prev: now - 5 * 60000, col: 'now' }), /^เปลี่ยนเมื่อ /);
+  assert.match(A.whenText({ t: now, prev: now - 48 * H, col: 'now' }), /^เปลี่ยนช่วง .* – /);
   assert.match(A.whenText({ t: now, col: 'now' }), /^เห็นเมื่อ วันนี้ \d\d:\d\d$/);
+});
+
+test('old bell entries borrow the publish time of the current data when the indicator is still in the state it changed to', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  sb.giAlertsSeen({ readings: [{ key: 'oil', nowWhy: 'ทรงตัว', nextWhy: '', date: '2026-12-12', rel: '2026-12-17', pub: 123, pubKind: 'rel' }], rows: [], used: 1, total: 1 });
+  assert.equal(A.withPub({ key: 'oil', col: 'now', to: 'ทรงตัว', t: 1 }).pub, 123);
+  assert.equal(A.withPub({ key: 'oil', col: 'now', to: 'อย่างอื่น', t: 1 }).pub, undefined, 'state moved on: that time would be wrong');
 });
 
 test('release time is looked up from remembered calendar rows for the same card inside the window', async () => {
@@ -238,4 +242,24 @@ test('readings carry the data date (and release day when known) to the bell', as
   assert.equal(vix.date, '2026-12-16');
   assert.equal(oil.date, '2026-12-12');
   assert.equal(oil.rel, '2026-12-17');
+  assert.equal(oil.pubKind, 'rel');
+  assert.equal(vix.pubKind, 'close');
+});
+
+test('publish time from the source schedule, in New York time with daylight saving', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const P = sb.__allocTest;
+  // EIA oil: released Wednesday 10:30 New York (winter = UTC−5)
+  assert.equal(new Date(P.pubAt('oil', '2026-12-12', '2026-12-17').t).toISOString(), '2026-12-17T15:30:00.000Z');
+  assert.equal(new Date(P.pubAt('oil', '2026-12-12', null).t).toISOString(), '2026-12-17T15:30:00.000Z', 'week ending Friday + 5 days');
+  // CFTC COT: Tuesday data out Friday 15:30, summer = UTC−4
+  assert.equal(new Date(P.pubAt('cot', '2026-07-07').t).toISOString(), '2026-07-10T19:30:00.000Z');
+  // VIX close 16:15; a live quote time wins
+  assert.deepEqual(JSON.parse(JSON.stringify(P.pubAt('vix', '2026-12-16'))), { t: Date.parse('2026-12-16T21:15:00Z'), kind: 'close' });
+  assert.equal(P.pubAt('vix', '2026-12-17', null, '2026-12-17T10:42:05').kind, 'live');
+  assert.equal(new Date(P.pubAt('vix', '2026-12-17', null, '2026-12-17T10:42:05').t).toISOString(), '2026-12-17T15:42:00.000Z');
+  // BTC daily candle closes 00:00 UTC; live BTC numbers have no publish time
+  assert.equal(new Date(P.pubAt('pi', '2026-12-16').t).toISOString(), '2026-12-17T00:00:00.000Z');
+  assert.equal(P.pubAt('dvol', '2026-12-16'), null);
+  assert.equal(P.pubAt('ism', '2026-11-01', null), null, 'monthly survey without a release day: unknown');
 });

@@ -125,9 +125,53 @@
     Object.keys(s).forEach((k) => {
       const o = D[k];
       if(!o) return;
-      s[k] = Object.assign({}, s[k], { _date: day(o.date), _rel: day(o.releaseDate) });
+      const date = day(o.date), rel = day(o.releaseDate);
+      const p = pubAt(k, date, rel, o.time);
+      s[k] = Object.assign({}, s[k], { _date: date, _rel: rel, _pub: p ? p.t : null, _pubKind: p ? p.kind : null });
     });
     return s;
+  }
+
+  // ---------- เวลาที่ตัวเลขออกจริง ----------
+  // เวลานิวยอร์ก 'YYYY-MM-DD' + 'HH:MM' → เวลาสากล (ms) · คิดเวลาออมแสงให้ด้วย
+  const NY = (function(){ try{ return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); }catch(e){ return null; } })();
+  function etMs(ymd, hm){
+    const guess = Date.parse(ymd + 'T' + hm + ':00Z');
+    if(!isFinite(guess) || !NY) return null;
+    const g = {};
+    NY.formatToParts(new Date(guess)).forEach((x) => { g[x.type] = x.value; });
+    const asEt = Date.UTC(+g.year, +g.month - 1, +g.day, +g.hour % 24, +g.minute);
+    return guess + (guess - asEt);
+  }
+  const addDays = (ymd, n) => new Date(Date.parse(ymd + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+  // ตารางเวลาที่ผู้ออกข้อมูลปล่อยตัวเลข (เวลานิวยอร์ก)
+  //   rel  = ใช้วันประกาศที่แหล่งข้อมูลให้มา · d = ไม่มีวันประกาศ: วันของข้อมูล + d วัน
+  //   kind: 'rel' ประกาศตามตาราง · 'close' ราคาปิดของวันนั้น
+  const PUB = {
+    oil: { t: '10:30', d: 5, kind: 'rel' },       // EIA รายงานน้ำมันรายสัปดาห์ วันพุธ 10:30 (สัปดาห์จบวันศุกร์)
+    ism: { t: '10:00', kind: 'rel' }, gdp: { t: '08:30', kind: 'rel' }, jolts: { t: '10:00', kind: 'rel' },
+    umich: { t: '10:00', kind: 'rel' }, sahm: { t: '08:30', kind: 'rel' },
+    cot: { t: '15:30', d: 3, kind: 'rel' },       // CFTC ข้อมูลวันอังคาร ออกวันศุกร์ 15:30
+    nl: { t: '16:30', d: 1, kind: 'rel' },        // Fed H.4.1 ข้อมูลวันพุธ ออกวันพฤหัส 16:30
+    auction: { t: '13:00', d: 0, kind: 'rel' },   // ผลประมูลออกตอนปิดรับประมูล 13:00
+    sofr: { t: '08:00', d: 1, kind: 'rel' },      // NY Fed ประกาศ SOFR เช้าวันทำการถัดไป 8:00
+    dollar: { t: '10:00', d: 0, kind: 'rel' },    // ECB อัตราอ้างอิง ~16:00 เวลายุโรป
+    vix: { t: '16:15', d: 0, kind: 'close' }, y10: { t: '16:00', d: 0, kind: 'close' }, curve: { t: '16:00', d: 0, kind: 'close' },
+    hy: { t: '16:00', d: 0, kind: 'close' }, credit: { t: '16:00', d: 0, kind: 'close' }, banks: { t: '16:00', d: 0, kind: 'close' },
+    breadth: { t: '16:00', d: 0, kind: 'close' }, move: { t: '16:00', d: 0, kind: 'close' },
+    ry: { t: '16:00', d: 0, kind: 'close' }, be: { t: '16:00', d: 0, kind: 'close' }, usjp: { t: '16:00', d: 0, kind: 'close' }
+  };
+  // → { t: ms, kind: 'live'|'rel'|'close' } หรือ null (ไม่รู้เวลา เช่นข้อมูล BTC สดที่คำนวณตอนเปิดหน้า)
+  function pubAt(key, date, rel, time){
+    // ราคาสด: แหล่งข้อมูลให้เวลาของราคาเป็นเวลานิวยอร์กมาด้วย
+    if(typeof time === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(time)){ const t = etMs(time.slice(0, 10), time.slice(11, 16)); if(t) return { t, kind: 'live' }; }
+    if(key === 'pi' && date){ const t = Date.parse(addDays(date, 1) + 'T00:00:00Z'); return isFinite(t) ? { t, kind: 'close' } : null; }   // แท่งวัน BTC ปิด 00:00 UTC
+    const P = PUB[key];
+    if(!P) return null;
+    const ymd = rel || (date && P.d != null ? addDays(date, P.d) : null);
+    if(!ymd) return null;
+    const t = etMs(ymd, P.t);
+    return t ? { t, kind: P.kind } : null;
   }
 
   // ---------- เกณฑ์ ----------
@@ -466,7 +510,7 @@
       if(!o) return;
       used++;
       readings.push({ key: r.key, go: r.go, name: r.name, txt: o.txt, now: o.now || {}, next: o.next || {}, nowWhy: o.nowWhy || '', nextWhy: o.nextWhy || '',
-        date: s[r.key]._date || null, rel: s[r.key]._rel || null });
+        date: s[r.key]._date || null, rel: s[r.key]._rel || null, pub: s[r.key]._pub || null, pubKind: s[r.key]._pubKind || null });
       ['now', 'next'].forEach((col) => {
         r.watch[col].forEach((k) => {
           const d = (o[col] && o[col][k]) || 0;
@@ -577,6 +621,6 @@
     });
   })();
 
-  window.__allocTest = { normalize, compute, tilt, RULES, ASSETS, monthAgo, TILT_LABEL };
+  window.__allocTest = { pubAt, etMs, normalize, compute, tilt, RULES, ASSETS, monthAgo, TILT_LABEL };
   update();
 })();
