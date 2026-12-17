@@ -57,7 +57,8 @@ test('ordering runs dove → hawk; summary counts add up to 12', async () => {
   });
   const s = FV.summary('vote');
   assert.equal(s.hike, 12, 'Dec 9: all 12 voted to hike 0.25%');
-  assert.equal(FV.sortMembers('stance')[11].id, 'waller'); // wants 0.50%
+  const byStance = FV.sortMembers('stance'), top = Math.max(...sb.window.FOMC_DATA.MEMBERS.map((m) => m.stance.lean ?? -9));
+  assert.equal(byStance[11].stance.lean, top, 'most hawkish member is last');
   assert.equal(FV.stanceLook(0.5).en, 'Leaning hike');
   assert.equal(FV.stanceLook(null).en, 'Not said');
 });
