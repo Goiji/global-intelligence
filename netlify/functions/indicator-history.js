@@ -19,7 +19,7 @@
 const TTL_S = 6 * 3600;
 const FROM = '2003-01-01';
 const DAY_MS = 86400000;
-const BTC_URL = 'https://api.blockchain.info/charts/market-price?timespan=all&format=json&sampled=false';
+const { btcPriceText } = require('../lib/btc-daily.js'); // blockchain.com + Kraken for the newest days
 const YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d';
 const FRED_IDS = { ry: 'DFII10', curve: 'T10Y2Y', vix: 'VIXCLS', hy: 'BAMLH0A0HYM2', dollar: 'DTWEXBGS' };
 const { fredSeries, getText } = require('../lib/fred.js');
@@ -114,7 +114,7 @@ async function load() {
   const [fred, sofr, btcT, spxT, cot, goldM] = await Promise.all([
     Promise.all(keys.map((k) => fredSeries(FRED_IDS[k]).catch(() => null))),
     Promise.all([fredSeries('SOFR'), fredSeries('IOER').catch(() => []), fredSeries('IORB')]).catch(() => null),
-    getText(BTC_URL).catch(() => null),
+    btcPriceText().catch(() => null),
     spxText().catch(() => null),
     loadCot().catch(() => null),
     goldMap(FROM)
