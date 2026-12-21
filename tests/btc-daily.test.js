@@ -38,3 +38,27 @@ test('topUpHash appends mempool.space days (H/s → TH/s) after blockchain.com\'
   assert.equal(v[2].y, 9.5e8);
   assert.equal(H.topUpHash(h, null).values.length, 2);
 });
+
+test('btcPriceText downloads once for many callers and retries blockchain.com once', async (t) => {
+  const real = global.fetch;
+  t.after(() => { global.fetch = real; L._clearMemo(); });
+  let calls = 0;
+  global.fetch = async (url) => {
+    if (!url.includes('blockchain')) return { ok: false, status: 503, text: async () => '' };
+    calls++;
+    if (calls === 1) return { ok: false, status: 429, text: async () => '' };
+    return { ok: true, status: 200, text: async () => JSON.stringify({ values: [{ x: s0, y: 9 }] }) };
+  };
+  L._clearMemo();
+  const all = await Promise.all([L.btcPriceText(), L.btcPriceText(), L.btcPriceText()]);
+  assert.ok(all.every((x) => JSON.parse(x).values[0].y === 9));
+  assert.equal(calls, 2, 'one refused try + one retry, shared by all three callers');
+});
+
+test('hasBtc: array with a price, or { dates } with days', () => {
+  assert.equal(L.hasBtc({ btc: [null, 5] }), true);
+  assert.equal(L.hasBtc({ btc: [null, null] }), false);
+  assert.equal(L.hasBtc({ btc: { dates: ['2026-12-01'], px: [1] } }), true);
+  assert.equal(L.hasBtc({}), false);
+});
+

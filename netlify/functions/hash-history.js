@@ -96,4 +96,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { align, topUpHash, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
+module.exports.__test = { align, topUpHash, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; require('../lib/btc-daily.js')._clearMemo(); } };

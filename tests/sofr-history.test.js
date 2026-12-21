@@ -50,8 +50,9 @@ test('handler: FRED + Yahoo + blockchain.com; S&P 500 and BTC optional; 502 when
   const b = JSON.parse((await fn.handler({})).body);
   assert.equal(b.spread.length, N); assert.equal(b.spx.length, N); assert.equal(b.btc.length, N);
   extrasDown = true; T._clearCache();
-  const nb = JSON.parse((await fn.handler({})).body);
+  const nr = await fn.handler({}), nb = JSON.parse(nr.body);
   assert.equal(nb.spx, undefined); assert.equal(nb.btc, undefined);
+  assert.match(nr.headers['Cache-Control'], /s-maxage=600/, 'no BTC → short cache, retried soon');
   fredDown = true; T._clearCache();
   assert.equal((await fn.handler({})).statusCode, 502);
 });
