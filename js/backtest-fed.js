@@ -44,7 +44,7 @@
   async function fcLoad(){
     const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 25000);
     try{
-      const r = await fetch('/.netlify/functions/fed-cycles?v=2', { signal: ctrl.signal });
+      const r = await fetch('/.netlify/functions/fed-cycles?v=3', { signal: ctrl.signal });
       if(!r.ok) throw new Error('HTTP ' + r.status);
       const d = await r.json();
       if(!d || !Array.isArray(d.months) || d.months.length < 400 || !Array.isArray(d.ff) || !Array.isArray(d.events) || d.events.length < 10) throw new Error('bad payload');

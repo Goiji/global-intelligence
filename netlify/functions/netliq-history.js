@@ -12,7 +12,7 @@
 // daily price from 2013 → last close of each week (optional). Cached for 6 hours, last good copy in KV.
 
 const TTL_S = 6 * 3600;
-const BTC_URL = 'https://api.blockchain.info/charts/market-price?timespan=all&format=json&sampled=false';
+const { btcPriceText } = require('../lib/btc-daily.js'); // blockchain.com + Kraken for the newest days
 const BTC_FROM = '2013-01-01', SPX_FROM = '2002-11-01';
 const YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d';
 const { fredSeries, getText } = require('../lib/fred.js');
@@ -71,7 +71,7 @@ function build(rows, spxW, btcW, goldW) {
 async function load() {
   const [w, t, r] = await Promise.all([fredSeries('WALCL'), fredSeries('WTREGEN'), fredSeries('RRPONTSYD')]);
   const rows = netLiqWeekly(w, t, r);
-  const [b, s, g] = await Promise.all([getText(BTC_URL).catch(() => null), spxText().catch(() => null), goldMap(SPX_FROM)]);
+  const [b, s, g] = await Promise.all([btcPriceText().catch(() => null), spxText().catch(() => null), goldMap(SPX_FROM)]);
   let spxW = null, btcW = null;
   const goldW = g ? weeklyLast(g, SPX_FROM) : null;
   if (s) { try { spxW = weeklyLast(parseYahoo(s), SPX_FROM); } catch (e) { /* S&P 500 optional */ } }

@@ -6,12 +6,15 @@
 // Both series come from blockchain.com's public charts API (no key): the estimated network hashrate
 // and the market price, one point per UTC day. Only days present in both are kept.
 // spx: S&P 500 close on the same days (Yahoo, see ../lib/spx-daily.js); left out when Yahoo fails.
+// blockchain.com's charts stopped adding days in Dec 2026, so later days are filled in: price from Kraken
+// (../lib/btc-daily.js) and hashrate from mempool.space's daily average (same EH/s scale, within a few %).
 // History barely changes, so it is cached for 6 hours. The page calls blockchain.com directly if this is down.
 
 const TIMEOUT_MS = 12000;
 const TTL_S = 6 * 3600;
 const API = 'https://api.blockchain.info/charts/';
 const Q = '?timespan=all&format=json&sampled=false';
+const MEMPOOL_HASH = 'https://mempool.space/api/v1/mining/hashrate/3m';
 
 let memCache = { data: null, expiresAt: 0, lastGood: null };
 
@@ -40,14 +43,33 @@ function align(hashJson, priceJson) {
   return { dates, hash: dates.map((d) => hm.get(d)), btc: dates.map((d) => pm.get(d)) };
 }
 
+// blockchain.com hash-rate { values } + mempool.space { hashrates: [{ timestamp, avgHashrate H/s }] }
+// → blockchain.com values with mempool's later days appended (in TH/s, blockchain.com's unit)
+function topUpHash(hashJson, mempoolJson) {
+  const values = ((hashJson && hashJson.values) || []).slice();
+  let last = 0;
+  for (const v of values) if (Number(v && v.x) > last) last = Number(v.x);
+  const lastDay = dayOf(last);
+  for (const r of (mempoolJson && mempoolJson.hashrates) || []) {
+    const x = Number(r && r.timestamp), y = Number(r && r.avgHashrate) / 1e12;
+    if (isFinite(x) && x > 0 && isFinite(y) && y > 0 && dayOf(x) > lastDay) values.push({ x, y });
+  }
+  return { values };
+}
+
 async function load() {
-  const [h, p] = await Promise.all([getJson(API + 'hash-rate' + Q), getJson(API + 'market-price' + Q)]);
-  const d = align(h, p);
+  const [h, p, m] = await Promise.all([
+    getJson(API + 'hash-rate' + Q),
+    btcPriceText().then((t) => JSON.parse(t)),
+    getJson(MEMPOOL_HASH).catch(() => null)
+  ]);
+  const d = align(topUpHash(h, m), p);
   const [spx, gold] = await Promise.all([spxOn(d.dates), goldOn(d.dates)]);
   return { ...d, ...(spx ? { spx } : {}), ...(gold ? { gold } : {}) };
 }
 
 const { kvGetGood, kvPutGood } = require('../lib/last-good.js');
+const { btcPriceText } = require('../lib/btc-daily.js');
 const { spxOn } = require('../lib/spx-daily.js');
 const { goldOn } = require('../lib/gold-daily.js');
 const KV_KEY = 'hash-history:lastGood';
@@ -74,4 +96,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { align, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
+module.exports.__test = { align, topUpHash, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };

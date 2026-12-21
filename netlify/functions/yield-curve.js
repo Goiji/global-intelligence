@@ -20,7 +20,7 @@ const MERGE_DAYS = 120;
 const FRED_CSV = 'https://fred.stlouisfed.org/graph/fredgraph.csv?id=';
 const FRED_API = 'https://api.stlouisfed.org/fred/series/observations?file_type=json&series_id=';
 const YAHOO_SPX = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&period1=189302400&period2=';
-const BTC_URL = 'https://api.blockchain.info/charts/market-price?timespan=all&format=json&sampled=false';
+const { btcPriceText } = require('../lib/btc-daily.js'); // blockchain.com + Kraken for the newest days
 
 let memCache = { data: null, expiresAt: 0, lastGood: null };
 
@@ -147,7 +147,7 @@ async function load() {
     fredSeries('T10Y2Y'),
     fredSeries('USREC'),
     yahoo(YAHOO_SPX + p2).catch((e) => { throw new Error('S&P 500: ' + e.message); }),
-    getText(BTC_URL).catch(() => null),   // BTC is optional: the chart still works without it
+    btcPriceText().catch(() => null),   // BTC is optional: the chart still works without it
     goldMap('2000-08-30')                  // so is gold (from Aug 2000)
   ]);
   return build(t, r, parseYahooDaily(x), b ? parseBtc(b) : [], g ? [...g.entries()].sort() : []);

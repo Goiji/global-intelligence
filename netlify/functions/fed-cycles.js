@@ -21,7 +21,7 @@
 const TTL_S = 6 * 3600;
 const FROM = '1979-01';
 const YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d';
-const BTC_URL = 'https://api.blockchain.info/charts/market-price?timespan=all&format=json&sampled=false';
+const { btcPriceText } = require('../lib/btc-daily.js'); // blockchain.com + Kraken for the newest days
 const GOLD_URL = 'https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv';
 const { fredSeries, getText } = require('../lib/fred.js');
 const { parseYahoo } = require('../lib/spx-daily.js');
@@ -114,7 +114,7 @@ async function load(wantMoves) {
   const [ff, y2, rec, tgt, old, s, b, g] = await Promise.all([
     fredSeries('FEDFUNDS'), opt(fredSeries('GS2')), opt(fredSeries('USREC')), opt(fredSeries('DFEDTARU')),
     wantMoves ? opt(fredSeries('DFEDTAR')) : null,
-    opt(spxText()), opt(getText(BTC_URL)), opt(getText(GOLD_URL))]);
+    opt(spxText()), opt(btcPriceText()), opt(getText(GOLD_URL))]);
   let spx = null, btc = null, gold = null;
   if (s) { try { spx = monthlyAvg(parseYahoo(s)); } catch (e) { /* optional */ } }
   if (b) { try { btc = monthlyAvg(parseBtc(b).filter(([d]) => d >= '2010-08-01')); } catch (e) { /* optional */ } }
