@@ -21,7 +21,7 @@
 const TTL_S = 6 * 3600;
 const FROM = '1979-01';
 const YAHOO = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d';
-const { btcPriceText } = require('../lib/btc-daily.js'); // blockchain.com + Kraken for the newest days
+const { btcPriceText, hasBtc, SHORT_S } = require('../lib/btc-daily.js'); // blockchain.com + Kraken for the newest days
 const GOLD_URL = 'https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv';
 const { fredSeries, getText } = require('../lib/fred.js');
 const { parseYahoo } = require('../lib/spx-daily.js');
@@ -137,6 +137,10 @@ exports.handler = async function (event) {
   try {
     const data = { ...(await load(wantMoves)), source: 'FRED FEDFUNDS · DFEDTARU · GS2 · USREC + Yahoo ^GSPC + blockchain.com + datahub.io gold' };
     if (wantMoves) return { statusCode: 200, headers: { ...headers, 'Cache-Control': 'no-store' }, body: JSON.stringify(data) };
+    if (!hasBtc(data)) {
+      memCache = { data, expiresAt: now + SHORT_S * 1000, lastGood: memCache.lastGood };
+      return { statusCode: 200, headers: { ...headers, 'Cache-Control': `public, max-age=${SHORT_S}, s-maxage=${SHORT_S}` }, body: JSON.stringify(data) };
+    }
     memCache = { data, expiresAt: now + TTL_S * 1000, lastGood: data };
     await kvPutGood(event, KV_KEY, data);
     return { statusCode: 200, headers, body: JSON.stringify(data) };
@@ -147,4 +151,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { LIST, FALLBACK, changes, firstMoves, monthlyAvg, parseGold, parseBtc, monthsBetween, build, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; } };
+module.exports.__test = { LIST, FALLBACK, changes, firstMoves, monthlyAvg, parseGold, parseBtc, monthsBetween, build, _clearCache: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; require('../lib/btc-daily.js')._clearMemo(); } };

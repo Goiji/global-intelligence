@@ -43,9 +43,36 @@ function topUp(baseText, krakenText) {
   return JSON.stringify({ values });
 }
 
-async function btcPriceText() {
-  const [b, k] = await Promise.all([getText(BLOCKCHAIN_PRICE), getText(KRAKEN_DAILY).catch(() => null)]);
-  return topUp(b, k);
+// All backtest functions run in one worker, so the merged text is shared for 30 minutes: one
+// blockchain.com download instead of seven at once (seven at once got some of them refused).
+const MEMO_MS = 30 * 60 * 1000;
+let memo = { text: null, at: 0, pending: null };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchMerged() {
+  const k = getText(KRAKEN_DAILY).catch(() => null);
+  let b;
+  try { b = await getText(BLOCKCHAIN_PRICE); } catch (e) { await wait(1500); b = await getText(BLOCKCHAIN_PRICE); }
+  return topUp(b, await k);
 }
 
-module.exports = { btcPriceText, topUp, parseKraken, BLOCKCHAIN_PRICE, KRAKEN_DAILY };
+async function btcPriceText() {
+  if (memo.text && Date.now() - memo.at < MEMO_MS) return memo.text;
+  if (!memo.pending) {
+    memo.pending = fetchMerged()
+      .then((text) => { memo = { text, at: Date.now(), pending: null }; return text; })
+      .catch((e) => { memo.pending = null; throw e; });
+  }
+  return memo.pending;
+}
+
+// a payload whose BTC series came back empty (source down) is served briefly and not kept as the
+// last good copy, so the next visit tries again instead of showing no BTC for hours
+function hasBtc(data) {
+  const b = data && data.btc;
+  if (Array.isArray(b)) return b.some((v) => v != null);
+  return !!(b && Array.isArray(b.dates) && b.dates.length);
+}
+const SHORT_S = 600;
+
+module.exports = { btcPriceText, hasBtc, SHORT_S, topUp, _clearMemo: () => { memo = { text: null, at: 0, pending: null }; }, parseKraken, BLOCKCHAIN_PRICE, KRAKEN_DAILY };

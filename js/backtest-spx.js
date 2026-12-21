@@ -327,7 +327,7 @@
   async function btGoldLoad(){
     if(goldStarted) return; goldStarted = true;
     try{
-      const r = await fetch('/.netlify/functions/fed-cycles?v=3');
+      const r = await fetch('/.netlify/functions/fed-cycles?v=4');
       if(!r.ok) throw new Error('HTTP ' + r.status);
       GOLDM = btGoldMonthly(await r.json()); if(GOLDM) render();
     }catch(e){ goldStarted = false; }
