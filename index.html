@@ -484,6 +484,34 @@ body{margin:0}
   #btcTab .gex-legend i.ln{height:0; border-top:2px solid; border-radius:0; width:16px;}
   #btcTab .gex-legend i.ln.dash{border-top-style:dashed;}
   #btcTab .gex-sub{font-size:13px; font-weight:600; color:var(--text); margin:16px 0 0;}
+  /* 🧮 Option simulator (#optSimPanel, js/btc-greeks.js) */
+  #btcTab .osim-pick{display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 14px; margin-top:4px;}
+  #btcTab .osim-pick label{display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--sub);}
+  #btcTab .osim-pick select,#btcTab .osim-pick input{font:inherit; font-size:13px; color:var(--text); background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:6px 8px; min-height:34px; font-variant-numeric:tabular-nums;}
+  #btcTab .osim-pick input{width:6.5em;}
+  #btcTab .osim-now{grid-template-columns:repeat(4,minmax(0,1fr));}
+  @media (max-width:800px){ #btcTab .osim-now{grid-template-columns:repeat(2,minmax(0,1fr));} #btcTab .osim-now .gx b{white-space:normal; font-size:16px;} }
+  #btcTab .osim-sliders{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 18px; margin-top:10px;}
+  @media (max-width:800px){ #btcTab .osim-sliders{grid-template-columns:1fr;} }
+  #btcTab .osim-sl{display:grid; grid-template-columns:1fr auto; align-items:center; gap:2px 8px; font-size:12px; color:var(--sub);}
+  #btcTab .osim-sl input{grid-column:1 / -1; grid-row:2; width:100%; accent-color:var(--accent); margin:0;}
+  #btcTab .osim-sl output{font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;}
+  #btcTab .osim-presets{margin-top:10px; flex-wrap:wrap;}
+  #btcTab .osim-bars{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:5px 10px; align-items:center; font-size:12px; margin-top:4px;}
+  #btcTab .osim-bars .nm{color:var(--sub); white-space:nowrap;}
+  #btcTab .osim-bars .tr{position:relative; height:12px; background:light-dark(rgba(18,32,51,0.04),rgba(255,255,255,0.04)); border-radius:3px;}
+  #btcTab .osim-bars .tr::after{content:""; position:absolute; left:50%; top:-2px; bottom:-2px; border-left:1px solid var(--line);}
+  #btcTab .osim-bars .br{position:absolute; top:0; bottom:0; border-radius:3px;}
+  #btcTab .osim-bars .v{font-variant-numeric:tabular-nums; text-align:right; white-space:nowrap; font-weight:600;}
+  #btcTab .osim-bars .tot{border-top:1px solid var(--line); padding-top:5px; font-weight:700; color:var(--text);}
+  #btcTab .osim-grid-wrap{overflow-x:auto; margin-top:8px;}
+  #btcTab .osim-grid{border-collapse:separate; border-spacing:2px; font-size:12px; font-variant-numeric:tabular-nums; min-width:100%;}
+  #btcTab .osim-grid th{font-weight:600; color:var(--sub); padding:4px 6px; white-space:nowrap; font-size:11px;}
+  #btcTab .osim-grid td{padding:6px; text-align:center; border-radius:5px; white-space:nowrap; color:var(--text);}
+  #btcTab .osim-grid td.cur{outline:2px solid var(--accent); outline-offset:-2px;}
+  #btcTab .osim-ev{list-style:none; margin:0; padding:0; font-size:12.5px; line-height:1.7;}
+  #btcTab .osim-ev li{display:flex; gap:8px; padding:3px 0; border-bottom:1px dashed var(--line);}
+  #btcTab .osim-ev li .d{color:var(--sub); white-space:nowrap; font-variant-numeric:tabular-nums;}
   #btcTab .gex-flows{margin-top:8px;}
   #btcTab .gex-flows .rekt-big{font-size:20px;}
   #btcTab .gex-flows .buy{color:var(--green);} #btcTab .gex-flows .sell{color:var(--red);}
@@ -3079,6 +3107,7 @@ window.setHeaderStamp();
     <button type="button" data-sec="lsrPanel" data-en="Long/Short">Long/Short</button>
     <button type="button" data-sec="flowPanel" data-en="Who's buying">ใครซื้อ ใครขาย</button>
     <button type="button" data-sec="btcSecOpt" data-en="Options">Options</button>
+    <button type="button" data-sec="optSimPanel" data-en="Option simulator">จำลอง Option</button>
     <button type="button" data-sec="vpPanel">POC</button>
     <button type="button" data-sec="cotPanel" data-en="COT">COT</button>
     <button type="button" data-sec="btcSecMine" data-en="Miners">นักขุด</button>
@@ -3728,6 +3757,53 @@ window.setHeaderStamp();
       </div>
     </div>
 
+    <!-- OPTION SIMULATOR: Greeks P&L scenarios + vol-crush check for one Deribit BTC option; js/btc-greeks.js, fetched from the browser -->
+    <div class="panel chart-panel osim-panel" id="optSimPanel">
+      <div class="liq-head">
+        <h2 style="margin-bottom:0;"><span data-en="Option simulator: price, time and IV">จำลองราคา Option: ถ้าราคา เวลา หรือ IV เปลี่ยน</span> <div class="tip"><button type="button" class="tip-btn" aria-label="ตัวจำลองนี้ทำอะไร" data-en-aria="What does this simulator do?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+          <div class="i18n-th">
+          <p><b>ทำอะไร</b><br> • เลือก option BTC บน Deribit หนึ่งตัว แล้วลองตั้งว่า BTC จะขยับเท่าไร ผ่านไปกี่วัน และ IV จะเปลี่ยนกี่จุด<br> • ดูว่ากำไรหรือขาดทุนมาจาก greek ตัวไหนเท่าไร</p>
+          <p><b>สูตร</b><br> • ราคาที่เปลี่ยน ≈ Delta·dS + ½·Gamma·dS² + Theta·dDays + Vega·dVol<br> • Delta = ได้เสียตามราคา BTC · Gamma = delta เปลี่ยนเร็วแค่ไหน · Theta = ค่าเวลาที่หายไปต่อวัน · Vega = ได้เสียต่อ IV 1 จุด<br> • ไม่มี Rho เพราะ option BTC คิดจากราคา forward ผลของดอกเบี้ยจึงแทบเป็นศูนย์</p>
+          <p><b>"ส่วนที่สูตรไม่จับ"</b><br> • สูตรด้านบนเป็นค่าประมาณ ส่วนราคาใหม่คิดเต็มด้วย Black-76 ส่วนต่างของสองตัวนี้คือผลที่สูตรไม่จับ (เช่น vega เปลี่ยนตามราคา) จะใหญ่ขึ้นเมื่อขยับเยอะหรือใกล้หมดอายุ</p>
+          <p><b>Vol crush</b><br> • ก่อนข่าวใหญ่ (FOMC, CPI, ตัวเลขจ้างงาน) IV มักสูง หลังข่าวออก IV มักร่วง ราคา option จึงหายได้แม้ BTC ไม่ขยับ<br> • ส่วนล่างของการ์ดเทียบ IV ของรุ่นที่เลือกกับ DVOL เฉลี่ย 30 วัน แล้วบอกว่าถ้า IV กลับลงไประดับนั้น ราคาจะหายเท่าไร และ BTC ต้องวิ่งเท่าไรถึงจะคุ้ม</p>
+          </div>
+          <div class="i18n-en" lang="en">
+          <p><b>What it does</b><br> • Pick one Deribit BTC option, then set how far BTC moves, how many days pass and how many points IV changes<br> • See how much of the gain or loss comes from each greek</p>
+          <p><b>Formula</b><br> • Price change ≈ Delta·dS + ½·Gamma·dS² + Theta·dDays + Vega·dVol<br> • Delta = gain or loss from the BTC price · Gamma = how fast delta changes · Theta = time value lost per day · Vega = gain or loss per 1 point of IV<br> • No Rho: BTC options are priced off the forward, so the interest-rate effect is close to zero</p>
+          <p><b>"Left over"</b><br> • The formula is an estimate; the new price is worked out in full with Black-76. The gap between them is what the formula misses (such as vega changing with price). It grows with big moves and near expiry</p>
+          <p><b>Vol crush</b><br> • Before big news (FOMC, CPI, jobs) IV is often high; once the news is out IV often drops, so an option can lose value even if BTC does not move<br> • The bottom of the card compares the chosen expiry's IV with the 30-day average of DVOL, then shows what the option loses if IV falls back there and how far BTC must move to make up for it</p>
+          </div>
+        </div></div></h2>
+        <div class="ug-seg" id="osimSide" role="group" aria-label="ซื้อหรือขาย" data-en-aria="Buy or sell"><button type="button" data-v="1" aria-pressed="true" data-en="Buy">ซื้อ</button><button type="button" data-v="-1" aria-pressed="false" data-en="Sell">ขาย</button></div>
+      </div>
+      <div class="osim-pick">
+        <label><span data-en="Expiry">วันหมดอายุ</span><select id="osimExp"></select></label>
+        <label><span>Strike</span><select id="osimStrike"></select></label>
+        <div class="ug-seg" id="osimType" role="group" aria-label="Call หรือ Put" data-en-aria="Call or put"><button type="button" data-v="C" aria-pressed="true">Call</button><button type="button" data-v="P" aria-pressed="false">Put</button></div>
+        <label><span data-en="Size (BTC)">จำนวน (BTC)</span><input type="number" id="osimQty" min="0.1" step="0.1" value="1" inputmode="decimal"></label>
+      </div>
+      <div class="gex-stats osim-now" id="osimNow"></div>
+      <h3 class="gex-sub" data-en="Set a scenario">ตั้งสถานการณ์</h3>
+      <div class="osim-sliders">
+        <label class="osim-sl"><span data-en="BTC moves (dS)">BTC ขยับ (dS)</span><input type="range" id="osimDs" min="-30" max="30" step="0.5" value="0"><output id="osimDsV">0%</output></label>
+        <label class="osim-sl"><span data-en="Days pass (dDays)">ผ่านไป (dDays)</span><input type="range" id="osimDays" min="0" max="30" step="1" value="0"><output id="osimDaysV">0</output></label>
+        <label class="osim-sl"><span data-en="IV changes (dVol)">IV เปลี่ยน (dVol)</span><input type="range" id="osimDv" min="-40" max="40" step="1" value="0"><output id="osimDvV">0</output></label>
+      </div>
+      <div class="liq-ranges osim-presets" id="osimPresets" role="group" aria-label="สถานการณ์สำเร็จรูป" data-en-aria="Ready-made scenarios"><button type="button" data-p="up" data-en="BTC +1σ">BTC +1σ</button><button type="button" data-p="dn" data-en="BTC −1σ">BTC −1σ</button><button type="button" data-p="week" data-en="Flat for 7 days">ราคานิ่ง 7 วัน</button><button type="button" data-p="crush" data-en="After the news: IV drops">ข่าวออก IV ร่วง</button><button type="button" data-p="reset" data-en="Reset">ล้างค่า</button></div>
+      <div class="gex-meaning" id="osimResult" data-en="Loading…">กำลังโหลด…</div>
+      <div class="osim-bars" id="osimBars"></div>
+      <h3 class="gex-sub" id="osimGridTitle" data-en="Profit or loss if BTC and IV move">กำไร/ขาดทุน ถ้า BTC และ IV ขยับ</h3>
+      <div class="osim-grid-wrap"><table class="osim-grid" id="osimGrid"></table></div>
+      <h3 class="gex-sub" data-en="Vol crush check">เช็ค vol crush</h3>
+      <div class="gex-meaning" id="osimCrush" data-en="Loading…">กำลังโหลด…</div>
+      <ul class="osim-ev" id="osimEvents"></ul>
+      <div class="model-note" data-en="⚙️ Model, not a quote: Black-76 on each option's forward with Deribit's mark IV, valued in USD (Deribit settles in BTC, so a BTC-margined account also gains or loses with the BTC price). Fees and the bid/ask spread are not included.">⚙️ เป็นแบบจำลอง ไม่ใช่ราคาซื้อขายจริง: ใช้ Black-76 กับราคา forward และ mark IV ของ Deribit คิดเป็น USD (Deribit จ่ายเป็น BTC ถ้าใช้ BTC เป็นหลักประกัน มูลค่าพอร์ตจะขึ้นลงตามราคา BTC ด้วย) ยังไม่หักค่าธรรมเนียมและส่วนต่าง bid/ask</div>
+      <div class="liq-foot">
+        <details class="src-note" style="margin-top:0;"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="osimNote" data-en="Deribit public API: every BTC option (mark price, mark IV, forward), DVOL daily and BTC-PERPETUAL daily candles for 30-day realised volatility. US data dates from this site's economic calendar. Refreshed every 5 minutes.">API สาธารณะของ Deribit: option BTC ทุกตัว (mark price, mark IV, ราคา forward), DVOL รายวัน และแท่งเทียนรายวัน BTC-PERPETUAL สำหรับความผันผวนจริง 30 วัน · วันประกาศข่าวสหรัฐฯ จากปฏิทินเศรษฐกิจของเว็บนี้ · อัปเดตทุก 5 นาที</div></details>
+        <a class="tv-btn" style="margin-top:0;" id="osimLink" href="https://www.deribit.com/options/BTC" target="_blank" rel="noopener noreferrer"><span data-en="Open on Deribit ↗">เปิดบน Deribit ↗</span></a>
+      </div>
+    </div>
+
     <!-- VOLUME PROFILE / POC: daily or weekly BTC candles + volume by price for the range in view; js/btc-vprofile.js, fetched from the browser -->
     <div class="panel chart-panel vp-panel" id="vpPanel">
       <div class="liq-head">
@@ -4060,6 +4136,7 @@ window.setHeaderStamp();
 <script src="js/btc-lsr.js?v=9372cfd18c"></script>
 <script src="js/btc-orderbook.js?v=b2631d40cf"></script>
 <script src="js/btc-vprofile.js?v=436999f1c5"></script>
+<script src="js/btc-greeks.js?v=c06238d62e"></script>
 
 <style>
   /* ---------- on-chain section (cost basis · holders · power law · Strategy) ---------- */
