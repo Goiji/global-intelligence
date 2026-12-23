@@ -3,6 +3,7 @@
 //   at  เวลาที่ปล่อย (ISO พร้อมเขตเวลา) · ใช้ตัดสินว่า "ใหม่" สำหรับคนที่กดดูกระดิ่งครั้งล่าสุดก่อนเวลานี้
 //   th / en  ข้อความสั้น ๆ ภาษาง่าย ๆ · go  id ของการ์ดที่จะพาไปเมื่อกด (ไม่ใส่ก็ได้)
 window.GI_NEWS = [
+  { at: '2026-12-23T12:30:00+07:00', th: 'การ์ด GEX ในแท็บ Bitcoin เลือกได้แล้วว่าจะดูแบบรวมทุกตลาด หรือดู Deribit อย่างเดียว', en: 'The GEX card on the Bitcoin tab can now show all exchanges together or Deribit only', go: 'btcSecOpt' },
   { at: '2026-12-17T09:45:00+07:00', th: 'กระดิ่งบอกเวลาที่ตัวเลขออกจริงจากแหล่งข้อมูลแล้ว (เวลาประกาศ เวลาราคาปิด หรือเวลาของราคาสด) แทนเวลาที่เปิดเว็บ', en: 'The bell now shows when each number really came out at its source (release time, market close or live quote time), not when you opened the site' },
   { at: '2026-12-14T23:00:00+07:00', th: 'การ์ดใหม่ในหน้าภาพรวม: หุ้นธนาคารสหรัฐ (BKX) ดูว่าธนาคารแข็งหรืออ่อนเทียบกับทั้งตลาด หุ้นธนาคารมักร่วงก่อนตอนตลาดเริ่มกังวล พร้อมกราฟและธนาคารภูมิภาค (KRE)', en: 'New on Overview: US bank stocks (BKX). See whether banks are strong or weak against the whole market; bank shares often fall first when worry starts. With a chart and regional banks (KRE)', go: 'bankCard' },
   { at: '2026-12-14T08:15:00+07:00', th: 'ใหม่ในแท็บ Backtest: BTC ดิ่งแรง 10%, 15%, 20%, 30% มักเกิดวันไหนของสัปดาห์ เดือนไหนของปี และเคยเกิดมาแล้วกี่ครั้ง เลื่อนเลือกช่วงปีได้', en: 'New in Backtest: which day of the week and month of the year BTC fell 10%, 15%, 20% or 30%, and how many times. Pick the years with a slider', go: 'btGrpCr' },
