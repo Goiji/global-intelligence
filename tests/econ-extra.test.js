@@ -383,3 +383,26 @@ test('Sahm rule: 3-month average minus the prior 12-month low, a skipped month d
   assert.equal(s.hist.length, 13);
   assert.ok(s.hist.some((h) => h[0] === '2025-11-01'), 'the month after the gap still has a value');
 });
+
+test('UMich: Investing.com releases count for their own month, final replaces preliminary, newer than FRED wins', () => {
+  const rows = T.parseSbcharts({ data: [
+    [ms('2026-11-07T15:00:00Z'), 50.3], [ms('2026-11-21T15:00:00Z'), 51.5],
+    [ms('2026-12-04T15:00:00Z'), 55.7], [ms('2026-12-18T15:00:00Z'), 56.4]
+  ] });
+  const um = T.umichRows(rows);
+  assert.deepEqual(um.map((r) => [r.ref, r.actual, r.prelim]), [['2026-11-01', 51.5, false], ['2026-12-01', 56.4, false]]);
+  const fred = { value: 51.5, date: '2026-11-01', prev: { value: 48, date: '2026-10-01' }, hist: [['2026-10-01', 48], ['2026-11-01', 51.5]] };
+  const m = T.mergeMonthly(fred, um, T.RANGE.umich);
+  assert.equal(m.value, 56.4);
+  assert.equal(m.date, '2026-12-01');
+  assert.equal(m.prev.value, 51.5);
+  // Only the preliminary is out yet → flagged.
+  const pre = T.umichRows(T.parseSbcharts({ data: [[ms('2026-12-04T15:00:00Z'), 55.7]] }));
+  assert.equal(pre[0].prelim, true);
+  assert.equal(T.INVESTING_IDS.umich, 320);
+});
+
+test('PPI card opens the PPI YoY chart on TradingView (the card shows % YoY, not the index level)', () => {
+  assert.match(HTML, /symbol=ECONOMICS%3AUSPPIYY"/);
+  assert.doesNotMatch(HTML, /symbol=FRED%3APPIFIS/);
+});
