@@ -272,3 +272,22 @@ test('a schedule time still in the future is dropped instead of shown (source pu
   assert.equal(cot.pub, null);
   assert.equal(cot.date, today);
 });
+
+test('calendar: a whole card (bond auction) shows its short data-alert line in the bell, never the full card text', async () => {
+  const sb = await runAllScripts(makeSandbox());
+  const A = sb.__alertsTest;
+  const now = Date.now();
+  const card = sb.document.getElementById('auctionCard');
+  card.textContent = 'long explanation 1 2 3 '.repeat(40);
+  card.dataset.alert = '🟢 คนแย่งซื้อ · ผลตอบแทน 5.459% · ยื่นซื้อ 2.64 เท่า (ปกติ 2.60)';
+  const ev = (at) => [{ key: 'auction', date: '2026-12-22', at: new Date(at).toISOString(), name: '20y auction', go: 'auctionCard', cons: null }];
+  const st = { cal2: A.calCheck(ev(now + 3600000), {}, now).cal };
+  assert.equal(st.cal2['auction|2026-12-22'].base, card.dataset.alert);
+  card.dataset.alert = '🟢 คนแย่งซื้อ · ผลตอบแทน 5.440% · ยื่นซื้อ 2.80 เท่า (ปกติ 2.64)';
+  const r = A.calCheck(ev(now - 60000), st, now + 2 * 3600000);
+  assert.equal(r.changes.length, 1);
+  assert.equal(r.changes[0].to, card.dataset.alert);
+  // an old saved baseline holding the whole card text is ignored
+  const old = { cal2: { 'auction|2026-12-22': { at: now - 60000, go: 'auctionCard', base: 'x 1 '.repeat(200) } } };
+  assert.equal(A.calCheck(ev(now - 60000), old, now).changes.length, 0);
+});

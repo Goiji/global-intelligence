@@ -171,3 +171,13 @@ test('handler: reads the copy the GitHub Action keeps (TreasuryDirect refuses Cl
   assert.match(wf, /tools\/fetch-auctions\.js/);
   assert.match(wf, /data-auctions/);
 });
+
+test('bell line for the latest auction is short: result, yield, bid-to-cover vs usual', async () => {
+  const w = await runAllScripts(makeSandbox());
+  const line = w.__taTest.alertLine({ years: 20, score: 2, yield: 5.44, btc: 2.8, avg: { btc: 2.64 } });
+  assert.match(line, /5\.440%/);
+  assert.match(line, /2\.80/);
+  assert.match(line, /2\.64/);
+  assert.ok(line.length < 120);
+  assert.equal(w.__taTest.alertLine(null), '');
+});
