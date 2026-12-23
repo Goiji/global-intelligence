@@ -1,0 +1,41 @@
+name: maxpain-daily
+
+# เก็บ max pain ของทุกวันหมดอายุ BTC (Deribit) วันละครั้ง ก่อนสัญญาหมดอายุเวลา 08:00 UTC
+# ไว้ใช้ backtest ว่าราคาวิ่งเข้าหา max pain จริงไหม เก็บที่ branch data-maxpain (commit เดียว force-push)
+on:
+  schedule:
+    - cron: '20 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: maxpain-daily
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Save today's max pain per expiry into the data-maxpain branch
+        run: |
+          mkdir -p /tmp/data && cd /tmp/data
+          git init -q && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # the branch holds every past day: if it exists but can't be read, stop rather than start over
+          if git ls-remote --exit-code -q origin data-maxpain; then
+            git fetch -q --depth 1 origin data-maxpain
+            git show FETCH_HEAD:maxpain-daily.json > maxpain-daily.json
+          fi
+          node "$GITHUB_WORKSPACE/tools/fetch-maxpain.js" maxpain-daily.json
+          git checkout -q --orphan data-maxpain
+          git add maxpain-daily.json
+          git commit -q -m "Max pain per expiry, daily"
+          git push -q -f origin data-maxpain
