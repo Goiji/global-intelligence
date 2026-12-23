@@ -2,9 +2,9 @@
 // Binance), for the ₿ tab.
 //
 //   GET /.netlify/functions/options-gex
-//   → { at, spot, gex: { total, byStrike, zeroGamma, callWall, putWall, maxPain, curve, flows, expiries },
+//   → { at, spot, gex: { total, byStrike, zeroGamma, callWall, putWall, maxPain, outlook, curve, flows, expiries },
 //       candles: [[day ms, open, high, low, close], ...] (BTC-PERPETUAL daily, ~180 days, optional),
-//       daily: [{ d, spot, zg, cw, pw, mp, tot }, ...] (one snapshot per UTC day, last 180 days),
+//       daily: [{ d, spot, zg, cw, pw, mp, tot, pcr }, ...] (one snapshot per UTC day, last 180 days),
 //       rr: { cm: { '7': {...}, '30': {...}, '90': {...} }, expiries: [...], hist: [[ts, rr30], ...], src },
 //       sources: [{ ex, ok, n, oi, share, err? }], spotSrc, source }
 //   POST { deribit: [book rows] }                  → the same, with Deribit's book from the page pooled in
@@ -235,7 +235,59 @@ function computeMaxPain(options) {
   };
 }
 
-function computeGex(options, spot) {
+// ATM implied vol of one expiry: out-of-the-money IVs (puts below the forward, calls above) at the two
+// strikes around the forward, interpolated in strike. Pooled rows carry an OI-weighted IV per contract.
+function atmIvOf(opts, F) {
+  let lo = null, hi = null;
+  for (const o of opts) {
+    if (!(o.iv > 0)) continue;
+    if (o.type === 'P' && o.strike <= F && (!lo || o.strike > lo.strike)) lo = o;
+    if (o.type === 'C' && o.strike >= F && (!hi || o.strike < hi.strike)) hi = o;
+  }
+  if (lo && hi) return hi.strike === lo.strike ? (lo.iv + hi.iv) / 2 : lo.iv + (hi.iv - lo.iv) * (F - lo.strike) / (hi.strike - lo.strike);
+  return (lo || hi) ? (lo || hi).iv : null;
+}
+
+// Put/call ratio (open interest, every expiry) and, for a few key expiries, the price range the
+// options are priced for: forward × e^(±ATM IV × √T), about a 68% chance (one standard deviation)
+// of finishing inside if IV is right. Key expiries: the next one, the biggest of this month and the
+// next two (crypto's monthly expiry is the last Friday), and the next quarterly if not already in.
+const OUTLOOK_MIN_OI = 200;  // an expiry with less open interest than this (BTC) is skipped as too thin
+function computeOutlook(options, now) {
+  let callOi = 0, putOi = 0;
+  const byCode = new Map();
+  for (const o of options) {
+    if (!o.oi) continue;
+    if (o.type === 'C') callOi += o.oi; else putOi += o.oi;
+    const e = byCode.get(o.code) || { code: o.code, expiry: o.expiry, T: o.T, opts: [], c: 0, p: 0, fw: 0 };
+    e.opts.push(o); if (o.type === 'C') e.c += o.oi; else e.p += o.oi; e.fw += o.F * o.oi;
+    byCode.set(o.code, e);
+  }
+  const exps = [...byCode.values()].filter((e) => e.c + e.p >= OUTLOOK_MIN_OI).sort((a, b) => a.expiry - b.expiry);
+  const pick = new Map();
+  const add = (e, tag) => { if (e && !pick.has(e.code)) pick.set(e.code, tag); };
+  add(exps.find((e) => e.expiry - now >= 12 * 3600000), 'next');
+  const monthKey = (ms) => { const d = new Date(ms); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
+  // ties go to the later expiry (the monthly one is the month's last Friday)
+  const biggestIn = (key) => exps.filter((e) => monthKey(e.expiry) === key).reduce((a, e) => (!a || e.c + e.p >= a.c + a.p ? e : a), null);
+  const m0 = monthKey(now);
+  for (let m = 0; m < 3; m++) add(biggestIn(m0 + m), 'month');
+  const qe = exps.find((e) => monthKey(e.expiry) >= m0 + 3 && monthKey(e.expiry) % 12 % 3 === 2);
+  if (qe) add(biggestIn(monthKey(qe.expiry)), 'quarter');
+  const ranges = [];
+  for (const [code, tag] of pick) {
+    const e = byCode.get(code), F = e.fw / (e.c + e.p), iv = atmIvOf(e.opts, F);
+    if (!(iv > 0) || !(e.T > 0)) continue;
+    const m = iv * Math.sqrt(e.T);
+    ranges.push({ code, tag, expiry: new Date(e.expiry).toISOString(), days: Math.round((e.expiry - now) / 864e5 * 10) / 10,
+      f: Math.round(F), iv: r2(iv * 100), move: r2(m * 100), lo: Math.round(F * Math.exp(-m)), hi: Math.round(F * Math.exp(m)),
+      pcr: e.c > 0 ? r2(e.p / e.c) : null, oi: Math.round(e.c + e.p), mp: maxPainOf(e.opts) });
+  }
+  ranges.sort((a, b) => (a.expiry < b.expiry ? -1 : 1));
+  return { pcr: callOi > 0 ? r2(putOi / callOi) : null, callOi: Math.round(callOi), putOi: Math.round(putOi), ranges };
+}
+
+function computeGex(options, spot, now = Date.now()) {
   const byK = new Map();
   for (const o of options) {
     if (!o.oi || Math.abs(o.strike / spot - 1) > STRIKE_BAND) continue;
@@ -297,6 +349,7 @@ function computeGex(options, spot) {
     callWall: cw && cw.call > 0 ? cw.k : null,
     putWall: pw && pw.put < 0 ? pw.k : null,
     maxPain: computeMaxPain(options),
+    outlook: computeOutlook(options, now),
     byStrike, curve, flows, expiries
   };
 }
@@ -376,7 +429,7 @@ function compute(sets, now, errors = {}) {
   const rrSet = EXCHANGES.map((ex) => sets.find((s) => s.ex === ex)).find(Boolean);
   const rr = computeRr(rrSet.options, now);
   rr.src = rrSet.ex;
-  return { at: new Date(now).toISOString(), spot: Math.round(spot), spotSrc: bySpot ? bySpot.ex : null, count: options.length, gex: computeGex(poolRows(options), spot), rr, sources };
+  return { at: new Date(now).toISOString(), spot: Math.round(spot), spotSrc: bySpot ? bySpot.ex : null, count: options.length, gex: computeGex(poolRows(options), spot, now), rr, sources };
 }
 
 // keep one rr30 point per HIST_EVERY_MS for HIST_KEEP_MS
@@ -391,6 +444,7 @@ function addHist(hist, now, rr30) {
 function addDaily(daily, data) {
   const g = data.gex, d = data.at.slice(0, 10);
   const row = { d, spot: data.spot, zg: g.zeroGamma, cw: g.callWall, pw: g.putWall, mp: g.maxPain && g.maxPain.all, mpN: g.maxPain && g.maxPain.next && g.maxPain.next.k, tot: g.total };
+  if (g.outlook && g.outlook.pcr != null) row.pcr = g.outlook.pcr;
   if (Array.isArray(data.sources)) row.ex = data.sources.filter((x) => x.ok).map((x) => x.ex);
   const prev = (Array.isArray(daily) ? daily : []).find((r) => r && r.d === d);
   const hasDb = (r) => !r.ex || r.ex.includes('deribit');
@@ -553,4 +607,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { BASIS_SINCE, poolRows, codeOf, parseYmd, parseOkx, parseBybit, parseBinance, binanceExpiries, ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, maxPainOf, computeMaxPain, addDaily, parseCandles, ivAtDelta, computeRr, compute, addHist, postedBook, POST_SPOT_TOL, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; dailyMem = null; otherMem = null; } };
+module.exports.__test = { BASIS_SINCE, poolRows, codeOf, parseYmd, parseOkx, parseBybit, parseBinance, binanceExpiries, ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, computeOutlook, atmIvOf, maxPainOf, computeMaxPain, addDaily, parseCandles, ivAtDelta, computeRr, compute, addHist, postedBook, POST_SPOT_TOL, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; dailyMem = null; otherMem = null; } };

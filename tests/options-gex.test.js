@@ -370,3 +370,49 @@ test('GEX card: market buttons (all / Deribit only) and a plain line for the Der
   const txt = api.gexSourcesText([{ ex: 'deribit', ok: true, share: 100 }], { market: 'deribit' });
   assert.match(txt, /เฉพาะ option บน Deribit \(ราว 81% ของสัญญาที่ค้างอยู่ทั้งตลาด\)/);
 });
+
+test('outlook: put/call ratio, ATM IV and the expected range for key expiries', () => {
+  const d = T.compute(book(), NOW);
+  const o = d.gex.outlook;
+  // per expiry: calls 300 × 11 strikes + 20 × 10, puts 450 × 11 + 20 × 10
+  assert.equal(o.callOi, 2 * (300 * 11 + 20 * 10));
+  assert.equal(o.putOi, 2 * (450 * 11 + 20 * 10));
+  assert.equal(o.pcr, Math.round(o.putOi / o.callOi * 100) / 100);
+  assert.deepEqual(o.ranges.map((r) => r.code), ['4DEC26', '25DEC26']);
+  assert.deepEqual(o.ranges.map((r) => r.tag), ['next', 'month']);
+  const r = o.ranges[1];
+  // ATM: put IV 0.6 just below 60k, call IV 0.45 just above → at 60k exactly both strikes are 60k
+  assert.ok(r.iv >= 45 && r.iv <= 60, 'ATM IV between the two sides: ' + r.iv);
+  const m = r.iv / 100 * Math.sqrt((Date.UTC(2026, 11, 25, 8) - NOW) / (365 * 86400000));
+  assert.ok(Math.abs(r.move - m * 100) < 0.02);
+  assert.ok(Math.abs(r.lo - 60000 * Math.exp(-m)) <= 1 && Math.abs(r.hi - 60000 * Math.exp(m)) <= 1);
+  assert.ok(r.lo < 60000 && r.hi > 60000 && o.ranges[0].hi - o.ranges[0].lo < r.hi - r.lo, 'later expiry, wider range');
+  assert.equal(r.mp, T.maxPainOf(T.poolRows(T.parseBook(book(), NOW).options).filter((x) => x.code === '25DEC26')));
+  assert.equal(T.addDaily([], d)[0].pcr, o.pcr, 'daily row keeps the put/call ratio');
+});
+
+test('outlook: biggest expiry per month, next quarter-end, thin expiries skipped', () => {
+  const now = Date.UTC(2026, 11, 23, 5);
+  const mk = (y, m, dd, oi) => { const e = Date.UTC(y, m, dd, 8), T0 = (e - now) / (365 * 86400000); return ['C', 'P'].map((type) => ({ expiry: e, code: T.codeOf(e), strike: 88000, type, T: T0, F: 88000, iv: 0.5, oi })); };
+  const opts = [].concat(mk(2026, 11, 24, 80), mk(2026, 11, 25, 5000), mk(2027, 0, 8, 800), mk(2027, 0, 29, 3000), mk(2027, 1, 26, 2000), mk(2027, 2, 26, 4000), mk(2027, 5, 25, 4000));
+  const o = T.computeOutlook(opts, now);
+  assert.deepEqual(o.ranges.map((r) => r.code + ':' + r.tag), ['25DEC26:next', '29JAN27:month', '26FEB27:month', '26MAR27:quarter']);
+  assert.equal(T.atmIvOf([{ type: 'P', strike: 80, iv: 0.6 }, { type: 'C', strike: 100, iv: 0.4 }], 90), 0.5);
+});
+
+test('page: put/call zone words, range rows, IV Rank', async () => {
+  const { pcrZone, gexOutlookHtml, dvolRank, dvolRankText } = await page();
+  assert.equal(pcrZone(0.4)[0], 'pos');
+  assert.match(pcrZone(0.65)[1], /ปกติ/);
+  assert.match(pcrZone(1.2)[1], /put มากกว่า call/);
+  const h = gexOutlookHtml({ pcr: 0.71, callOi: 279710, putOi: 199805, ranges: [{ code: '25DEC26', tag: 'month', expiry: '2026-12-25T08:00:00.000Z', days: 2.1, lo: 45162, hi: 49404, move: 4.49, pcr: 0.59, mp: 60000 }] }, 47217);
+  assert.match(h, /put 71 สัญญา ต่อ call 100 สัญญา/);
+  assert.match(h, /\$45,162 – \$49,404/);
+  assert.match(h, /±4\.5%/);
+  assert.match(h, /อีก 2 วัน/);
+  assert.equal(gexOutlookHtml(null, 1), '');
+  const hist = Array.from({ length: 365 }, (_, i) => ['d' + i, 40 + (i % 41)]); // 40…80
+  assert.deepEqual(JSON.parse(JSON.stringify(dvolRank(hist, 50))), { rank: 25, lo: 40, hi: 80, days: 365 });
+  assert.equal(dvolRank(hist.slice(0, 100), 50), null, 'too little history');
+  assert.match(dvolRankText({ rank: 10, lo: 40, hi: 80 }), /IV Rank 10 จาก 100 · 🟢/);
+});
