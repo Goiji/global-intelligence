@@ -7,6 +7,8 @@
 //       daily: [{ d, spot, zg, cw, pw, mp, tot }, ...] (one snapshot per UTC day, last 180 days),
 //       rr: { cm: { '7': {...}, '30': {...}, '90': {...} }, expiries: [...], hist: [[ts, rr30], ...], src },
 //       sources: [{ ex, ok, n, oi, share, err? }], spotSrc, source }
+//   POST { deribit: [book rows] }                  → the same, with Deribit's book from the page pooled in
+//   POST { deribit: [book rows], only: 'deribit' } → Deribit alone (market: 'deribit'), not stored
 //
 // Every exchange is read from its free public API (no key) and turned into the same option rows
 // (expiry, strike, type, open interest in BTC, mark IV, forward). The rows are pooled, so GEX by
@@ -462,10 +464,20 @@ function postedBook(body, now) {
   return parseBook({ result: j.deribit }, now);
 }
 
+function isDeribitOnly(body) {
+  try { return JSON.parse(body).only === 'deribit'; } catch (e) { return false; }
+}
+
 async function handlePost(event, now, headers) {
   const h = { ...headers, 'Cache-Control': 'no-store' };
   let book;
   try { book = postedBook(event.body, now); } catch (e) { return { statusCode: 400, headers: h, body: JSON.stringify({ error: e.message }) }; }
+  if (isDeribitOnly(event.body)) {
+    // the card's "Deribit only" view: Deribit's book alone, nothing stored or cached (its own request,
+    // so the pooled run's CPU budget is not doubled)
+    const data = { ...compute([{ ex: 'deribit', ...book }], now), market: 'deribit', source: 'deribit', deribitVia: 'browser' };
+    return { statusCode: 200, headers: h, body: JSON.stringify(data) };
+  }
   const other = await otherSets(now);
   // reference price: another exchange's index, else its nearest expiry's forward
   const refSet = other.sets.find((x) => x.spot > 0) || other.sets[0];

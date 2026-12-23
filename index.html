@@ -468,6 +468,7 @@ body{margin:0}
   #btcTab .gx small{display:block; font-size:11px; color:var(--sub); margin-top:2px; line-height:1.45;}
   @media (max-width:800px){ #btcTab .gx b{font-size:18px;} }
   #btcTab .gex-src{font-size:11.5px; line-height:1.55; margin:8px 0 0;}
+  #btcTab .gex-mkt-row{display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin:0 0 10px; font-size:12px;}
   #btcTab .gex-meaning{font-size:12.5px; line-height:1.65; color:var(--text); margin:12px 0 10px; padding:10px 12px; border-radius:10px; background:light-dark(rgba(18,32,51,0.03),rgba(255,255,255,0.03)); border-left:3px solid var(--line);}
   #btcTab .gex-meaning.pos{border-left-color:var(--green);}
   #btcTab .gex-meaning.neg{border-left-color:var(--red);}
@@ -2193,7 +2194,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=445787a3da"></script>
-<script src="js/site-news.js?v=297c4d896c"></script>
+<script src="js/site-news.js?v=486a44fd94"></script>
 <script src="js/alerts.js?v=8e2fd62859"></script>
 <script src="js/allocation.js?v=4c18e860e3"></script>
 <script src="js/credit-spreads.js?v=36e3a48560"></script>
@@ -3664,6 +3665,7 @@ window.setHeaderStamp();
           • ไม่มีใครรู้ว่า dealer ถืออะไรจริง ใช้สมมติฐานมาตรฐาน (SqueezeMetrics / SpotGamma): ลูกค้าขาย call ซื้อ put<br>
           • greeks จาก Black-76 กับ mark IV ของแต่ละกระดาน · รวมทุกวันหมดอายุ (ยกเว้นที่จะหมดใน 1 ชม.)<br>
           • ถ้ากระดานไหนดึงไม่ได้ จะใช้กระดานที่เหลือ และบอกไว้ใต้ตัวเลข<br>
+          • ปุ่ม "ดูตลาด" เลือกได้ว่าจะรวมทุกกระดาน หรือดู Deribit (กระดานใหญ่สุด) อย่างเดียว<br>
           • ไม่รวม CME, IBIT และ Derive (เล็กมาก) · อัปเดตทุก 5 นาที</p>
           </div>
           <div class="i18n-en" lang="en">
@@ -3693,6 +3695,7 @@ window.setHeaderStamp();
           • Nobody knows dealers' real books. Standard assumption (SqueezeMetrics / SpotGamma): customers sell calls and buy puts<br>
           • Greeks from Black-76 with each exchange's mark IV · all expiries (except those within the hour)<br>
           • If an exchange can't be loaded, the rest are used and the card says so under the figures<br>
+          • "Exchanges" buttons: all exchanges together, or Deribit (the biggest) alone<br>
           • CME, IBIT and Derive (very small) not included · refreshed every 5 minutes</p>
           </div>
         </div></div></h2>
@@ -3700,6 +3703,9 @@ window.setHeaderStamp();
           <button type="button" data-band="0.1">±10%</button><button type="button" data-band="0.2" class="on">±20%</button><button type="button" data-band="0.3">±30%</button>
         </div>
       </div>
+      <div class="gex-mkt-row"><span class="muted" data-en="Exchanges:">ดูตลาด:</span>
+        <div class="liq-ranges" id="gexMkt" role="group" aria-label="เลือกตลาด" data-en-aria="Choose exchanges"><button type="button" data-mkt="all" class="on" data-en="All exchanges">ทุกตลาด</button><button type="button" data-mkt="deribit" data-en="Deribit only">Deribit อย่างเดียว</button></div>
+        <small class="muted" id="gexMktNote" aria-live="polite"></small></div>
       <div class="gex-stats" id="gexStats">
         <div class="gx"><span class="k" data-en="BTC price">ราคา BTC</span><b id="gexSpot">–</b><small id="gexSpotSub"></small></div>
         <div class="gx zg"><span class="k" data-en="Zero gamma (flip)">Zero gamma (จุดเปลี่ยน)</span><b id="gexZero">–</b><small id="gexZeroSub"></small></div>
@@ -4055,7 +4061,7 @@ window.setHeaderStamp();
 
 </div>
 
-<script src="js/btc.js?v=30de25b800"></script>
+<script src="js/btc.js?v=63d3e1e48c"></script>
 <script src="js/btc-flow.js?v=16b2b55d89"></script>
 <script src="js/btc-lsr.js?v=9372cfd18c"></script>
 <script src="js/btc-orderbook.js?v=b2631d40cf"></script>

@@ -340,3 +340,33 @@ test('POST: Deribit rows fetched by the browser are pooled with the other exchan
     assert.equal(r.statusCode, 400, b.slice(0, 30));
   }
 });
+
+test('POST only=deribit: Deribit alone, nothing stored, no other exchange fetched', async (t) => {
+  const realFetch = global.fetch;
+  t.after(() => { global.fetch = realFetch; T._clear(); });
+  T._clear();
+  const seen = [];
+  global.fetch = async (url) => { seen.push(url); return { ok: false, status: 403 }; };
+  const rows = JSON.parse(book()).result;
+  const res = await fn.handler({ httpMethod: 'POST', body: JSON.stringify({ deribit: rows, only: 'deribit' }) });
+  const body = JSON.parse(res.body);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['Cache-Control'], 'no-store');
+  assert.equal(body.market, 'deribit');
+  assert.equal(body.source, 'deribit');
+  assert.ok(body.gex && isFinite(body.gex.total));
+  assert.equal(body.daily, undefined);
+  assert.deepEqual(body.sources.filter((x) => x.ok).map((x) => x.ex), ['deribit']);
+  assert.equal(seen.length, 0, 'no exchange or store call');
+  // bad rows are still refused
+  const bad = await fn.handler({ httpMethod: 'POST', body: JSON.stringify({ deribit: rows.slice(0, 3), only: 'deribit' }) });
+  assert.equal(bad.statusCode, 400);
+});
+
+test('GEX card: market buttons (all / Deribit only) and a plain line for the Deribit view', async () => {
+  assert.match(HTML, /id="gexMkt"[^>]*>.*data-mkt="all" class="on"[^>]*>ทุกตลาด<.*data-mkt="deribit"[^>]*>Deribit อย่างเดียว</);
+  const api = await page();
+  api.gexState.all = { sources: [{ ex: 'deribit', ok: true, share: 81.4 }] };
+  const txt = api.gexSourcesText([{ ex: 'deribit', ok: true, share: 100 }], { market: 'deribit' });
+  assert.match(txt, /เฉพาะ option บน Deribit \(ราว 81% ของสัญญาที่ค้างอยู่ทั้งตลาด\)/);
+});

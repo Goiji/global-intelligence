@@ -1287,11 +1287,16 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     el('rrZone').title = exName((d.rr && d.rr.src) || 'deribit') + ' · ' + (d.at || '') + (d.stale ? ' (stale)' : '');
   }
 
-  const gexState = { data: null, band: 0.2, at: 0, loading: false };
+  // mkt: 'all' = รวมทุกกระดาน (ค่าเริ่มต้น) · 'deribit' = Deribit อย่างเดียว (คำนวณแยก ไม่บันทึก)
+  const gexState = { data: null, all: null, db: null, dbAt: 0, mkt: 'all', band: 0.2, at: 0, loading: false };
   const EX_NAMES = { deribit: 'Deribit', okx: 'OKX', bybit: 'Bybit', binance: 'Binance' };
   function exName(ex){ return EX_NAMES[ex] || ex; }
   // บรรทัดบอกว่ารวมกระดานไหนบ้าง สัดส่วนตาม open interest และกระดานที่รอบนี้ดึงไม่ได้
-  function gexSourcesText(src){
+  function gexSourcesText(src, d){
+    if(d && d.market === 'deribit'){
+      const all = gexState.all && (gexState.all.sources || []).find(s => s.ex === 'deribit' && s.ok);
+      return tr('ตอนนี้ดูเฉพาะ option บน Deribit', 'Showing Deribit options only') + (all && isNum(all.share) && all.share < 99.5 ? tr(' (ราว ' + Math.round(all.share) + '% ของสัญญาที่ค้างอยู่ทั้งตลาด)', ' (about ' + Math.round(all.share) + '% of all open contracts)') : '') + tr(' · กด "ทุกตลาด" เพื่อดูแบบรวม OKX, Bybit, Binance ด้วย', ' · tap "All exchanges" to add OKX, Bybit and Binance');
+    }
     if(!Array.isArray(src) || !src.length) return tr('ข้อมูลจาก Deribit', 'Data from Deribit');
     const ok = src.filter(s => s.ok), bad = src.filter(s => !s.ok);
     let t = tr('รวม option จาก ' + ok.length + ' กระดาน: ', 'Options from ' + ok.length + ' exchanges: ')
@@ -1326,12 +1331,12 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   }
   function renderGexStats(d){
     const g = d.gex, spot = d.spot;
-    if(g && isNum(g.total)) giPub('gex', { total: g.total, zeroGamma: g.zeroGamma, spot });
+    if(g && isNum(g.total) && d.market !== 'deribit') giPub('gex', { total: g.total, zeroGamma: g.zeroGamma, spot });
     el('gexSpot').textContent = fmtPx(spot);
     el('gexSpotSub').textContent = tr('ดัชนี ', '') + exName(d.spotSrc || 'deribit') + tr('', ' index') + ' · ' + new Date(d.at).toLocaleTimeString(window.GI_LOCALE || 'th-TH', { hour: '2-digit', minute: '2-digit' }) + (d.stale ? tr(' (ค่าเก่า)', ' (stale)') : '');
     el('gexZero').textContent = fmtPx(g.zeroGamma);
     el('gexZeroSub').textContent = isNum(g.zeroGamma) ? fmtSignPct(g.zeroGamma / spot - 1) + tr(' จากราคาตอนนี้', ' from price') : tr('ไม่มีในช่วง ±30%', 'none within ±30%');
-    const srcEl = el('gexSrc'); if(srcEl) srcEl.textContent = gexSourcesText(d.sources);
+    const srcEl = el('gexSrc'); if(srcEl) srcEl.textContent = gexSourcesText(d.sources, d);
     el('gexTotal').textContent = fmtUsdBig(g.total);
     el('gexTotal').style.color = g.total >= 0 ? 'var(--green)' : 'var(--red)';
     el('gexTotalSub').textContent = tr('ต่อราคาขยับ 1% · ', 'per 1% move · ') + (g.total >= 0 ? tr('บวก = หน่วง', 'positive = damping') : tr('ลบ = เร่ง', 'negative = amplifying'));
@@ -1393,7 +1398,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     cs.forEach((c, i) => { const m = new Date(c[0]).toISOString().slice(0, 7); if(m !== lastM){ if(lastM) s.push('<text x="' + x(i).toFixed(1) + '" y="' + (H - 6) + ('" fill="' + giC('#6f7a92') + '" font-size="10" text-anchor="middle">') + new Date(c[0]).toLocaleDateString(window.GI_LOCALE || 'th-TH', { month: 'short' }) + '</text>'); lastM = m; } });
     s.push('<g clip-path="url(#gexLvClip)">');
     // saved daily levels (step lines), only on the days they exist
-    const hist = (d.daily || []).filter(r => r && r.d), dayIx = new Map(cs.map((c, i) => [new Date(c[0]).toISOString().slice(0, 10), i]));
+    const dbOnly = d.market === 'deribit', hist = dbOnly ? [] : (d.daily || []).filter(r => r && r.d), dayIx = new Map(cs.map((c, i) => [new Date(c[0]).toISOString().slice(0, 10), i]));
     const steps = { cw: giC('#45d483'), pw: giC('#ff6577'), zg: giC('#f4c95d'), mp: giC('#b8c0d4') };
     let histDays = 0;
     Object.keys(steps).forEach(k => {
@@ -1444,7 +1449,9 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     if(tp){ const bw = box.clientWidth || W, cx = hv.cx * bw / W, tw = tp.offsetWidth || 0; let left = cx + 14 + tw > bw ? cx - 14 - tw : cx + 14; tp.style.left = Math.max(4, Math.min(bw - tw - 4, left)) + 'px'; }
     const hEl = el('gexLvHist'); if(hEl) hEl.hidden = !histDays;
     const note = el('gexLvNote');
-    if(note) note.textContent = tr('แท่งเทียน: BTC-PERPETUAL รายวันจาก Deribit · เส้นคือระดับล่าสุดตอนนี้ · Max pain = ราคาที่ถ้า option หมดอายุตรงนั้น คนถือ option ได้เงินคืนน้อยสุด (รวมทุกวันหมดอายุ' + (mp.next && isNum(mp.next.k) ? ', ชุดใกล้สุด ' + mp.next.code + ' อยู่ที่ ' + fmtPx(mp.next.k) : '') + ') · Call/Put wall ในการ์ดนี้ใช้ gamma ไม่ใช่ open interest จึงมักอยู่ใกล้ราคามากกว่าเว็บที่ใช้ OI · เริ่มบันทึกระดับทุกวันตั้งแต่ 29 พ.ย. 2026 (ตอนนี้มี ' + hist.length + ' วัน) · วันที่ 29 พ.ย. คิดจาก Deribit อย่างเดียว ตั้งแต่ 30 พ.ย. 2026 คิดจากทุกกระดานรวมกัน พอครบหลายเดือนจะทำ backtest ได้ว่าราคาเคารพระดับพวกนี้แค่ไหน',
+    if(note && dbOnly) note.textContent = tr('แท่งเทียน: ราคา BTC รายวัน · เส้นคือระดับล่าสุดตอนนี้ คิดจาก option บน Deribit อย่างเดียว · ระดับย้อนหลังที่บันทึกไว้ทุกวันเป็นแบบรวมทุกตลาด จึงแสดงเฉพาะตอนเลือก "ทุกตลาด"',
+      'Candles: daily BTC price · lines are the levels right now, from Deribit options only · the saved daily levels are for all exchanges together, so they show only under "All exchanges"');
+    else if(note) note.textContent = tr('แท่งเทียน: BTC-PERPETUAL รายวันจาก Deribit · เส้นคือระดับล่าสุดตอนนี้ · Max pain = ราคาที่ถ้า option หมดอายุตรงนั้น คนถือ option ได้เงินคืนน้อยสุด (รวมทุกวันหมดอายุ' + (mp.next && isNum(mp.next.k) ? ', ชุดใกล้สุด ' + mp.next.code + ' อยู่ที่ ' + fmtPx(mp.next.k) : '') + ') · Call/Put wall ในการ์ดนี้ใช้ gamma ไม่ใช่ open interest จึงมักอยู่ใกล้ราคามากกว่าเว็บที่ใช้ OI · เริ่มบันทึกระดับทุกวันตั้งแต่ 29 พ.ย. 2026 (ตอนนี้มี ' + hist.length + ' วัน) · วันที่ 29 พ.ย. คิดจาก Deribit อย่างเดียว ตั้งแต่ 30 พ.ย. 2026 คิดจากทุกกระดานรวมกัน พอครบหลายเดือนจะทำ backtest ได้ว่าราคาเคารพระดับพวกนี้แค่ไหน',
       'Candles: Deribit BTC-PERPETUAL daily · lines are the levels right now · Max pain = the price at which expiring options would pay holders the least (all expiries' + (mp.next && isNum(mp.next.k) ? '; next expiry ' + mp.next.code + ': ' + fmtPx(mp.next.k) : '') + ') · Call/put walls here use gamma, not open interest, so they tend to sit closer to price than on sites that use OI · Levels are saved daily since 29 Nov 2026 (' + hist.length + ' days so far; 29 Nov is Deribit only, from 30 Nov 2026 all exchanges together); after a few months they can be backtested.');
   }
   (function(){ const b = el('gexLvDays'); if(!b || !b.querySelectorAll) return; b.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => { if(btn.dataset.days) gexLvDays = +btn.dataset.days; gexLvReset(); b.querySelectorAll('button[data-days]').forEach(x => x.classList.toggle('on', x.dataset.days === String(gexLvDays))); renderGexLevels(); })); })();
@@ -1576,14 +1583,19 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     tip.style.left = Math.max(4, Math.min(r.width - tw - 4, px + (px > r.width / 2 ? -tw - 12 : 12))) + 'px';
     tip.style.top = Math.max(4, Math.min(r.height - th - 4, py - th / 2)) + 'px';
   }
-  async function gexWithBrowserDeribit(){
+  async function gexDeribitRows(){
+    const r = await fetchWithTimeout('https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option', 12000);
+    if(!r.ok) return null;
+    const j = await r.json();
+    const rows = ((j && j.result) || []).filter((x) => x && x.open_interest > 0).map((x) => ({ instrument_name: x.instrument_name, underlying_price: x.underlying_price, mark_iv: x.mark_iv, open_interest: x.open_interest, estimated_delivery_price: x.estimated_delivery_price }));
+    return rows.length < 20 ? null : rows;
+  }
+  // only: 'deribit' → the server works out Deribit's book alone (the "Deribit only" view)
+  async function gexWithBrowserDeribit(only){
     try{
-      const r = await fetchWithTimeout('https://www.deribit.com/api/v2/public/get_book_summary_by_currency?currency=BTC&kind=option', 12000);
-      if(!r.ok) return null;
-      const j = await r.json();
-      const rows = ((j && j.result) || []).filter((x) => x && x.open_interest > 0).map((x) => ({ instrument_name: x.instrument_name, underlying_price: x.underlying_price, mark_iv: x.mark_iv, open_interest: x.open_interest, estimated_delivery_price: x.estimated_delivery_price }));
-      if(rows.length < 20) return null;
-      const p = await fetchWithTimeout('/.netlify/functions/options-gex', 20000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deribit: rows }) });
+      const rows = await gexDeribitRows();
+      if(!rows) return null;
+      const p = await fetchWithTimeout('/.netlify/functions/options-gex', 20000, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(only ? { deribit: rows, only: only } : { deribit: rows }) });
       if(!p.ok) return null;
       const d = await p.json();
       return d && d.gex && isNum(d.spot) ? d : null;
@@ -1613,8 +1625,9 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       const db = (d.sources || []).find((x) => x.ex === 'deribit');
       if(db && !db.ok){ const full = await gexWithBrowserDeribit(); if(full) d = Object.assign(full, { candles: full.candles || d.candles }); }
       if(!(d.candles && d.candles.length >= 10)){ const c = await gexBinanceCandles(); if(c) d.candles = c; }
-      gexState.data = d; gexState.at = Date.now();
-      renderGexStats(d); renderGexChart(); renderRr(d);
+      gexState.all = d; gexState.at = Date.now();
+      if(gexState.mkt === 'deribit') await gexLoadDeribitOnly(true);
+      gexShow();
     }catch(e){
       if(!gexState.data){
         el('gexMeaning').textContent = tr('ดึงข้อมูล option ไม่สำเร็จ ลองใหม่ภายหลัง', 'Could not load option data. Try again later.');
@@ -1622,6 +1635,38 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
       }
     }finally{ gexState.loading = false; }
   }
+
+  // วาดการ์ดตามตลาดที่เลือก (ถ้ายังไม่มีข้อมูล Deribit อย่างเดียว ใช้แบบรวมไปก่อน)
+  function gexShow(){
+    const d = gexState.mkt === 'deribit' && gexState.db ? gexState.db : gexState.all;
+    if(!d) return;
+    gexState.data = d;
+    renderGexStats(d); renderGexChart(); renderRr(d);
+  }
+  async function gexLoadDeribitOnly(force){
+    if(!force && gexState.db && Date.now() - gexState.dbAt < 4 * 60 * 1000) return true;
+    const d = await gexWithBrowserDeribit('deribit');
+    if(!d) return false;
+    const all = gexState.all || {};
+    d.candles = d.candles || all.candles;
+    if(all.rr) d.rr = all.rr; // 25Δ RR is Deribit's smile in both views; keep its saved history
+    gexState.db = d; gexState.dbAt = Date.now();
+    return true;
+  }
+  async function gexSetMarket(mkt){
+    gexState.mkt = mkt === 'deribit' ? 'deribit' : 'all';
+    const b = el('gexMkt');
+    if(b && b.querySelectorAll) b.querySelectorAll('button[data-mkt]').forEach((x) => x.classList.toggle('on', x.dataset.mkt === gexState.mkt));
+    const st = el('gexMktNote');
+    if(gexState.mkt === 'deribit' && !(gexState.db && Date.now() - gexState.dbAt < 4 * 60 * 1000)){
+      if(st) st.textContent = tr('กำลังโหลด Deribit…', 'Loading Deribit…');
+      const ok = await gexLoadDeribitOnly(false);
+      if(st) st.textContent = ok ? '' : tr('โหลด Deribit ไม่สำเร็จ ยังแสดงแบบทุกตลาด', 'Could not load Deribit; still showing all exchanges');
+      if(gexState.mkt !== 'deribit') return;
+    }else if(st) st.textContent = '';
+    gexShow();
+  }
+  (function(){ const b = el('gexMkt'); if(!b || !b.addEventListener) return; b.addEventListener('click', (ev) => { const btn = ev.target && ev.target.closest ? ev.target.closest('button[data-mkt]') : null; if(btn) gexSetMarket(btn.dataset.mkt); }); })();
 
   (function wireOptionsAndVp(){
     function wireRanges(id, attr, fn){
