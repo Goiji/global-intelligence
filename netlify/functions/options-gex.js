@@ -2,9 +2,10 @@
 // Binance), for the ₿ tab.
 //
 //   GET /.netlify/functions/options-gex
-//   → { at, spot, gex: { total, byStrike, zeroGamma, callWall, putWall, maxPain, outlook, curve, flows, expiries },
+//   → { at, spot, gex: { total, byStrike, zeroGamma, callWall, putWall, maxPain, outlook, xp, curve, flows, expiries },
 //       candles: [[day ms, open, high, low, close], ...] (BTC-PERPETUAL daily, ~180 days, optional),
-//       daily: [{ d, spot, zg, cw, pw, mp, tot, pcr }, ...] (one snapshot per UTC day, last 180 days),
+//       daily: [{ d, spot, zg, cw, pw, mp, tot, pcr }, ...] (one snapshot per UTC day, last 180 days;
+//       ?daily=all also has xp: [{ e, mp, f, mv, oi }] per expiry, saved from 2026-12-23),
 //       rr: { cm: { '7': {...}, '30': {...}, '90': {...} }, expiries: [...], hist: [[ts, rr30], ...], src },
 //       sources: [{ ex, ok, n, oi, share, err? }], spotSrc, source }
 //   POST { deribit: [book rows] }                  → the same, with Deribit's book from the page pooled in
@@ -287,6 +288,25 @@ function computeOutlook(options, now) {
   return { pcr: callOi > 0 ? r2(putOi / callOi) : null, callOi: Math.round(callOi), putOi: Math.round(putOi), ranges };
 }
 
+// Every expiry with real size: max pain, forward, the ±1σ move it is priced for (%) and its open interest.
+// Saved in the daily row (xp) so a later backtest can check whether price moves toward max pain by expiry.
+const XP_MIN_OI = 100, XP_MAX_DAYS = 400;
+function expiryLevels(options, now) {
+  const byCode = new Map();
+  for (const o of options) {
+    if (!o.oi) continue;
+    const e = byCode.get(o.code) || { expiry: o.expiry, T: o.T, opts: [], oi: 0, fw: 0 };
+    e.opts.push(o); e.oi += o.oi; e.fw += o.F * o.oi;
+    byCode.set(o.code, e);
+  }
+  return [...byCode.values()].filter((e) => e.oi >= XP_MIN_OI && e.expiry > now && e.expiry - now <= XP_MAX_DAYS * 864e5)
+    .sort((a, b) => a.expiry - b.expiry)
+    .map((e) => {
+      const F = e.fw / e.oi, iv = atmIvOf(e.opts, F);
+      return { e: new Date(e.expiry).toISOString().slice(0, 10), mp: maxPainOf(e.opts), f: Math.round(F), mv: iv > 0 && e.T > 0 ? r2(iv * Math.sqrt(e.T) * 100) : null, oi: Math.round(e.oi) };
+    });
+}
+
 function computeGex(options, spot, now = Date.now()) {
   const byK = new Map();
   for (const o of options) {
@@ -350,6 +370,7 @@ function computeGex(options, spot, now = Date.now()) {
     putWall: pw && pw.put < 0 ? pw.k : null,
     maxPain: computeMaxPain(options),
     outlook: computeOutlook(options, now),
+    xp: expiryLevels(options, now),
     byStrike, curve, flows, expiries
   };
 }
@@ -445,6 +466,7 @@ function addDaily(daily, data) {
   const g = data.gex, d = data.at.slice(0, 10);
   const row = { d, spot: data.spot, zg: g.zeroGamma, cw: g.callWall, pw: g.putWall, mp: g.maxPain && g.maxPain.all, mpN: g.maxPain && g.maxPain.next && g.maxPain.next.k, tot: g.total };
   if (g.outlook && g.outlook.pcr != null) row.pcr = g.outlook.pcr;
+  if (Array.isArray(g.xp) && g.xp.length) row.xp = g.xp;
   if (Array.isArray(data.sources)) row.ex = data.sources.filter((x) => x.ok).map((x) => x.ex);
   const prev = (Array.isArray(daily) ? daily : []).find((r) => r && r.d === d);
   const hasDb = (r) => !r.ex || r.ex.includes('deribit');
@@ -547,7 +569,7 @@ async function handlePost(event, now, headers) {
   const today = data.at.slice(0, 10), before = dailyMem.find((r) => r.d === today);
   const firstFull = !before || (before.ex && !before.ex.includes('deribit'));
   dailyMem = addDaily(dailyMem, data);
-  data.daily = dailyMem.slice(-DAILY_SHOW);
+  data.daily = dailyMem.slice(-DAILY_SHOW).map(({ xp, ...r }) => r);
   await kvPutGood(event, KV_DAILY, dailyMem, { force: firstFull });
   const rr30 = data.rr.cm[30] && data.rr.cm[30].rr;
   histMem = addHist(histMem, now, rr30);
@@ -591,7 +613,7 @@ exports.handler = async function (event) {
     const data = { ...compute(sets, now, errors), basisSince: BASIS_SINCE, source: sets.map((x) => x.ex).join('+') };
     if (candleText) { try { const c = parseCandles(candleText); if (c.length > 10) data.candles = c; } catch (e) { /* candles optional */ } }
     dailyMem = addDaily(dailyMem, data);
-    data.daily = dailyMem.slice(-DAILY_SHOW);
+    data.daily = dailyMem.slice(-DAILY_SHOW).map(({ xp, ...r }) => r);
     await kvPutGood(event, KV_DAILY, dailyMem);
     const rr30 = data.rr.cm[30] && data.rr.cm[30].rr;
     histMem = addHist(histMem, now, rr30);
@@ -607,4 +629,4 @@ exports.handler = async function (event) {
   }
 };
 
-module.exports.__test = { BASIS_SINCE, poolRows, codeOf, parseYmd, parseOkx, parseBybit, parseBinance, binanceExpiries, ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, computeOutlook, atmIvOf, maxPainOf, computeMaxPain, addDaily, parseCandles, ivAtDelta, computeRr, compute, addHist, postedBook, POST_SPOT_TOL, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; dailyMem = null; otherMem = null; } };
+module.exports.__test = { BASIS_SINCE, poolRows, codeOf, parseYmd, parseOkx, parseBybit, parseBinance, binanceExpiries, ncdf, greeks, parseInstrument, parseBook, dealerAt, computeGex, computeOutlook, expiryLevels, atmIvOf, maxPainOf, computeMaxPain, addDaily, parseCandles, ivAtDelta, computeRr, compute, addHist, postedBook, POST_SPOT_TOL, _clear: () => { memCache = { data: null, expiresAt: 0, lastGood: null }; histMem = null; dailyMem = null; otherMem = null; } };

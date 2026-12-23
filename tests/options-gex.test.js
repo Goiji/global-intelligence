@@ -416,3 +416,24 @@ test('page: put/call zone words, range rows, IV Rank', async () => {
   assert.equal(dvolRank(hist.slice(0, 100), 50), null, 'too little history');
   assert.match(dvolRankText({ rank: 10, lo: 40, hi: 80 }), /IV Rank 10 จาก 100 · 🟢/);
 });
+
+test('expiry levels: max pain, forward and ±1σ move of every sizeable expiry, saved in the daily row', () => {
+  const now = Date.parse('2026-12-23T00:00:00Z'), exp = Date.parse('2026-12-25T08:00:00Z'), yrs = (exp - now) / 31536e6;
+  const o = (type, strike, oi) => ({ code: '25DEC26', expiry: exp, T: yrs, F: 100, iv: 0.5, type, strike, oi });
+  const opts = [o('C', 100, 80), o('P', 100, 60), o('C', 110, 30), o('P', 90, 40), { ...o('C', 100, 50), code: 'X', expiry: exp + 864e5 }];
+  const xp = T.expiryLevels(opts, now);
+  assert.equal(xp.length, 1, 'an expiry under 100 BTC open interest is left out');
+  assert.equal(xp[0].e, '2026-12-25'); assert.equal(xp[0].mp, 100); assert.equal(xp[0].f, 100); assert.equal(xp[0].oi, 210);
+  assert.ok(Math.abs(xp[0].mv - 50 * Math.sqrt(yrs)) < 0.01);
+  const d = T.addDaily([], { at: '2026-12-23T01:00:00Z', spot: 100, gex: { maxPain: { all: 100 }, xp } });
+  assert.deepEqual(d[0].xp, xp);
+});
+
+test('daily max pain file: one row per UTC day, sorted, a rerun replaces that day', () => {
+  const { addRow } = require('../tools/fetch-maxpain.js');
+  let rows = addRow([], { d: '2026-12-24', xp: [1] });
+  rows = addRow(rows, { d: '2026-12-23', xp: [2] });
+  rows = addRow(rows, { d: '2026-12-24', xp: [3] });
+  assert.deepEqual(rows.map((r) => r.d), ['2026-12-23', '2026-12-24']);
+  assert.deepEqual(rows[1].xp, [3]);
+});
