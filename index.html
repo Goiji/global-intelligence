@@ -465,6 +465,7 @@ body{margin:0}
   #btcTab .gx.zg{border-color:light-dark(rgba(154,91,0,0.45),rgba(242,180,87,0.45)); background:light-dark(rgba(154,91,0,0.06),rgba(242,180,87,0.06));}
   #btcTab .gx .k{display:block; font-size:11px; color:var(--sub);}
   #btcTab .gx b{display:block; font-size:21px; font-weight:700; margin-top:4px; font-variant-numeric:tabular-nums; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #btcTab #gexWalls{white-space:normal;} #btcTab #gexWalls span{white-space:nowrap;}
   #btcTab .gx small{display:block; font-size:11px; color:var(--sub); margin-top:2px; line-height:1.45;}
   @media (max-width:800px){ #btcTab .gx b{font-size:18px;} }
   #btcTab .gex-src{font-size:11.5px; line-height:1.55; margin:8px 0 0;}
@@ -3696,9 +3697,6 @@ window.setHeaderStamp();
           • CME, IBIT and Derive (very small) not included · refreshed every 5 minutes</p>
           </div>
         </div></div></h2>
-        <div class="liq-ranges" id="gexRanges" role="group" aria-label="ช่วงราคา" data-en-aria="Price range">
-          <button type="button" data-band="0.1">±10%</button><button type="button" data-band="0.2" class="on">±20%</button><button type="button" data-band="0.3">±30%</button>
-        </div>
       </div>
       <div class="gex-stats" id="gexStats">
         <div class="gx"><span class="k" data-en="BTC price">ราคา BTC</span><b id="gexSpot">–</b><small id="gexSpotSub"></small></div>
@@ -3716,6 +3714,8 @@ window.setHeaderStamp();
       <div class="gex-legend" id="gexLvLegend"><span><i class="ln" style="border-color:light-dark(#1d7a46,#4cc38a)"></i>Call wall</span><span><i class="ln" style="border-color:light-dark(#c0362c,#ff7a6e)"></i>Put wall</span><span><i class="ln dash" style="border-color:light-dark(#9a5b00,#f2b457)"></i><span data-en="Zero gamma (flip)">Zero gamma (จุดเปลี่ยน)</span></span><span><i class="ln dash" style="border-color:light-dark(#33445a,#c4cfdf)"></i>Max pain</span><span id="gexLvHist" hidden><i class="ln" style="border-color:light-dark(rgba(51,68,90,0.45),rgba(196,207,223,0.45))"></i><span data-en="Faint steps = each day's saved levels">เส้นจาง = ระดับที่บันทึกไว้แต่ละวัน</span></span></div>
       <p class="muted gex-lv-hint" data-en="Point at (or tap) a candle to see its price · drag to move the chart · scroll or pinch to zoom · double-click or “Reset view” to go back">ชี้เมาส์หรือแตะที่แท่งเทียนเพื่อดูราคา · ลากเพื่อเลื่อนกราฟ · scroll หรือถ่างนิ้วเพื่อซูม · ดับเบิลคลิกหรือกด “กลับค่าเริ่มต้น” เพื่อกลับมาเหมือนเดิม</p>
       <p class="muted gex-lv-note" id="gexLvNote"></p>
+      <h3 class="gex-sub" data-en="Dealer gamma at each strike price">Gamma ของ dealer ที่แต่ละราคา strike</h3>
+      <div class="liq-ranges gex-lv-days" id="gexRanges" role="group" aria-label="ช่วงราคาที่แสดงในกราฟ" data-en-aria="Price range shown in the chart"><button type="button" data-band="0.1">±10%</button><button type="button" data-band="0.2" class="on">±20%</button><button type="button" data-band="0.3">±30%</button></div>
       <div class="gex-cols"><span data-en="GEX by strike ($ per 1% move)">GEX แยกตาม strike ($ ต่อราคาขยับ 1%)</span><span data-en="If price were here: total GEX">ถ้าราคาอยู่ตรงนี้: GEX รวม</span></div>
       <div class="gex-wrap" id="gexWrap"><div class="gex-svg" id="gexChart"></div><div class="liq-hover" id="gexHover" hidden></div></div>
       <div class="gex-legend"><span><i style="background:var(--green)"></i><span data-en="Call gamma">Call gamma</span></span><span><i style="background:var(--red)"></i><span data-en="Put gamma">Put gamma</span></span><span><i class="ln" style="border-color:light-dark(#122033,#e8eef6)"></i><span data-en="Price">ราคา</span></span><span><i class="ln dash" style="border-color:light-dark(#9a5b00,#f2b457)"></i>Zero gamma</span></div>
