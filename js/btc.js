@@ -1172,6 +1172,21 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   function dvolZone(v){
     return v >= 80 ? tr('🔴 ตื่นตระหนก', '🔴 Panic') : v >= 60 ? tr('🟠 กังวล', '🟠 Worried') : v >= 40 ? tr('🟡 ปกติ', '🟡 Normal') : tr('🟢 เงียบมาก', '🟢 Very quiet');
   }
+  // IV Rank: DVOL ตอนนี้อยู่ตรงไหนของช่วงต่ำสุด–สูงสุด 365 วันที่ผ่านมา (0–100) · ต้องมีอย่างน้อย 200 วัน
+  function dvolRank(hist, v){
+    const vals = (Array.isArray(hist) ? hist : []).slice(-365).map(p => Number(p && p[1])).filter(isFinite);
+    if(vals.length < 200 || !isNum(v)) return null;
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    if(!(hi > lo)) return null;
+    return { rank: Math.round(Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 100), lo, hi, days: vals.length };
+  }
+  function dvolRankText(r){
+    const z = r.rank >= 80 ? tr('🔴 สูงมากเมื่อเทียบ 1 ปี option แพง', '🔴 very high for the year, options expensive')
+      : r.rank >= 50 ? tr('🟠 ค่อนข้างสูงเมื่อเทียบ 1 ปี', '🟠 fairly high for the year')
+      : r.rank > 20 ? tr('🟡 ค่อนข้างต่ำเมื่อเทียบ 1 ปี', '🟡 fairly low for the year')
+      : tr('🟢 ต่ำมากเมื่อเทียบ 1 ปี option ถูก', '🟢 very low for the year, options cheap');
+    return 'IV Rank ' + r.rank + tr(' จาก 100 · ', '/100 · ') + z + tr(' (ช่วง 1 ปี ' + Math.round(r.lo) + '–' + Math.round(r.hi) + ')', ' (1-year range ' + Math.round(r.lo) + '–' + Math.round(r.hi) + ')');
+  }
   async function fetchDvol(){
     let d = null;
     try{
@@ -1194,6 +1209,8 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     el('dvolNum').style.color = v >= 80 ? 'var(--red)' : v >= 60 ? 'var(--amber)' : '';
     el('dvolZone').textContent = dvolZone(v) + tr(' · คาดแกว่ง ±', ' · implied ±') + (v / Math.sqrt(365)).toFixed(1) + tr('%/วัน', '%/day');
     el('dvolZone').title = 'Deribit · ' + (d.source || '') + ' · ' + (d.date || '');
+    const rk = dvolRank(d.hist, v), rkEl = el('dvolRank');
+    if(rkEl) rkEl.textContent = rk ? dvolRankText(rk) : '';
     if(window.giSetSpark) window.giSetSpark('spDvol', d, { upIsBad:true, dec:0 });
   }
 
@@ -1329,6 +1346,42 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const r = Math.round(a / mag) * mag;
     return r >= 1000 ? (r / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 }) + 'k' : String(r);
   }
+  // สัดส่วน put/call (จำนวนสัญญาที่ค้างอยู่ ทุกวันหมดอายุ) + กรอบราคาที่ตลาด option คาดถึงวันหมดอายุสำคัญ
+  // กรอบ = ราคา forward × e^(±IV ATM × √เวลา) ≈ โอกาสราว 68% ที่ราคาจะจบในกรอบ ถ้า IV ประเมินถูก
+  // ตามปุ่ม "ดูตลาด" เพราะคิดจากชุด option เดียวกับ GEX
+  function pcrZone(v){
+    return v >= 1 ? ['neg', tr('🔴 put มากกว่า call: คนถือประกันขาลงมากกว่าตั๋วขาขึ้น', '🔴 More puts than calls: more people hold downside cover than upside bets')]
+      : v >= 0.8 ? ['mid', tr('🟠 put เริ่มเยอะ: คนซื้อประกันขาลงมากกว่าปกติ', '🟠 Puts piling up: more downside cover than usual')]
+      : v >= 0.5 ? ['mid', tr('🟡 ปกติ: call มากกว่า put ตามปกติของ BTC', '🟡 Normal: more calls than puts, as is usual for BTC')]
+      : ['pos', tr('🟢 call มากเป็นพิเศษ: คนลุ้นราคาขึ้นมากกว่าปกติ', '🟢 Calls far ahead: more people betting on a rise than usual')];
+  }
+  function gexOutlookDate(iso){
+    return new Date(iso).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
+  }
+  function gexOutlookHtml(o, spot){
+    if(!o || !isNum(o.pcr)) return '';
+    const z = pcrZone(o.pcr);
+    let h = '<div class="gex-pcr ' + z[0] + '"><div class="gex-pcr-num"><b>' + o.pcr.toFixed(2) + '</b><small>' + tr('put ' + Math.round(o.pcr * 100) + ' สัญญา ต่อ call 100 สัญญา', Math.round(o.pcr * 100) + ' puts for every 100 calls') + '</small></div>'
+      + '<div class="gex-pcr-txt">' + z[1] + '<br><span class="muted">' + tr('นับทุกวันหมดอายุ · put ', 'All expiries · puts ') + Math.round(o.putOi).toLocaleString('en-US') + ' BTC · call ' + Math.round(o.callOi).toLocaleString('en-US') + ' BTC</span></div></div>';
+    const rows = (o.ranges || []).filter(r => isNum(r.lo) && isNum(r.hi));
+    if(!rows.length) return h;
+    const lo = Math.min(spot, ...rows.map(r => r.lo)), hi = Math.max(spot, ...rows.map(r => r.hi));
+    const pad = (hi - lo) * 0.04, a = lo - pad, b = hi + pad;
+    const x = (v) => Math.max(0, Math.min(100, (v - a) / (b - a) * 100)).toFixed(2) + '%';
+    const TAG = { next: tr('ใกล้สุด', 'next'), month: tr('ก้อนใหญ่ของเดือน', 'month\'s biggest'), quarter: tr('สิ้นไตรมาส', 'quarterly') };
+    h += '<div class="gex-rng-head"><span>' + tr('วันหมดอายุ', 'Expiry') + '</span><span>' + tr('กรอบราคาที่ตลาดคาด (โอกาสราว 68%)', 'Range the market expects (about 68%)') + '</span><span>put/call</span><span>Max pain</span></div>';
+    h += rows.map(function(r){
+      const days = r.days < 1 ? tr('ไม่ถึง 1 วัน', 'under a day') : tr('อีก ' + Math.round(r.days) + ' วัน', 'in ' + Math.round(r.days) + (Math.round(r.days) === 1 ? ' day' : ' days'));
+      const mp = isNum(r.mp) ? '<i class="mp" style="left:' + x(r.mp) + '" title="Max pain ' + fmtPx(r.mp) + '"></i>' : '';
+      return '<div class="gex-rng">'
+        + '<div class="d"><b>' + gexOutlookDate(r.expiry) + '</b><small>' + days + ' · ' + (TAG[r.tag] || '') + '</small></div>'
+        + '<div class="bar"><div class="lbl"><b>' + fmtPx(r.lo) + ' – ' + fmtPx(r.hi) + '</b> <span class="muted">(±' + r.move.toFixed(1) + '%)</span></div>'
+        + '<div class="track"><span class="band" style="left:' + x(r.lo) + ';width:calc(' + x(r.hi) + ' - ' + x(r.lo) + ')"></span>' + mp + '<i class="now" style="left:' + x(spot) + '"></i></div></div>'
+        + '<div class="pc">' + (isNum(r.pcr) ? r.pcr.toFixed(2) : '–') + '</div>'
+        + '<div class="mpv">' + fmtPx(r.mp) + '</div></div>';
+    }).join('');
+    return h;
+  }
   function renderGexStats(d){
     const g = d.gex, spot = d.spot;
     if(g && isNum(g.total) && d.market !== 'deribit') giPub('gex', { total: g.total, zeroGamma: g.zeroGamma, spot });
@@ -1355,6 +1408,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
         + '<div class="rekt-big ' + (buy ? 'buy' : 'sell') + '">' + (buy ? tr('ซื้อ ~', 'Buy ~') : tr('ขาย ~', 'Sell ~')) + gexRoughBtc(f.btc) + '<small>BTC</small></div>'
         + '<div class="rekt-row"><span>≈ ' + fmtUsdBig(Math.abs(f.usd)) + '</span><span>' + ((f.move < 0) === !buy ? tr('ตามทิศราคา', 'with the move') : tr('สวนทิศราคา', 'against the move')) + '</span></div></div>';
     }).join('');
+    const olEl = el('gexOutlook'); if(olEl) olEl.innerHTML = gexOutlookHtml(g.outlook, spot) || '<p class="muted">' + tr('ยังไม่มีข้อมูล', 'No data yet') + '</p>';
     const ex = (g.expiries || []).slice(0, 4).map(e => e.code + ' ' + e.share + '%').join(' · ');
     el('gexExp').textContent = tr('gamma มาจากวันหมดอายุไหนมากสุด: ', 'Where the gamma sits by expiry: ') + ex + tr(' · ตัวเลขซื้อ/ขายคือแรงป้องกันความเสี่ยงรวมของ dealer ตามแบบจำลอง ถ้าราคาไปถึงระดับนั้น (ราคาไปเร็ว dealer อาจเทรดไม่ทันทั้งหมด)', ' · buy/sell figures are the modelled total dealer hedge if price gets there (in a fast move dealers may not hedge it all)');
   }
@@ -1695,7 +1749,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     });
   })();
   setInterval(() => { if(document.body.classList.contains('theme-btc') && !document.hidden){ fetchOptionsGex(false); } }, 5 * 60 * 1000);
-  if(typeof window !== 'undefined') window.__optTest = { gexSourcesText, gexRoughBtc, rrZone, rrTipHtml, rrTermSvg, gexMeaning, gexState };
+  if(typeof window !== 'undefined') window.__optTest = { dvolRank, dvolRankText, pcrZone, gexOutlookHtml, gexSourcesText, gexRoughBtc, rrZone, rrTipHtml, rrTermSvg, gexMeaning, gexState };
 
   // ---------- BTC Spot ETF Flow (สหรัฐฯ รายวัน, US$ ล้าน) ----------
   // มาจาก /.netlify/functions/etf-flow เท่านั้น (Farside ไม่มี CORS และกันบอท ต้องดึงฝั่งเซิร์ฟเวอร์)
