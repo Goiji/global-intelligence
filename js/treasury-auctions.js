@@ -118,6 +118,17 @@
     const w = el('taWarn'); if(w) w.textContent = D.stale ? tr('แสดงข้อมูลชุดล่าสุดที่ดึงได้ แหล่งข้อมูลยังไม่ตอบ', 'Showing the last data we could get; the source is not answering right now') : '';
   }
 
+  // บรรทัดสั้นสำหรับกระดิ่ง (alerts.js อ่าน data-alert ของ #auctionCard แทนข้อความทั้งการ์ด)
+  // ใช้รอบล่าสุดเสมอ ไม่ใช่แถวที่กดเลือกในตาราง
+  function alertLine(a){
+    if(!a || !isNum(a.yield)) return '';
+    const L = scoreLabel(a.score), avg = a.avg || {};
+    return [L.dot + ' ' + L.label,
+      tr('ผลตอบแทน ', 'yield ') + a.yield.toFixed(3) + '%',
+      isNum(a.btc) ? tr('ยื่นซื้อ ', 'bid-to-cover ') + a.btc.toFixed(2) + tr(' เท่า', 'x') + (isNum(avg.btc) ? tr(' (ปกติ ', ' (usual ') + avg.btc.toFixed(2) + ')' : '') : ''
+    ].filter(Boolean).join(' · ');
+  }
+
   function pick(e){
     const r = e.target && e.target.closest ? e.target.closest('tr[data-i]') : null; if(!r || !D) return;
     if(e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
@@ -134,13 +145,14 @@
       const same = D && D.auctions && D.auctions[0] && D.auctions[0].cusip + D.auctions[0].date === j.auctions[0].cusip + j.auctions[0].date;
       D = j; if(!same) sel = 0;
       render();
+      const card = el('auctionCard'); if(card && card.dataset) card.dataset.alert = alertLine(D.auctions[0]);
       try{ (window.GI_SIG = window.GI_SIG || {}).auction = { overall: D.overall, latest: D.auctions[0] }; if(window.giAllocUpdate) window.giAllocUpdate('auction'); }catch(e){}
     }).catch(() => {
       const v = el('taVerdict'); if(v){ v.className = 'cs-verdict'; v.textContent = tr('ดึงผลประมูลพันธบัตรไม่ได้ ลองใหม่ภายหลัง', 'Could not load the auction results, try again later'); }
     });
   }
 
-  window.__taTest = { scoreLabel, overallView, marketRead, load };
+  window.__taTest = { alertLine, scoreLabel, overallView, marketRead, load };
   if(typeof fetch === 'function') load();
   // ผลประมูลใหม่ออกตี 1 เวลาไทย: ถ้าเปิดหน้าทิ้งไว้ ดึงใหม่ทุก 30 นาที
   if(typeof setInterval === 'function' && typeof fetch === 'function') setInterval(load, 30 * 60 * 1000);

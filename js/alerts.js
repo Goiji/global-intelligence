@@ -110,11 +110,14 @@
   }
   const COL = { now: tr('ระดับ', 'level'), next: tr('ทิศทาง 1 เดือน', '1-month direction'), tilt: tr('ภาพรวมในตารางน้ำหนัก', 'overall tilt'), cal: tr('ตัวเลขออกแล้ว', 'just released'), co: tr('BTC ที่บริษัทถือ', 'company BTC holdings') };
 
+  const CAL_MAX = 200;   // ข้อความยาวกว่านี้ = ข้อความทั้งการ์ด ไม่ใช่ตัวเลข
   let markSince = null; // ตอนเปิดกล่อง: เวลาที่เคยดูครั้งก่อน เพื่อยังติดป้าย "ใหม่" ให้เห็นในรอบที่เปิดนี้
   function render(st){
     const card = el('alertsCard'), list = el('alertsList');
     if(!card || !list) return;
-    const log = ((st && st.log) || []).filter((c) => Date.now() - c.t < KEEP_MS);
+    // รายการปฏิทินแบบเก่าที่เก็บข้อความทั้งการ์ดไว้ (ก่อนแก้): แสดงบรรทัดสั้นของการ์ดแทน
+    const log = ((st && st.log) || []).filter((c) => Date.now() - c.t < KEEP_MS)
+      .map((c) => (c.col === 'cal' && String(c.to || '').length > CAL_MAX ? Object.assign({}, c, { to: cardText(c.go) || tr('ดูผลที่การ์ด', 'see the card') }) : c));
     badge(log);
     // รายการที่ใหม่กว่าครั้งก่อนที่เปิดดู (ตัวเดียวกับที่นับบนตัวเลขแดง) ติดป้าย "ใหม่" + แถบสี และมีเส้นแบ่งก่อนรายการที่เคยเห็นแล้ว
     const since = markSince == null ? seenAt() : markSince;
@@ -238,7 +241,14 @@
   // เปิดเว็บครั้งแรกหลังประกาศและไม่เคยเห็นเลขก่อนประกาศ: แจ้งเฉพาะเมื่อมีเลขจาก Investing.com (บอกได้ว่าเป็นรอบนี้จริง)
   const CAL_KEEP_MS = 4 * 86400000;
   const hasNum = (t) => /\d/.test(t || '');
-  function cardText(id){ const n = id ? el(id) : null; return n ? String(n.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  // ช่องตัวเลข (.num) ใช้ข้อความในช่อง · การ์ดทั้งใบ (เช่น #auctionCard) ต้องมี data-alert เป็นบรรทัดสั้น ไม่งั้นไม่ใช้ (กันข้อความทั้งการ์ดไหลเข้ากระดิ่ง)
+  function cardText(id){
+    const n = id ? el(id) : null; if(!n) return '';
+    if(n.dataset && typeof n.dataset.alert === 'string') return n.dataset.alert;
+    if(n.classList && n.classList.contains('card')) return '';
+    const t = String(n.textContent || '').replace(/\s+/g, ' ').trim();
+    return t.length > CAL_MAX ? '' : t;
+  }
   function calCheck(snapshot, st, now){
     const cal = Object.assign({}, st.cal2 || {});
     const changes = [];
@@ -256,7 +266,7 @@
       const t = cardText(rec.go);
       let to = '', fc = '';
       if(rec.cons && rec.cons.actual){ to = rec.cons.actual; fc = rec.cons.forecast; }
-      else if(rec.base && hasNum(t) && t !== rec.base) to = t;
+      else if(rec.base && rec.base.length <= CAL_MAX && hasNum(t) && t !== rec.base) to = t;
       if(!to) return;
       rec.done = now;
       changes.push({ key: 'cal:' + id, go: rec.go, name: rec.name, col: 'cal', from: '', to, txt: fc ? tr('ตลาดคาด ', 'forecast ') + fc : '', dir: 0, t: now, at: rec.at });
