@@ -3174,7 +3174,7 @@
       const uv = umichVerdict(um.value);
       setExtraNum('umich', esc(um.value.toFixed(1)));
       toneNum('umich', uv.accent);
-      const bits = [uv.dot + ' ' + uv.label, tr('เดือน ', '') + months(um.date)];
+      const bits = [uv.dot + ' ' + uv.label, tr('เดือน ', '') + months(um.date) + (um.prelim ? tr(' (ตัวเลขเบื้องต้น)', ' (preliminary)') : '')];
       if(um.prev && isValidNum(um.prev.value)) bits.push(tr('เดือนก่อน ', 'prev ') + esc(um.prev.value.toFixed(1)));
       el('umichInfo').innerHTML = bits.join(' · ');
       setSpark('spUmich', um, { dec:1 });

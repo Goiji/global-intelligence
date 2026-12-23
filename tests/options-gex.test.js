@@ -94,6 +94,9 @@ test('RR history keeps one point per ~3h for 30 days', () => {
 test('handler: computes from Deribit, serves the last good copy when Deribit fails, 502 with nothing', async (t) => {
   const realFetch = global.fetch;
   t.after(() => { global.fetch = realFetch; T._clear(); });
+  // The fixture's expiries are 4 Dec and 25 Dec 2026: pin the clock before them so the 30-day
+  // risk reversal still has expiries to read (the test started failing on the real clock in late Dec).
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 10, 20, 12) });
   T._clear();
   const candles = JSON.stringify({ result: { ticks: [...Array(20).keys()].map((i) => Date.UTC(2026, 10, 1 + i)), open: Array(20).fill(60000), high: Array(20).fill(61000), low: Array(20).fill(59000), close: Array(20).fill(60500) } });
   global.fetch = async (url) => {

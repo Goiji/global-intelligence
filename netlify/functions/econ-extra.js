@@ -57,7 +57,7 @@ const TTL_S = 30 * 60;
 const { parseFredCsv, parseFredApiJson, monthBeforeIso, inRange } = require('./fred-data.js').__test;
 
 // Investing.com event ids (the number at the end of the event page slug).
-const INVESTING_IDS = { ismMfg: 173, ismSvc: 176, retail: 256, homeSales: 99 };
+const INVESTING_IDS = { ismMfg: 173, ismSvc: 176, retail: 256, homeSales: 99, umich: 320 };
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
 const RANGE = {
@@ -552,9 +552,39 @@ async function loadSahm(apiKey, deadline) {
   return { ...sahmFromUnrate(obs), source };
 }
 
+// UMich publishes a preliminary reading early in the month it measures and a final one later that
+// month, both under Investing.com event 320 — so, unlike the other monthly events, a release's
+// reference month is its own month. One row per month: the newest release (final once it is out).
+function umichRows(rows) {
+  const byRef = new Map();
+  for (const r of rows || []) {
+    const ref = monthStart(r.release);
+    const cur = byRef.get(ref);
+    const row = { ...r, ref, prelim: Number(r.release.slice(8, 10)) <= 15 };
+    if (!cur || r.actual !== null || cur.actual === null) byRef.set(ref, row);
+  }
+  return [...byRef.values()].sort((a, b) => a.ref.localeCompare(b.ref));
+}
+
+// FRED's UMCSENT only gets each month's FINAL reading, and weeks after it is published, so the
+// Investing.com print is appended when it is newer (the 18 Dec 2026 final 56.4 was still missing on
+// FRED on 23 Dec while the card showed November).
 async function loadUmich(apiKey, deadline) {
-  const { obs, source } = await fredObs('UMCSENT', { apiKey, deadline, start: daysAgoIso(400) });
-  return { ...levelSummary(obs, RANGE.umich, { digits: 1 }), source };
+  const [fred, chart] = await Promise.allSettled([
+    fredObs('UMCSENT', { apiKey, deadline, start: daysAgoIso(400) }),
+    chartRows('umich', deadline)
+  ]);
+  const rows = chart.status === 'fulfilled' ? umichRows(chart.value) : null;
+  let out;
+  if (fred.status === 'fulfilled') {
+    out = mergeMonthly({ ...levelSummary(fred.value.obs, RANGE.umich, { digits: 1 }), source: fred.value.source }, rows, RANGE.umich);
+  } else {
+    if (!rows) throw new Error(`fred: ${fred.reason.message} | investing: ${chart.reason.message}`);
+    out = { ...summaryFromReleases(rows, RANGE.umich, 1), source: 'investing.com' };
+  }
+  const rel = releaseFor(rows, out.date);
+  if (out.source === 'investing.com' && rel && rel.prelim) out.prelim = true;
+  return out;
 }
 
 const EIA_LEAF = 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&f=W&s=';
@@ -731,6 +761,7 @@ module.exports.__test = {
   summaryFromReleases,
   releaseFor,
   mergeMonthly,
+  umichRows,
   parseIsmPage,
   RANGE,
   INVESTING_IDS,
