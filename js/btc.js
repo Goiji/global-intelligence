@@ -1349,11 +1349,11 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   // สัดส่วน put/call (จำนวนสัญญาที่ค้างอยู่ ทุกวันหมดอายุ) + กรอบราคาที่ตลาด option คาดถึงวันหมดอายุสำคัญ
   // กรอบ = ราคา forward × e^(±IV ATM × √เวลา) ≈ โอกาสราว 68% ที่ราคาจะจบในกรอบ ถ้า IV ประเมินถูก
   // ตามปุ่ม "ดูตลาด" เพราะคิดจากชุด option เดียวกับ GEX
+  // จำนวนสัญญาที่ค้างอยู่บอกไม่ได้ว่าใครซื้อใครขาย (ทุกสัญญามีทั้งคนซื้อและคนขาย) จึงไม่ตีความเป็นทิศราคา
   function pcrZone(v){
-    return v >= 1 ? ['neg', tr('🔴 put มากกว่า call: คนถือประกันขาลงมากกว่าตั๋วขาขึ้น', '🔴 More puts than calls: more people hold downside cover than upside bets')]
-      : v >= 0.8 ? ['mid', tr('🟠 put เริ่มเยอะ: คนซื้อประกันขาลงมากกว่าปกติ', '🟠 Puts piling up: more downside cover than usual')]
-      : v >= 0.5 ? ['mid', tr('🟡 ปกติ: call มากกว่า put ตามปกติของ BTC', '🟡 Normal: more calls than puts, as is usual for BTC')]
-      : ['pos', tr('🟢 call มากเป็นพิเศษ: คนลุ้นราคาขึ้นมากกว่าปกติ', '🟢 Calls far ahead: more people betting on a rise than usual')];
+    return v >= 1.005 ? ['mid', tr('สัญญา put ค้างอยู่มากกว่า call', 'More put contracts open than calls')]
+      : v <= 0.995 ? ['mid', tr('สัญญา call ค้างอยู่มากกว่า put', 'More call contracts open than puts')]
+      : ['mid', tr('สัญญา put กับ call ค้างอยู่พอ ๆ กัน', 'About as many put contracts open as calls')];
   }
   function gexOutlookDate(iso){
     return new Date(iso).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
@@ -1361,8 +1361,9 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   function gexOutlookHtml(o, spot){
     if(!o || !isNum(o.pcr)) return '';
     const z = pcrZone(o.pcr);
-    let h = '<div class="gex-pcr ' + z[0] + '"><div class="gex-pcr-num"><b>' + o.pcr.toFixed(2) + '</b><small>' + tr('put ' + Math.round(o.pcr * 100) + ' สัญญา ต่อ call 100 สัญญา', Math.round(o.pcr * 100) + ' puts for every 100 calls') + '</small></div>'
-      + '<div class="gex-pcr-txt">' + z[1] + '<br><span class="muted">' + tr('นับทุกวันหมดอายุ · put ', 'All expiries · puts ') + Math.round(o.putOi).toLocaleString('en-US') + ' BTC · call ' + Math.round(o.callOi).toLocaleString('en-US') + ' BTC</span></div></div>';
+    let h = '<div class="gex-pcr ' + z[0] + '"><div class="gex-pcr-num"><b>' + o.pcr.toFixed(2) + '</b><small>' + tr('ทุก call 100 สัญญา มี put ' + Math.round(o.pcr * 100) + ' สัญญา', Math.round(o.pcr * 100) + ' puts for every 100 calls') + '</small></div>'
+      + '<div class="gex-pcr-txt">' + z[1] + '<br><span class="muted">' + tr('ทุกวันหมดอายุ · call ', 'All expiries · calls ') + Math.round(o.callOi).toLocaleString('en-US') + ' BTC · put' + tr(' ', 's ') + Math.round(o.putOi).toLocaleString('en-US') + ' BTC</span>'
+      + '<br><span class="muted">' + tr('บอกไม่ได้ว่าใครซื้อใครขาย จึงใช้ชี้ทิศราคาเดี่ยว ๆ ไม่ได้ (ดูปุ่ม i)', 'Does not show who bought or sold, so it cannot point to a direction on its own (see i)') + '</span></div></div>';
     const rows = (o.ranges || []).filter(r => isNum(r.lo) && isNum(r.hi));
     if(!rows.length) return h;
     const lo = Math.min(spot, ...rows.map(r => r.lo)), hi = Math.max(spot, ...rows.map(r => r.hi));

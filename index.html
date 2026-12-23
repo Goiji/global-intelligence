@@ -486,7 +486,7 @@ body{margin:0}
   #btcTab .gex-legend i.ln.dash{border-top-style:dashed;}
   #btcTab .gex-sub{font-size:13px; font-weight:600; color:var(--text); margin:16px 0 0;}
   #btcTab .gex-pcr{display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:8px 0 12px; padding:10px 12px; border-radius:10px; background:light-dark(rgba(18,32,51,0.03),rgba(255,255,255,0.03)); border-left:3px solid var(--line); font-size:12.5px; line-height:1.6;}
-  #btcTab .gex-pcr.pos{border-left-color:var(--green);} #btcTab .gex-pcr.neg{border-left-color:var(--red);} #btcTab .gex-pcr.mid{border-left-color:var(--amber);}
+  #btcTab .gex-pcr.pos{border-left-color:var(--green);} #btcTab .gex-pcr.neg{border-left-color:var(--red);} #btcTab .gex-pcr.mid{border-left-color:light-dark(#4099db,#5aa7e0);}
   #btcTab .gex-pcr-num b{display:block; font-size:24px; font-family:var(--mono); line-height:1.1;}
   #btcTab .gex-pcr-num small{font-size:11px; color:var(--muted);}
   #btcTab .gex-pcr-txt{flex:1 1 240px;}
@@ -2219,7 +2219,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=445787a3da"></script>
-<script src="js/site-news.js?v=cef76600f9"></script>
+<script src="js/site-news.js?v=414492587f"></script>
 <script src="js/alerts.js?v=8e2fd62859"></script>
 <script src="js/allocation.js?v=4c18e860e3"></script>
 <script src="js/credit-spreads.js?v=36e3a48560"></script>
@@ -3716,16 +3716,14 @@ window.setHeaderStamp();
       <div class="rekt-ex" id="gexExp"></div>
       <h3 class="gex-sub gex-ol-h"><span data-en="What the options market expects: put/call and price range to each expiry">ตลาด option คาดอะไร: สัดส่วน put/call และกรอบราคาถึงวันหมดอายุ</span> <div class="tip"><button type="button" class="tip-btn" aria-label="put/call และกรอบราคาคืออะไร" data-en-aria="What are put/call and the expected range?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
         <div class="i18n-th">
-        <p><b>สัดส่วน put/call:</b> put = ประกันขาลง · call = ตั๋วขาขึ้น · ตัวเลข = จำนวน put ที่ค้างอยู่ ÷ จำนวน call ที่ค้างอยู่ (ทุกวันหมดอายุ) · 0.60 = มี put 60 สัญญา ต่อ call 100 สัญญา</p>
-        <p><b>อ่านสี:</b> 🟢 ต่ำกว่า 0.5 คนลุ้นขึ้นมากเป็นพิเศษ · 🟡 0.5–0.8 ปกติของ BTC · 🟠 0.8–1 put เริ่มเยอะ · 🔴 1 ขึ้นไป put มากกว่า call</p>
-        <p><b>ค่าสุดขั้ว:</b> มักเป็นสัญญาณกลับตัวมากกว่าตามน้ำ · put เยอะมาก = คนกลัวกันหมดแล้ว</p>
+        <p><b>สัดส่วน put/call:</b> put = สัญญาที่ได้เงินเมื่อราคาลง · call = สัญญาที่ได้เงินเมื่อราคาขึ้น · ตัวเลข = จำนวน put ที่ค้างอยู่ ÷ จำนวน call ที่ค้างอยู่ (ทุกวันหมดอายุ) · 0.60 = ทุก call 100 สัญญา มี put 60 สัญญา</p>
+        <p><b>ข้อควรระวัง:</b> ทุกสัญญามีทั้งคนซื้อและคนขาย ตัวเลขนี้นับแค่จำนวนสัญญา จึงบอกไม่ได้ว่าใครซื้อใครขาย · call เยอะไม่ได้แปลว่าคนลุ้นขึ้นเยอะ เช่น คนถือ BTC ขาย call เพื่อเก็บค่าพรีเมียม ก็ทำให้ call เยอะได้ · put เยอะก็อาจเป็นคนขาย put เพื่อรอซื้อถูก · จึงใช้ชี้ทิศราคาเดี่ยว ๆ ไม่ได้ ใช้ดูว่าสัญญาฝั่งไหนค้างอยู่มาก และเปลี่ยนไปจากวันก่อน ๆ แค่ไหน (เริ่มเก็บค่าทุกวันตั้งแต่ 23 ธ.ค. 2026)</p>
         <p><b>กรอบราคาถึงวันหมดอายุ:</b> คิดจากความผันผวนที่ราคา option บอก (IV ของ option ที่ราคาใกล้ราคาตอนนี้) และเวลาที่เหลือ · ตลาดตั้งราคา option ไว้ว่ามีโอกาสราว 68% (ประมาณ 2 ใน 3) ที่ราคา BTC จะจบในกรอบนี้ในวันนั้น · ยิ่งไกล กรอบยิ่งกว้าง · ไม่ได้บอกทิศทาง บอกแค่ว่าตลาดคาดว่าจะแกว่งแค่ไหน · แถบฟ้า = กรอบ · เส้นขาว/ดำ = ราคาตอนนี้ · เส้นส้ม = max pain ของวันหมดอายุนั้น · put/call และ max pain ในแต่ละแถว คิดเฉพาะ option ที่หมดอายุวันนั้น</p>
         <p><b>เลือกแถวยังไง:</b> วันหมดอายุที่ใกล้สุด · วันที่มีสัญญาค้างมากสุดของเดือนนี้และอีก 2 เดือน · วันสิ้นไตรมาสถัดไป · ตามปุ่ม "ดูตลาด" ด้านบน (ทุกตลาด หรือ Deribit อย่างเดียว)</p>
         </div>
         <div class="i18n-en" lang="en">
-        <p><b>Put/call ratio:</b> put = downside cover · call = upside bet · The figure = open puts ÷ open calls (all expiries) · 0.60 = 60 puts for every 100 calls</p>
-        <p><b>Colours:</b> 🟢 below 0.5 unusually bullish · 🟡 0.5–0.8 normal for BTC · 🟠 0.8–1 puts piling up · 🔴 1 and up more puts than calls</p>
-        <p><b>Extremes:</b> more often mark turns than trends · a pile of puts = most people are already scared</p>
+        <p><b>Put/call ratio:</b> put = a contract that pays when price falls · call = a contract that pays when price rises · The figure = open puts ÷ open calls (all expiries) · 0.60 = 60 puts for every 100 calls</p>
+        <p><b>Careful:</b> every contract has a buyer and a seller, and this only counts contracts, so it cannot show who bought and who sold · More calls does not mean more people betting on a rise: BTC holders selling calls for the premium also add calls · More puts may be people selling puts to buy cheaper · So it cannot point to a direction on its own; use it to see which side has more contracts open and how that changes from day to day (saved daily since 23 Dec 2026)</p>
         <p><b>Price range to each expiry:</b> From the volatility priced into options (IV of options near today's price) and the time left · Options are priced for about a 68% chance (roughly 2 in 3) that BTC ends inside the range on that day · Further out = wider · it gives no direction, only how big a swing the market expects · Blue bar = range · dark/white line = price now · orange line = that expiry's max pain · Put/call and max pain on each row count only the options expiring that day</p>
         <p><b>Which rows:</b> The next expiry · the biggest expiry of this month and the next two · the next quarter-end · Follows the "Exchanges" buttons above (all exchanges or Deribit only)</p>
         </div>
@@ -4064,7 +4062,7 @@ window.setHeaderStamp();
 
 </div>
 
-<script src="js/btc.js?v=64029e3b6a"></script>
+<script src="js/btc.js?v=1ed39caf55"></script>
 <script src="js/btc-flow.js?v=16b2b55d89"></script>
 <script src="js/btc-lsr.js?v=9372cfd18c"></script>
 <script src="js/btc-orderbook.js?v=b2631d40cf"></script>

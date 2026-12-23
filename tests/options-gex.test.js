@@ -402,11 +402,11 @@ test('outlook: biggest expiry per month, next quarter-end, thin expiries skipped
 
 test('page: put/call zone words, range rows, IV Rank', async () => {
   const { pcrZone, gexOutlookHtml, dvolRank, dvolRankText } = await page();
-  assert.equal(pcrZone(0.4)[0], 'pos');
-  assert.match(pcrZone(0.65)[1], /ปกติ/);
-  assert.match(pcrZone(1.2)[1], /put มากกว่า call/);
+  assert.match(pcrZone(0.4)[1], /call ค้างอยู่มากกว่า put/);
+  assert.match(pcrZone(1)[1], /พอ ๆ กัน/);
+  assert.match(pcrZone(1.2)[1], /put ค้างอยู่มากกว่า call/);
   const h = gexOutlookHtml({ pcr: 0.71, callOi: 279710, putOi: 199805, ranges: [{ code: '25DEC26', tag: 'month', expiry: '2026-12-25T08:00:00.000Z', days: 2.1, lo: 45162, hi: 49404, move: 4.49, pcr: 0.59, mp: 60000 }] }, 47217);
-  assert.match(h, /put 71 สัญญา ต่อ call 100 สัญญา/);
+  assert.match(h, /ทุก call 100 สัญญา มี put 71 สัญญา/); assert.match(h, /บอกไม่ได้ว่าใครซื้อใครขาย/);
   assert.match(h, /\$45,162 – \$49,404/);
   assert.match(h, /±4\.5%/);
   assert.match(h, /อีก 2 วัน/);
