@@ -14,7 +14,7 @@
 // 'holdHawk' = voted against a hold only over the statement's wording (wanted no hint of cuts).
 // stance.lean: -2 … +2 (cut big … hike big), ±0.5 = leaning only, null = has not said.
 window.FOMC_DATA = {
-  asOf: '2026-12-17',
+  asOf: '2026-12-24',
   year: 2026,
   nextMeeting: '2027-01-27',
   // Fed statement pages (primary source for the votes)
@@ -26,8 +26,8 @@ window.FOMC_DATA = {
       stance: { lean: null, th: 'หลังขึ้นดอกเบี้ย ธ.ค. บอกว่าเงินเฟ้อยังสูงเกินไป ต้องเห็นว่าลงจริงและเร็วพอ แต่ไม่บอกล่วงหน้าว่าจะขึ้นอีกไหม', en: 'After the Dec hike: inflation is too high and must be clearly falling fast enough, but gives no hint on the next move', date: '2026-12-09',
         url: 'https://tribune.com.pk/story/2644878/fed-raises-rates-sees-more-hikes-coming-warsh-says-inflation-is-too-high' } },
     { id: 'williams', name: 'John Williams', role: 'ny', th: 'ประธาน Fed นิวยอร์ก (รองประธาน FOMC)', en: 'New York Fed (FOMC vice chair)',
-      stance: { lean: 0.5, th: 'ปีหน้าน่าจะต้องขึ้นดอกเบี้ยอีกบ้าง เงินเฟ้อยังสูงนาน', en: 'Some further tightening will likely be appropriate next year', date: '2026-12-15',
-        url: 'https://bloomberg.com/news/articles/2026-12-15/fed-s-williams-says-more-tightening-needed-to-curb-inflation' } },
+      stance: { lean: 0.5, th: 'การลงทุน AI ดันราคาสินค้าขึ้นไปอีกนาน ดอกเบี้ยน่าจะต้องสูงขึ้นอีกหน่อย แต่ไม่บอกว่ากี่ครั้ง', en: 'AI spending keeps pushing prices up; implies "somewhat higher" rates, no count given', date: '2026-12-18',
+        url: 'https://www.cnbc.com/2026/12/18/fed-williams-ai-inflation-interest-rates.html' } },
     { id: 'jefferson', name: 'Philip Jefferson', role: 'gov', th: 'บอร์ดผู้ว่าการ (รองประธาน Fed)', en: 'Governor (Fed vice chair)',
       stance: { lean: null, th: 'ไม่เลือกข้าง บอกแค่ว่าจะดูเงินเฟ้อเป็นหลัก', en: 'Not taking a side; says inflation data will decide', date: '2026-11-13',
         url: 'https://www.federalreserve.gov/newsevents/speech/files/jefferson20261113a.pdf' } },
@@ -55,8 +55,8 @@ window.FOMC_DATA = {
       stance: { lean: 1, th: 'หนุนขึ้นอีก 2 ครั้ง และอาจต้องเร็วขึ้น', en: 'Backs two more hikes, maybe faster', date: '2026-11-10',
         url: 'https://www.adn.com/business-economy/2026/11/11/as-higher-prices-seep-into-broader-economy-fed-officials-consider-faster-hikes/' } },
     { id: 'hammack', name: 'Beth Hammack', role: 'bank', th: 'ประธาน Fed คลีฟแลนด์', en: 'Cleveland Fed',
-      stance: { lean: 1, th: 'โหวตค้านเมื่อ ต.ค. เพราะอยากขึ้น 0.25%', en: 'Dissented in Oct for a 0.25% hike', date: '2026-10-28',
-        url: 'https://www.federalreserve.gov/newsevents/pressreleases/monetary20261028a.htm' } }
+      stance: { lean: 1, th: 'คาดว่าปี 2027 ต้องขึ้นดอกเบี้ยอีกหลายครั้ง ให้เงินเฟ้อลงตามเป้าทันเวลา', en: 'Expects the Fed will need to raise rates a few more times in 2027', date: '2026-12-17',
+        url: 'https://finance.yahoo.com/news/feds-hammack-says-few-more-124750570.html' } }
   ],
 
   // decision = what the majority voted for; dissents = { memberId: what they wanted instead }
