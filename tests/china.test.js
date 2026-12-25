@@ -95,6 +95,7 @@ test('handler: one source down is reported missing, the rest still answers', asy
 test('page: China tab button, #china link, lazy load, route, cache list, news entry', () => {
   assert.match(HTML, /data-tab="chinaTab" data-en="🇨🇳 China">🇨🇳 จีน</);
   assert.match(HTML, /<section id="chinaTab" class="tabpage">/);
+  assert.match(HTML, /#chinaTab \.metric\{position:relative/);   // (i) explainer stays inside its card
   assert.match(HTML, /if\(h === 'china' \|\| h === 'chinatab' \|\| h === 'cn'\) return 'chinaTab'/);
   assert.match(HTML, /us-gainers\|china\)/);
   const root = path.join(__dirname, '..');

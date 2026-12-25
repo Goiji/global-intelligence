@@ -72,8 +72,8 @@
 
   const TV = (s, iv) => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(s) + (iv ? '&interval=' + iv : '');
   const INV = (slug) => 'https://www.investing.com/economic-calendar/' + slug;
-  const tvLink = (url) => '<a class="tv-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + tr('เปิดใน TradingView ↗', 'Open in TradingView ↗') + '</a>';
-  const invLink = (url) => '<a class="tv-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + tr('ดูประวัติใน Investing.com ↗', 'History on Investing.com ↗') + '</a>';
+  const tvLink = (url) => '<a class="tv-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><span>' + tr('เปิดใน TradingView ↗', 'Open in TradingView ↗') + '</span></a>';
+  const invLink = (url) => '<a class="tv-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><span>' + tr('ดูประวัติใน Investing.com ↗', 'History on Investing.com ↗') + '</span></a>';
 
   // การ์ดทั้งหมด จัดเป็นหมวด · tip = [หัวข้อ+ความหมาย, วิธีอ่าน, สีบนการ์ด] (ไทย, English) · แยกบรรทัดด้วย ' · '
   const GROUPS = [
@@ -108,21 +108,21 @@
               ['Colours on the card', '🟢 up 5% or more over a month · 🟡 moved less than 5% · 🔴 down 5% or more over a month']] }
     ]},
     { id: 'cnEconomy', th: '🏭 เศรษฐกิจ', en: '🏭 Economy', cards: [
-      { key: 'pmiMfg', th: 'ดัชนีภาคการผลิต PMI (ทางการ)', en: 'Manufacturing PMI (official)', link: tvLink(TV('ECONOMICS:CNBCOI', '1M')), fmt: 'pmi', v: 'pmi',
+      { key: 'pmiMfg', th: 'PMI ภาคการผลิต (ทางการ)', en: 'Manufacturing PMI (official)', link: tvLink(TV('ECONOMICS:CNBCOI', '1M')), fmt: 'pmi', v: 'pmi',
         tip: [['PMI ภาคการผลิตของทางการ', 'สำนักงานสถิติจีน (NBS) ถามผู้จัดการฝ่ายจัดซื้อของโรงงานราว 3,000 แห่ง ประกาศวันสุดท้ายของเดือนนั้นเลย จึงเป็นตัวเลขจีนที่ออกเร็วที่สุด'],
               ['อ่านค่า', 'สูงกว่า 50 = โรงงานส่วนใหญ่บอกว่างานเพิ่ม · ต่ำกว่า 50 = งานลด · เน้นโรงงานใหญ่ของรัฐ'],
               ['สีบนการ์ด', '🟢 51 ขึ้นไป ขยายตัวดี · 🟡 50–51 ขยายตัวเล็กน้อย · 🔴 ต่ำกว่า 50 หดตัว']],
         tipEn: [['Official manufacturing PMI', 'the statistics bureau (NBS) surveys purchasing managers at about 3,000 factories and publishes on the last day of the same month, the earliest China number'],
               ['How to read it', 'above 50 = most factories say business grew · below 50 = shrank · leans to big state firms'],
               ['Colours on the card', '🟢 51 and up solid expansion · 🟡 50–51 barely expanding · 🔴 below 50 contracting']] },
-      { key: 'pmiNonMfg', th: 'ดัชนีภาคบริการและก่อสร้าง PMI (ทางการ)', en: 'Non-manufacturing PMI (official)', link: invLink(INV('chinese-non-manufacturing-pmi-831')), fmt: 'pmi', v: 'pmi',
+      { key: 'pmiNonMfg', th: 'PMI บริการและก่อสร้าง (ทางการ)', en: 'Non-manufacturing PMI (official)', link: invLink(INV('chinese-non-manufacturing-pmi-831')), fmt: 'pmi', v: 'pmi',
         tip: [['PMI นอกภาคการผลิตของทางการ', 'แบบสำรวจเดียวกันของ NBS แต่ถามธุรกิจบริการ (ร้านค้า ขนส่ง การเงิน) และก่อสร้าง'],
               ['อ่านค่า', 'สูงกว่า 50 = ขยายตัว · ต่ำกว่า 50 = หดตัว · ส่วนก่อสร้างบอกว่ารัฐเร่งสร้างถนน รถไฟ อยู่ไหม'],
               ['สีบนการ์ด', '🟢 51 ขึ้นไป ขยายตัวดี · 🟡 50–51 ขยายตัวเล็กน้อย · 🔴 ต่ำกว่า 50 หดตัว']],
         tipEn: [['Official non-manufacturing PMI', 'the same NBS survey for services (shops, transport, finance) and construction'],
               ['How to read it', 'above 50 = growing · below 50 = shrinking · the construction part shows whether the state is building roads and rail'],
               ['Colours on the card', '🟢 51 and up solid expansion · 🟡 50–51 barely expanding · 🔴 below 50 contracting']] },
-      { key: 'pmiRd', th: 'ดัชนีภาคการผลิต PMI (RatingDog เดิมชื่อ Caixin)', en: 'Manufacturing PMI (RatingDog, formerly Caixin)', link: invLink(INV('chinese-caixin-manufacturing-pmi-753')), fmt: 'pmi', v: 'pmi', histCap: true,
+      { key: 'pmiRd', th: 'PMI ภาคการผลิต (RatingDog/Caixin)', en: 'Manufacturing PMI (RatingDog/Caixin)', link: invLink(INV('chinese-caixin-manufacturing-pmi-753')), fmt: 'pmi', v: 'pmi', histCap: true,
         tip: [['PMI ภาคการผลิตของเอกชน', 'S&P Global ทำให้ RatingDog (เดิมคือ Caixin) ถามโรงงานขนาดกลางและเล็ก ที่ส่งออกมากกว่า ออกหลังของทางการ 1–2 วัน'],
               ['อ่านค่า', 'สูงกว่า 50 = ขยายตัว · ถ้าต่างจากของทางการมาก แปลว่าโรงงานเล็กกับโรงงานใหญ่ของรัฐไปคนละทาง'],
               ['สีบนการ์ด', '🟢 51 ขึ้นไป ขยายตัวดี · 🟡 50–51 ขยายตัวเล็กน้อย · 🔴 ต่ำกว่า 50 หดตัว']],

@@ -1117,6 +1117,8 @@ body{margin:0}
   /* ตัวเลขเศรษฐกิจเพิ่มเติม (บ้าน · ดอกเบี้ยบ้าน · ค้าปลีก · ISM · Breakeven · Real Yield): 9 การ์ด → 4 ต่อแถว */
   #extraMetrics{grid-template-columns:repeat(4,1fr);margin-top:10px}
   #extraMetrics .metric{position:relative;display:flex;flex-direction:column}   /* ปุ่ม TradingView ชิดล่างการ์ด */
+  #chinaTab .metric{position:relative;display:flex;flex-direction:column}   /* แท็บจีน: tooltip (i) กว้างเท่าการ์ด · ปุ่มชิดล่าง */
+  #chinaTab .metric .name{min-height:2lh}   /* ชื่อการ์ดจองที่ 2 บรรทัดเสมอ ตัวเลขใหญ่จึงอยู่ระดับเดียวกันทุกใบ */
   #extraMetrics .num .delta{font-size:11px;font-weight:600;margin-left:6px}
   .metric .zone{font-size:11px;color:var(--muted);margin-top:2px}
   @media(max-width:800px){ #extraMetrics{grid-template-columns:repeat(2,1fr)} }
@@ -2221,7 +2223,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=fed5b5e421"></script>
-<script src="js/site-news.js?v=73618f5646"></script>
+<script src="js/site-news.js?v=97227eaa62"></script>
 <script src="js/alerts.js?v=8e2fd62859"></script>
 <script src="js/allocation.js?v=4c18e860e3"></script>
 <script src="js/credit-spreads.js?v=36e3a48560"></script>
@@ -2275,7 +2277,7 @@ window.setHeaderStamp();
 <details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="cnAsOf"></div></details>
 </div>
 </section>
-<script src="js/china.js?v=a0f2fcfa26"></script>
+<script src="js/china.js?v=5ca1f614b5"></script>
 
 <section id="backtestTab" class="tabpage">
 <style>
