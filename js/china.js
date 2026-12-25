@@ -236,7 +236,10 @@
   }
   function cardHtml(c){
     const id = 'cn_' + c.key;
-    return '<div class="metric" id="' + id + 'Card"><div class="name"><span>' + esc(EN ? c.en : c.th) + '</span> ' + tipHtml(c) + '</div>'
+    // ชื่อยาวที่มีวงเล็บ: ส่วนในวงเล็บขึ้นบรรทัดสองทั้งก้อน (ไม่ขาดกลางคำ) แล้วตามด้วยปุ่ม (i)
+    const name = EN ? c.en : c.th, cut = name.indexOf(' (');
+    const title = cut > 0 ? '<span>' + esc(name.slice(0, cut)) + '</span><br><span class="cn-sub">' + esc(name.slice(cut + 1)) + '</span>' : '<span>' + esc(name) + '</span>';
+    return '<div class="metric" id="' + id + 'Card"><div class="name">' + title + ' ' + tipHtml(c) + '</div>'
       + '<div class="num" id="' + id + '">–</div><div class="spark" id="sp_' + id + '"></div><div class="next" id="' + id + 'Info"></div>' + c.link + '</div>';
   }
   function buildPage(){

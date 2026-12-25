@@ -1118,6 +1118,7 @@ body{margin:0}
   #extraMetrics{grid-template-columns:repeat(4,1fr);margin-top:10px}
   #extraMetrics .metric{position:relative;display:flex;flex-direction:column}   /* ปุ่ม TradingView ชิดล่างการ์ด */
   #chinaTab .metric{position:relative;display:flex;flex-direction:column}   /* แท็บจีน: tooltip (i) กว้างเท่าการ์ด · ปุ่มชิดล่าง */
+  #chinaTab .metric .name .cn-sub{white-space:nowrap}
   #chinaTab .metric .name{min-height:2lh}   /* ชื่อการ์ดจองที่ 2 บรรทัดเสมอ ตัวเลขใหญ่จึงอยู่ระดับเดียวกันทุกใบ */
   #extraMetrics .num .delta{font-size:11px;font-weight:600;margin-left:6px}
   .metric .zone{font-size:11px;color:var(--muted);margin-top:2px}
@@ -2277,7 +2278,7 @@ window.setHeaderStamp();
 <details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="cnAsOf"></div></details>
 </div>
 </section>
-<script src="js/china.js?v=5ca1f614b5"></script>
+<script src="js/china.js?v=296ff4012c"></script>
 
 <section id="backtestTab" class="tabpage">
 <style>
