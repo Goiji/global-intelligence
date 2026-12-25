@@ -1116,7 +1116,8 @@ body{margin:0}
   @media(max-width:800px){ #fedMetrics{grid-template-columns:repeat(2,1fr)} }
   /* ตัวเลขเศรษฐกิจเพิ่มเติม (บ้าน · ดอกเบี้ยบ้าน · ค้าปลีก · ISM · Breakeven · Real Yield): 9 การ์ด → 4 ต่อแถว */
   #extraMetrics{grid-template-columns:repeat(4,1fr);margin-top:10px}
-  #extraMetrics .metric{position:relative;display:flex;flex-direction:column}   /* ปุ่ม TradingView ชิดล่างการ์ด */
+  #extraMetrics .metric{position:relative;display:flex;flex-direction:column}
+  #chinaTab .metric{position:relative;display:flex;flex-direction:column}   /* แท็บจีน: tooltip (i) กว้างเท่าการ์ด · ปุ่มชิดล่าง */   /* ปุ่ม TradingView ชิดล่างการ์ด */
   #extraMetrics .num .delta{font-size:11px;font-weight:600;margin-left:6px}
   .metric .zone{font-size:11px;color:var(--muted);margin-top:2px}
   @media(max-width:800px){ #extraMetrics{grid-template-columns:repeat(2,1fr)} }
@@ -2275,7 +2276,7 @@ window.setHeaderStamp();
 <details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="cnAsOf"></div></details>
 </div>
 </section>
-<script src="js/china.js?v=a0f2fcfa26"></script>
+<script src="js/china.js?v=5a4c5b854c"></script>
 
 <section id="backtestTab" class="tabpage">
 <style>

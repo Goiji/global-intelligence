@@ -72,8 +72,8 @@
 
   const TV = (s, iv) => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(s) + (iv ? '&interval=' + iv : '');
   const INV = (slug) => 'https://www.investing.com/economic-calendar/' + slug;
-  const tvLink = (url) => '<a class="tv-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + tr('เปิดใน TradingView ↗', 'Open in TradingView ↗') + '</a>';
-  const invLink = (url) => '<a class="tv-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + tr('ดูประวัติใน Investing.com ↗', 'History on Investing.com ↗') + '</a>';
+  const tvLink = (url) => '<a class="tv-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><span>' + tr('เปิดใน TradingView ↗', 'Open in TradingView ↗') + '</span></a>';
+  const invLink = (url) => '<a class="tv-btn" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><span>' + tr('ดูประวัติใน Investing.com ↗', 'History on Investing.com ↗') + '</span></a>';
 
   // การ์ดทั้งหมด จัดเป็นหมวด · tip = [หัวข้อ+ความหมาย, วิธีอ่าน, สีบนการ์ด] (ไทย, English) · แยกบรรทัดด้วย ' · '
   const GROUPS = [
