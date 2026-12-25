@@ -66,6 +66,16 @@ function cleanText(s, max) {
   return max && out.length > max ? out.slice(0, max).trim() : out;
 }
 
+// Links are never cut short: a cut Google News link (their ids for Facebook posts run past 500
+// characters) opens Google's "400 malformed request" page. Over-long or non-http links are dropped
+// instead, and the page shows such a story without a link.
+const MAX_LINK = 4000;
+function cleanLink(s) {
+  const raw = String(s == null ? '' : s).replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+  const out = stripTags(decodeEntities(raw)).replace(/\s+/g, '').trim();
+  return /^https?:\/\//i.test(out) && out.length <= MAX_LINK ? out : '';
+}
+
 function pickTag(block, tag) {
   const m = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i').exec(block);
   return m ? m[1] : '';
@@ -84,8 +94,8 @@ function parseRssItems(xml) {
   return blocks.map((b) => {
     const title = cleanText(pickTag(b, 'title'), 300);
     const description = cleanText(pickTag(b, 'description') || pickTag(b, 'summary') || pickTag(b, 'content'), 400);
-    let link = cleanText(pickTag(b, 'link'), 500);
-    if (!link) link = decodeEntities(pickAttr(b, 'link', 'href')).trim();
+    let link = cleanLink(pickTag(b, 'link'));
+    if (!link) link = cleanLink(pickAttr(b, 'link', 'href'));
     return {
       title,
       description,
@@ -324,7 +334,7 @@ async function fromRss2Json(q, lang = 'en') {
   const items = j.items.slice(0, MAX_ITEMS).map((it) => ({
     title: cleanText(it.title, 300),
     description: cleanText(it.description, 400),
-    link: cleanText(it.link, 500),
+    link: cleanLink(it.link),
     pubDate: cleanText(it.pubDate, 60),
     source: cleanText((it.author || '').toString(), 80)
   })).filter((it) => it.title);
@@ -355,4 +365,4 @@ exports.handler = async function (event) {
 };
 
 // Exported for local unit testing (node --test / plain require). Netlify ignores extra exports.
-module.exports.__test = { parseRssItems, decodeEntities, stripTags, cleanText, unwrapBingLink, CATEGORY_FEEDS, STRICT_TOPICS, TOPIC_TERMS, MIN_ON_TOPIC, fromCategoryFeeds, OFF_TOPIC_TERMS, isOffTopicItem, flagOffTopic, isRelevant, WEAK_TOPIC_TERMS };
+module.exports.__test = { parseRssItems, decodeEntities, stripTags, cleanText, cleanLink, unwrapBingLink, CATEGORY_FEEDS, STRICT_TOPICS, TOPIC_TERMS, MIN_ON_TOPIC, fromCategoryFeeds, OFF_TOPIC_TERMS, isOffTopicItem, flagOffTopic, isRelevant, WEAK_TOPIC_TERMS };

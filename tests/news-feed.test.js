@@ -234,3 +234,16 @@ test('the headline decides: a summary that mentions war does not pull a bookstor
   assert.equal(isRelevant({ title: 'Ukraine war briefing: Putin agrees to holiday ceasefire and prisoner swap in ‘constructive’ Trump call' }, 'geopolitical'), true);
   assert.equal(isRelevant({ title: 'Dozens killed in Sudan as fighting spreads' }, 'geopolitical'), true);
 });
+
+test('long Google News links are kept whole, never cut', () => {
+  const { cleanLink } = __test;
+  const id = 'CBMiiAR' + 'A'.repeat(690);
+  const url = 'https://news.google.com/rss/articles/' + id + '?oc=5&hl=th&gl=TH&ceid=TH:th';
+  const xml = '<rss><channel><item><title>Long link story</title><link>' + url.replace(/&/g, '&amp;') + '</link></item>'
+    + '<item><title>CDATA link</title><link><![CDATA[https://example.com/a?b=1&c=2]]></link></item></channel></rss>';
+  const items = parseRssItems(xml);
+  assert.equal(items[0].link, url);
+  assert.equal(items[1].link, 'https://example.com/a?b=1&c=2');
+  assert.equal(cleanLink('javascript:alert(1)'), '');
+  assert.equal(cleanLink('https://x.com/' + 'a'.repeat(5000)), ''); // dropped, not cut
+});
