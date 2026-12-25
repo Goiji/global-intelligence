@@ -12,6 +12,7 @@
                     : ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
   function month(d){ const m = /^(\d{4})-(\d{2})/.exec(String(d || '')); return m ? MONTHS[+m[2] - 1] + ' ' + m[1] : String(d || ''); }
   function day(d){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : String(d || ''); }
+  function monthShort(d){ const m = /^(\d{2})(\d{2})-(\d{2})/.exec(String(d || '')); return m ? MONTHS[+m[3] - 1] + ' ' + m[2] : String(d || ''); }
   function quarter(d){ const m = /^(\d{4})-(\d{2})/.exec(String(d || '')); return m ? 'Q' + (Math.floor((+m[2] - 1) / 3) + 1) + ' ' + m[1] : String(d || ''); }
   function signed(v, dec){ const t = Math.abs(v).toFixed(dec); return (/^0\.?0*$/.test(t) ? '' : v > 0 ? '+' : '−') + t; }
   const pctS = (v, d) => signed(v, d == null ? 1 : d) + '%';
@@ -61,12 +62,12 @@
     fai: (v) => v >= 3 ? V('🟢', 'การลงทุนโตดี', 'Investment growing well')
       : v >= 0 ? V('🟡', 'การลงทุนโตน้อย', 'Investment growing a little')
       : V('🔴', 'การลงทุนหดตัว', 'Investment shrinking'),
-    stock: (ch) => !ok(ch) ? V('🟡', 'ยังไม่มีข้อมูล 1 เดือน', 'No 1-month data') : ch >= 3 ? V('🟢', 'ขึ้นแรงใน 1 เดือน', 'Up strongly over a month')
-      : ch <= -3 ? V('🔴', 'ลงแรงใน 1 เดือน', 'Down sharply over a month') : V('🟡', 'ทรงตัวใน 1 เดือน', 'Steady over a month'),
-    cny: (ch) => !ok(ch) ? V('🟡', 'ยังไม่มีข้อมูล 1 เดือน', 'No 1-month data') : ch <= -1 ? V('🟢', 'หยวนแข็งขึ้นใน 1 เดือน', 'Yuan stronger over a month')
-      : ch >= 1 ? V('🔴', 'หยวนอ่อนลงใน 1 เดือน', 'Yuan weaker over a month') : V('🟡', 'หยวนทรงตัวใน 1 เดือน', 'Yuan steady over a month'),
+    stock: (ch) => !ok(ch) ? V('🟡', 'ยังไม่มีข้อมูล 1 เดือน', 'No 1-month data') : ch >= 3 ? V('🟢', 'ขึ้นแรง', 'Up strongly')
+      : ch <= -3 ? V('🔴', 'ลงแรง', 'Down sharply') : V('🟡', 'ทรงตัว', 'Steady'),
+    cny: (ch) => !ok(ch) ? V('🟡', 'ยังไม่มีข้อมูล 1 เดือน', 'No 1-month data') : ch <= -1 ? V('🟢', 'หยวนแข็งขึ้น', 'Yuan stronger')
+      : ch >= 1 ? V('🔴', 'หยวนอ่อนลง', 'Yuan weaker') : V('🟡', 'หยวนทรงตัว', 'Yuan steady'),
     copper: (ch) => !ok(ch) ? V('🟡', 'ยังไม่มีข้อมูล 1 เดือน', 'No 1-month data') : ch >= 5 ? V('🟢', 'ขึ้นแรง ความต้องการโลหะสูง', 'Up strongly: strong metal demand')
-      : ch <= -5 ? V('🔴', 'ลงแรง ความต้องการโลหะอ่อน', 'Down sharply: weak metal demand') : V('🟡', 'ทรงตัวใน 1 เดือน', 'Steady over a month')
+      : ch <= -5 ? V('🔴', 'ลงแรง ความต้องการโลหะอ่อน', 'Down sharply: weak metal demand') : V('🟡', 'ทรงตัว', 'Steady')
   };
 
   const TV = (s, iv) => 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(s) + (iv ? '&interval=' + iv : '');
@@ -291,7 +292,7 @@
     el(id + 'Info').innerHTML = bits.join(' · ');
     const h = m.hist || [];
     if(h.length >= 2){
-      const span = c.quarterly ? quarter(h[0][0]) + ' – ' + quarter(h[h.length - 1][0]) : month(h[0][0]) + ' – ' + month(h[h.length - 1][0]);
+      const span = c.quarterly ? quarter(h[0][0]) + ' – ' + quarter(h[h.length - 1][0]) : monthShort(h[0][0]) + ' – ' + monthShort(h[h.length - 1][0]);
       spark('sp_' + id, h, vd.accent, DEC[c.fmt], esc(span));
     }
   }
@@ -301,10 +302,10 @@
     if(!c || !s || !ok(s.v)) return;
     const id = 'cn_' + key;
     const vd = verdicts[c.v](s.ch1m);
-    const d1 = ok(s.ch1d) ? ' <small style="font-size:13px;font-weight:600">' + esc(pctS(s.ch1d, 2)) + '</small>' : '';
-    setNum(id, esc((c.prefix || '') + num(s.v, c.dec)) + d1, vd.accent);
+    setNum(id, esc((c.prefix || '') + num(s.v, c.dec)), vd.accent);
     const bits = [vd.dot + ' ' + vd.label];
-    if(ok(s.ch1m)) bits.push(tr('1 เดือน ', '1 month ') + '<b>' + esc(pctS(s.ch1m, 1)) + '</b>');
+    if(ok(s.ch1d)) bits.push(tr('วันล่าสุด ', 'last day ') + esc(pctS(s.ch1d, 2)));
+    if(ok(s.ch1m)) bits.push(tr('1 เดือน (เทียบ 30 วันก่อน) ', '1 month (vs 30 days ago) ') + '<b>' + esc(pctS(s.ch1m, 1)) + '</b>');
     if(ok(s.ch1y)) bits.push(tr('1 ปี ', '1 year ') + esc(pctS(s.ch1y, 1)));
     bits.push(tr('ปิด ', 'close ') + esc(day(s.date)));
     el(id + 'Info').innerHTML = bits.join(' · ');

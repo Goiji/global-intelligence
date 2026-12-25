@@ -133,7 +133,7 @@ test('cards: built on first open, numbers, colours and TradingView links match t
   assert.match(E.get('cn_cny').className, /tone-good/);   // yuan 1.2% stronger in a month
   // charts: one per card with data, coloured like the verdict, labelled with the real span
   assert.match(E.get('sp_cn_pmiMfg').innerHTML, /stroke="var\(--bad\)"/);
-  assert.match(E.get('sp_cn_pmiMfg').innerHTML, /พ\.ย\. 2025 – พ\.ย\. 2026/);
+  assert.match(E.get('sp_cn_pmiMfg').innerHTML, /พ\.ย\. 25 – พ\.ย\. 26/);
   assert.match(E.get('sp_cn_gdp').innerHTML, /Q4 2024 – Q3 2026/);
   assert.match(E.get('sp_cn_cny').innerHTML, /7\.1000 → 6\.6796/);
   assert.match(E.get('cn_retailInfo').textContent, /ดึงไม่สำเร็จ/);
