@@ -19,6 +19,7 @@ import btcTreasury from '../netlify/functions/btc-treasury.js';
 import calendar from '../netlify/functions/calendar.js';
 import capitalMarkets from '../netlify/functions/capital-markets.js';
 import countryProfiles from '../netlify/functions/country-profiles.js';
+import china from '../netlify/functions/china.js';
 import cmcFearGreed from '../netlify/functions/cmc-fear-greed.js';
 import consensus from '../netlify/functions/consensus.js';
 import cotBtc from '../netlify/functions/cot-btc.js';
@@ -54,7 +55,7 @@ import visitors from '../netlify/functions/visitors.js';
 import wti from '../netlify/functions/wti.js';
 
 const HANDLERS = {
-  'bank-stocks': bankStocks, 'btc-dominance': btcDominance, 'btc-holders': btcHolders, 'btc-mining': btcMining, 'btc-treasury': btcTreasury, calendar, 'capital-markets': capitalMarkets, 'cmc-fear-greed': cmcFearGreed, consensus, 'cot-btc': cotBtc, 'credit-spreads': creditSpreads, 'country-profiles': countryProfiles,
+  'bank-stocks': bankStocks, 'btc-dominance': btcDominance, 'btc-holders': btcHolders, 'btc-mining': btcMining, 'btc-treasury': btcTreasury, calendar, 'capital-markets': capitalMarkets, china, 'cmc-fear-greed': cmcFearGreed, consensus, 'cot-btc': cotBtc, 'credit-spreads': creditSpreads, 'country-profiles': countryProfiles,
   dvol, 'dvol-history': dvolHistory, 'econ-extra': econExtra, 'etf-flow': etfFlow, 'fed-odds': fedOdds, 'fed-speeches': fedSpeeches, 'fomc-votes': fomcVotes, 'fred-data': fredData, 'gold-th': goldTh, 'hash-history': hashHistory, 'indicator-history': indicatorHistory, liquidations, 'macro-map': macroMap, markets,
   'news-feed': newsFeed, 'oil-price': oilPrice, onchain, 'options-gex': optionsGex, stablecoins, 'treasury-auctions': treasuryAuctions, 'us-gainers': usGainers, usdjpy, visitors, 'yield-curve': yieldCurve, 'sofr-history': sofrHistory, 'reserves-history': reservesHistory, 'netliq-history': netliqHistory, 'fed-cycles': fedCycles, wti,
 };

@@ -86,7 +86,7 @@
 // เพราะพวกนั้นมีแหล่งสำรองสดของตัวเองที่ดีกว่าราคาเก่า และไม่ใช้กับ visitors (เขียนข้อมูล)
 (function(){
   if(typeof window === 'undefined' || typeof window.fetch !== 'function' || typeof Response !== 'function') return;
-  var CACHED = /^\/\.netlify\/functions\/(fred-data|markets|credit-spreads|bank-stocks|treasury-auctions|econ-extra|consensus|calendar|etf-flow|stablecoins|news-feed|capital-markets|country-profiles|btc-mining|us-gainers)\/?(\?|$)/;
+  var CACHED = /^\/\.netlify\/functions\/(fred-data|markets|credit-spreads|bank-stocks|treasury-auctions|econ-extra|consensus|calendar|etf-flow|stablecoins|news-feed|capital-markets|country-profiles|btc-mining|us-gainers|china)\/?(\?|$)/;
   var MAX_AGE = 3 * 86400000;
   var orig = window.fetch.bind(window);
   window.fetch = function(input, init){
@@ -1291,6 +1291,7 @@ body{margin:0}
   <button class="tabbtn" data-tab="feedTab" data-en="📰 News">📰 ข่าว</button>
   <button class="tabbtn" data-tab="macroTab" data-en="🧭 Macro Map">🧭 แผนผังมหภาค</button>
   <button class="tabbtn" data-tab="marketsTab" data-en="🌐 Capital Markets">🌐 ตลาดทุนโลก</button>
+  <button class="tabbtn" data-tab="chinaTab" data-en="🇨🇳 China">🇨🇳 จีน</button>
   <button class="tabbtn" data-tab="btcTab">₿ Bitcoin</button>
   <button class="tabbtn" data-tab="backtestTab" data-en="🧪 Backtest">🧪 Backtest</button>
   <button type="button" class="al-bell" id="alertsBell" aria-expanded="false" aria-controls="alertsCard" aria-label="สิ่งที่เปลี่ยนไป" data-en-aria="What changed" title="สิ่งที่เปลี่ยนไป" data-en-title="What changed">🔔<span class="al-badge" id="alertsBadge" hidden></span></button>
@@ -2220,7 +2221,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=fed5b5e421"></script>
-<script src="js/site-news.js?v=fbf68b87d7"></script>
+<script src="js/site-news.js?v=73618f5646"></script>
 <script src="js/alerts.js?v=8e2fd62859"></script>
 <script src="js/allocation.js?v=4c18e860e3"></script>
 <script src="js/credit-spreads.js?v=36e3a48560"></script>
@@ -2263,6 +2264,18 @@ window.setHeaderStamp();
 </main>
 </div>
 </section>
+
+<section id="chinaTab" class="tabpage">
+<div class="wrap">
+<header class="top">
+<div><div class="eyebrow">GLOBAL INTELLIGENCE</div><div class="title" data-en="China Economy">เศรษฐกิจจีน</div><div class="sub" data-en="China's markets, factories, shoppers, prices, money and property at a glance">ตลาด โรงงาน การใช้จ่าย ราคาสินค้า เงินในระบบ และอสังหาฯ ของจีน ในหน้าเดียว</div></div>
+</header>
+<main class="grid" id="cnGroups"></main>
+<div class="src-warn" id="cnWarn"></div>
+<details class="src-note"><summary data-en="ⓘ Sources">ⓘ แหล่งข้อมูล</summary><div class="muted" id="cnAsOf"></div></details>
+</div>
+</section>
+<script src="js/china.js?v=a0f2fcfa26"></script>
 
 <section id="backtestTab" class="tabpage">
 <style>
@@ -4206,7 +4219,7 @@ window.setHeaderStamp();
 (function(){
   const buttons = document.querySelectorAll('.tabbtn');
   const pages = document.querySelectorAll('.tabpage');
-  const TAB_IDS = ['newsTab', 'feedTab', 'macroTab', 'marketsTab', 'btcTab', 'backtestTab'];
+  const TAB_IDS = ['newsTab', 'feedTab', 'macroTab', 'marketsTab', 'chinaTab', 'btcTab', 'backtestTab'];
 
   function activate(tabId){
     buttons.forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
@@ -4217,6 +4230,7 @@ window.setHeaderStamp();
     if(tabId === 'btcTab' && typeof window.loadTvChart === 'function') window.loadTvChart();
     if(tabId === 'btcTab' && typeof window.ocActivate === 'function'){ window.ocActivate(); if(window.ocRedraw) setTimeout(window.ocRedraw, 0); }
     if(tabId === 'macroTab' && typeof window.macroMapActivate === 'function') window.macroMapActivate();
+    if(tabId === 'chinaTab' && typeof window.chinaActivate === 'function') window.chinaActivate();
     if(tabId === 'backtestTab' && typeof window.btDvolActivate === 'function') window.btDvolActivate();
     if(tabId === 'backtestTab' && typeof window.btHashActivate === 'function') window.btHashActivate();
     if(tabId === 'backtestTab' && typeof window.btSpxActivate === 'function') window.btSpxActivate();
@@ -4239,6 +4253,7 @@ window.setHeaderStamp();
     if(h === 'markets' || h === 'marketstab') return 'marketsTab';
     if(h === 'backtest' || h === 'backtesttab') return 'backtestTab';
     if(h === 'macro' || h === 'macrotab') return 'macroTab';
+    if(h === 'china' || h === 'chinatab' || h === 'cn') return 'chinaTab';
     return null;
   }
 
