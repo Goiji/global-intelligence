@@ -271,6 +271,7 @@ test('pooled market: OI adds up by strike, shares per exchange, a failed exchang
 });
 
 test('handler: pools every exchange that answers; one failing does not stop the card', async (t) => {
+  t.mock.method(Date, 'now', () => NOW); // fixtures expire 25 Dec 2026; keep the clock before that
   const realFetch = global.fetch;
   t.after(() => { global.fetch = realFetch; T._clear(); });
   T._clear();
@@ -311,6 +312,7 @@ test('GEX card: says which exchanges went in and which could not be loaded, in p
 });
 
 test('POST: Deribit rows fetched by the browser are pooled with the other exchanges; bad ones refused', async (t) => {
+  t.mock.method(Date, 'now', () => NOW); // fixtures expire 25 Dec 2026; keep the clock before that
   const realFetch = global.fetch;
   t.after(() => { global.fetch = realFetch; T._clear(); });
   T._clear();
@@ -345,6 +347,7 @@ test('POST: Deribit rows fetched by the browser are pooled with the other exchan
 });
 
 test('POST only=deribit: Deribit alone, nothing stored, no other exchange fetched', async (t) => {
+  t.mock.method(Date, 'now', () => NOW); // fixtures expire 25 Dec 2026; keep the clock before that
   const realFetch = global.fetch;
   t.after(() => { global.fetch = realFetch; T._clear(); });
   T._clear();
