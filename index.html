@@ -971,6 +971,13 @@ body{margin:0}
   @media(max-width:800px){ #flowTiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media(max-width:600px){ .cs-chart.fl-chart{height:270px} }
   .cs-chart.vp-chart{height:470px}
+  .vp-av{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0 8px}
+  .vp-av>.k{font-size:12px;font-weight:700;color:light-dark(#a979ff,#b388ff)}
+  .vp-av .ug-seg{flex-wrap:wrap;border-radius:14px}
+  .vp-av-note{flex-basis:100%;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .vp-av-note b{color:var(--text)}
+  #btcTab #vpAnchors button{border:0!important;border-radius:99px!important;background:none!important;color:var(--muted)!important;font-size:12px!important;font-weight:700;padding:5px 12px!important;margin:0!important}
+  #btcTab #vpAnchors button[aria-pressed="true"]{background:light-dark(rgba(169,121,255,0.16),rgba(179,136,255,0.18))!important;color:light-dark(#7a4fd6,#c9a8ff)!important}
   @media(max-width:600px){ .cs-chart.vp-chart{height:400px} }
   @media(max-width:600px){ #lsrChips{grid-template-columns:minmax(0,1fr)} .lsr-chart{height:280px} }
   .cs-tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -2224,7 +2231,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=fed5b5e421"></script>
-<script src="js/site-news.js?v=97227eaa62"></script>
+<script src="js/site-news.js?v=7e29edba74"></script>
 <script src="js/alerts.js?v=8e2fd62859"></script>
 <script src="js/allocation.js?v=4c18e860e3"></script>
 <script src="js/credit-spreads.js?v=36e3a48560"></script>
@@ -3122,7 +3129,7 @@ window.setHeaderStamp();
     <button type="button" data-sec="lsrPanel" data-en="Long/Short">Long/Short</button>
     <button type="button" data-sec="flowPanel" data-en="Who's buying">ใครซื้อ ใครขาย</button>
     <button type="button" data-sec="btcSecOpt" data-en="Options">Options</button>
-    <button type="button" data-sec="vpPanel">POC</button>
+    <button type="button" data-sec="vpPanel">POC · VWAP</button>
     <button type="button" data-sec="cotPanel" data-en="COT">COT</button>
     <button type="button" data-sec="btcSecMine" data-en="Miners">นักขุด</button>
     <button type="button" data-sec="ocCostPanel" data-en="On-chain">On-chain</button>
@@ -3754,12 +3761,14 @@ window.setHeaderStamp();
     <!-- VOLUME PROFILE / POC: daily or weekly BTC candles + volume by price for the range in view; js/btc-vprofile.js, fetched from the browser -->
     <div class="panel chart-panel vp-panel" id="vpPanel">
       <div class="liq-head">
-        <h2 style="margin-bottom:0;"><span data-en="BTC Volume Profile (POC)">Volume Profile ของ BTC (POC)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="POC คืออะไร" data-en-aria="What is POC?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+        <h2 style="margin-bottom:0;"><span data-en="BTC Volume Profile (POC) and Anchored VWAP">Volume Profile ของ BTC (POC) และ Anchored VWAP</span> <div class="tip"><button type="button" class="tip-btn" aria-label="POC คืออะไร" data-en-aria="What is POC?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
           <div class="i18n-th">
           <p><b>คืออะไร:</b> แถบทางขวาของกราฟ = ปริมาณซื้อขายที่แต่ละระดับราคา · แถบยาว = ราคาที่คนซื้อขายกันเยอะ · แถบสั้น = ราคาที่ซื้อขายกันน้อย</p>
           <p><b>POC (เส้นเหลือง):</b> ราคาที่ซื้อขายกันมากที่สุดในช่วงที่เห็นบนกราฟ · คนจำนวนมากมีต้นทุนแถวนี้ · ราคามักถูกดึงกลับมาหา และมักเป็นแนวรับหรือแนวต้าน</p>
           <p><b>VAH / VAL (เส้นประฟ้า):</b> ขอบบนและขอบล่างของโซนที่รวม 70% ของการซื้อขาย · แถบสีฟ้า = อยู่ในโซนนี้ · แถบสีเทา = อยู่นอกโซน</p>
           <p><b>อ่านยังไง:</b> ราคาอยู่ในโซน = ตลาดสมดุล มักแกว่งกลับไปหา POC · ราคาหลุดออกนอกโซนแล้วยืนได้ = ตลาดยอมรับราคาใหม่ ขอบโซนมักกลายเป็นแนวรับหรือแนวต้าน · ช่วงที่แถบสั้น ราคามักวิ่งผ่านเร็ว</p>
+          <p><b>Anchored VWAP (เส้นม่วง):</b> ราคาเฉลี่ยที่คนซื้อ BTC ตั้งแต่วันที่เลือก โดยวันที่ซื้อขายเยอะมีน้ำหนักมากกว่า · ราคาอยู่เหนือเส้น = คนที่ซื้อตั้งแต่วันนั้นโดยเฉลี่ยยังกำไร เส้นมักเป็นแนวรับ · ราคาอยู่ใต้เส้น = โดยเฉลี่ยยังขาดทุน เส้นมักเป็นแนวต้าน</p>
+          <p><b>เลือกวันเริ่มนับ:</b> ยอดสูงสุด (ATH) · จุดต่ำสุดหลัง ATH · ต้นปี · Halving 2024 · หรือกด "เลือกวันเอง" แล้วคลิกแท่งเทียนบนกราฟ · คิดจากแท่งวัน ถ่วงด้วยจำนวน BTC ที่ซื้อขาย ราคาแต่ละวัน = (สูงสุด + ต่ำสุด + ปิด) ÷ 3</p>
           <p><b>ใช้งาน:</b> เลือกกราฟวัน (D) หรือสัปดาห์ (W) · ลากหรือซูมกราฟ แถบกับ POC จะคิดใหม่ตามช่วงที่เห็น · กดปุ่มเดิมซ้ำ = กลับมุมมองเริ่มต้น (กราฟวัน 6 เดือน · กราฟสัปดาห์ ทั้งหมดตั้งแต่ 2017)</p>
           <p><b>ข้อมูล:</b> แท่งเทียน BTCUSDT ของ Binance (สำรองด้วย Deribit) · กราฟวันคิดแถบจากแท่ง 4 ชม. (ย้อนหลังราว 1,000 วัน เก่ากว่านั้นใช้แท่งวัน) · กราฟสัปดาห์คิดจากแท่งวัน · แต่ละแท่งเกลี่ย volume เท่า ๆ กันตลอดช่วงสูงสุด–ต่ำสุดของแท่ง จึงเป็นค่าประมาณ · นับ volume เป็นเงินดอลลาร์ ส่วน TradingView นับเป็นจำนวน BTC ถ้าดูย้อนหลังยาวหลายปี POC จึงอาจไม่ตรงกับ TradingView</p>
           </div>
@@ -3768,6 +3777,8 @@ window.setHeaderStamp();
           <p><b>POC (yellow line):</b> the price with the most trading in the range you see · many people bought around here · price is often pulled back to it, and it often acts as support or resistance</p>
           <p><b>VAH / VAL (blue dashed lines):</b> the top and bottom of the zone holding 70% of the trading · blue bars = inside this zone · grey bars = outside it</p>
           <p><b>How to read it:</b> price inside the zone = a balanced market that tends to swing back to the POC · price leaving the zone and holding = the market accepting new prices; the zone edge often turns into support or resistance · where bars are short, price tends to move through quickly</p>
+          <p><b>Anchored VWAP (purple line):</b> the average price people paid for BTC since the day you pick, with busy days counting more · price above the line = people who bought since then are on average in profit, and the line often acts as support · price below = on average at a loss, and the line often acts as resistance</p>
+          <p><b>Picking the start:</b> all-time high · the low since the all-time high · start of the year · 2024 halving · or press "Pick a day" and click a candle on the chart · worked out from daily candles, weighted by BTC traded, each day's price = (high + low + close) ÷ 3</p>
           <p><b>Using it:</b> pick the daily (D) or weekly (W) chart · drag or zoom and the bars and POC are worked out again for the range in view · press the same button again to go back to the starting view (daily: 6 months · weekly: everything since 2017)</p>
           <p><b>Data:</b> Binance BTCUSDT candles (Deribit as backup) · the daily chart builds its bars from 4-hour candles (about the last 1,000 days, daily candles before that) · the weekly chart uses daily candles · each candle's volume is spread evenly from its high to its low, so it is an estimate · volume is counted in dollars while TradingView counts BTC, so over many years the POC may differ from TradingView's</p>
           </div>
@@ -3783,8 +3794,15 @@ window.setHeaderStamp();
         <div class="gx"><span class="k" data-en="Bottom of busy zone (VAL)">ขอบล่างโซนหนาแน่น (VAL)</span><b id="vpVal">–</b><small id="vpValSub"></small></div>
       </div>
       <div class="gex-meaning" id="vpMeaning" data-en="Loading…">กำลังโหลด…</div>
+      <div class="vp-av">
+        <span class="k">Anchored VWAP</span>
+        <div class="ug-seg" id="vpAnchors" role="group" aria-label="เริ่มนับ VWAP จาก" data-en-aria="Start VWAP from">
+          <button type="button" data-av="low" aria-pressed="false" data-en="Low since ATH">ต่ำสุดหลัง ATH</button><button type="button" data-av="ath" aria-pressed="false" data-en="All-time high">ยอดสูงสุด (ATH)</button><button type="button" data-av="ytd" aria-pressed="false" data-en="Start of year">ต้นปี</button><button type="button" data-av="halv" aria-pressed="false" data-en="2024 halving">Halving 2024</button><button type="button" data-av="pick" aria-pressed="false" data-en="📍 Pick a day">📍 เลือกวันเอง</button><button type="button" data-av="off" aria-pressed="false" data-en="Off">ปิด</button>
+        </div>
+        <div class="vp-av-note" id="vpAvNote"></div>
+      </div>
       <div class="cs-chart vp-chart" id="vpChart"><div class="cs-hover" id="vpHover" hidden></div></div>
-      <div class="gex-legend"><span><i style="background:light-dark(#9a5b00,#f2b457)"></i><span data-en="POC (most traded)">POC (ซื้อขายมากสุด)</span></span><span><i style="background:light-dark(#4099db,#5aa7e0)"></i><span data-en="Busy zone (70% of trading)">โซนหนาแน่น (70% ของการซื้อขาย)</span></span><span><i style="background:light-dark(#c9d2de,#34476a)"></i><span data-en="Outside the zone">นอกโซน</span></span></div>
+      <div class="gex-legend"><span><i style="background:light-dark(#9a5b00,#f2b457)"></i><span data-en="POC (most traded)">POC (ซื้อขายมากสุด)</span></span><span><i style="background:light-dark(#4099db,#5aa7e0)"></i><span data-en="Busy zone (70% of trading)">โซนหนาแน่น (70% ของการซื้อขาย)</span></span><span><i style="background:light-dark(#c9d2de,#34476a)"></i><span data-en="Outside the zone">นอกโซน</span></span><span><i style="background:light-dark(#a979ff,#b388ff)"></i><span data-en="Anchored VWAP">Anchored VWAP</span></span></div>
       <div class="liq-foot">
         <div class="sl-sub" id="vpSrc"></div>
         <a class="tv-btn" style="margin-top:0;" href="https://www.tradingview.com/chart/?symbol=BINANCE%3ABTCUSDT&amp;interval=D" target="_blank" rel="noopener noreferrer"><span data-en="Open in TradingView ↗">เปิดใน TradingView ↗</span></a>
@@ -4082,7 +4100,7 @@ window.setHeaderStamp();
 <script src="js/btc-flow.js?v=16b2b55d89"></script>
 <script src="js/btc-lsr.js?v=9372cfd18c"></script>
 <script src="js/btc-orderbook.js?v=b2631d40cf"></script>
-<script src="js/btc-vprofile.js?v=436999f1c5"></script>
+<script src="js/btc-vprofile.js?v=aa707bfaf1"></script>
 
 <style>
   /* ---------- on-chain section (cost basis · holders · power law · Strategy) ---------- */
