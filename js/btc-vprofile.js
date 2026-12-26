@@ -3,7 +3,9 @@
 // คิดจากช่วงที่เห็นบนกราฟ (เลื่อน/ซูมแล้วคิดใหม่) แบบ "Visible Range Volume Profile" ของ TradingView
 // ข้อมูล: Binance BTCUSDT spot (สำรองด้วย data-api.binance.vision แล้ว Deribit BTC-PERPETUAL) ดึงจากเบราว์เซอร์
 // volume ของแถบ: กราฟวันใช้แท่ง 4 ชม. (ย้อนหลัง ~1,000 วัน ส่วนที่เก่ากว่าใช้แท่งวัน) · กราฟสัปดาห์ใช้แท่งวัน
-// แต่ละแท่งเกลี่ย volume เท่า ๆ กันตลอด high–low ของแท่ง · ไม่มีโหวตในตาราง asset tilt (js/allocation.js) เพราะอยู่แท็บ Bitcoin
+// แต่ละแท่งเกลี่ย volume เท่า ๆ กันตลอด high–low ของแท่ง
+// เส้น Anchored VWAP: ราคาเฉลี่ยถ่วงด้วยจำนวน BTC ที่ซื้อขาย นับตั้งแต่วันที่เลือก (ยอดสูงสุด / ต่ำสุดหลังยอด / ต้นปี / halving / คลิกเลือกเอง) คิดจากแท่งวัน
+// ไม่มีโหวตในตาราง asset tilt (js/allocation.js) เพราะอยู่แท็บ Bitcoin
 (function(){
   const tr = window.tr || ((th) => th);
   const el = (id) => document.getElementById(id);
@@ -13,7 +15,7 @@
   const DAY = 86400e3, H4 = 4 * 3600e3;
   const BINANCE_START = Date.UTC(2017, 7, 17); // แท่งแรกของ BTCUSDT spot
   const FINE_DAYS = 1000; // แท่ง 4 ชม. ย้อนหลังกี่วัน (6 หน้า × 1,000 แท่ง)
-  const COL = { poc: giC('#f4c95d'), va: giC('#5aa7e0'), out: giC('#3a4356'), up: giC('#5ac492'), down: giC('#e46a72') };
+  const COL = { av: giC('#b388ff'), poc: giC('#f4c95d'), va: giC('#5aa7e0'), out: giC('#3a4356'), up: giC('#5ac492'), down: giC('#e46a72') };
   const TF = {
     D: { bar: DAY, show: 180, th: 'กราฟวัน', en: 'daily chart', srcTh: 'แท่ง 4 ชม.', srcEn: '4-hour candles' },
     W: { bar: 7 * DAY, show: 0, th: 'กราฟสัปดาห์', en: 'weekly chart', srcTh: 'แท่งวัน', srcEn: 'daily candles' }
@@ -31,13 +33,13 @@
   // ---------- data ----------
   // Binance kline → { t, o, h, l, c, vol (USD), buy (USD ที่ฝั่งซื้อเป็นคนกดซื้อ) }
   function parseBinance(rows){
-    return (Array.isArray(rows) ? rows : []).map((k) => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], vol: +k[7], buy: +k[10] }))
+    return (Array.isArray(rows) ? rows : []).map((k) => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], vol: +k[7], buy: +k[10], qty: +k[5] }))
       .filter((k) => isNum(k.t) && k.o > 0 && k.h > 0 && k.l > 0 && k.c > 0 && k.h >= k.l && isNum(k.vol));
   }
   // Deribit chart data (column arrays; cost = USD volume) → รูปเดียวกัน (ไม่รู้ฝั่งซื้อ/ขาย)
   function parseDeribit(j){
     const r = (j && j.result) || {};
-    return (r.ticks || []).map((t, i) => ({ t: +t, o: +r.open[i], h: +r.high[i], l: +r.low[i], c: +r.close[i], vol: +(r.cost && r.cost[i]) || 0, buy: null }))
+    return (r.ticks || []).map((t, i) => ({ t: +t, o: +r.open[i], h: +r.high[i], l: +r.low[i], c: +r.close[i], vol: +(r.cost && r.cost[i]) || 0, buy: null, qty: +(r.volume && r.volume[i]) || null }))
       .filter((k) => isNum(k.t) && k.o > 0 && k.h > 0 && k.l > 0 && k.c > 0 && k.h >= k.l);
   }
   // รวมหลายชุด เรียงตามเวลา แท่งเวลาซ้ำใช้ตัวที่มาทีหลัง (ข้อมูลใหม่กว่า)
@@ -107,6 +109,57 @@
     return daily.filter((k) => inR(k) && k.t + DAY <= f0).concat(fine.filter(inR));
   }
 
+  // ---------- Anchored VWAP ----------
+  const HALVING = Date.UTC(2024, 3, 20); // halving ล่าสุด (ครั้งถัดไปราวปี 2028)
+  const AV = {
+    off: { th: 'ปิด', en: 'Off' },
+    ath: { th: 'ยอดสูงสุด (ATH)', en: 'All-time high' },
+    low: { th: 'ต่ำสุดหลัง ATH', en: 'Low since ATH' },
+    ytd: { th: 'ต้นปี', en: 'Start of year' },
+    halv: { th: 'Halving 2024', en: '2024 halving' },
+    pick: { th: '📍 เลือกวันเอง', en: '📍 Pick a day' }
+  };
+  // วันเริ่มนับของแต่ละปุ่ม (เวลา UTC ของแท่งวัน) · pick ใช้วันที่คลิกบนกราฟ
+  function anchorTime(mode, days, picked){
+    if(!days || !days.length) return null;
+    if(mode === 'pick') return isNum(picked) ? picked : null;
+    if(mode === 'ytd') return Date.UTC(new Date(days[days.length - 1].t).getUTCFullYear(), 0, 1);
+    if(mode === 'halv') return HALVING;
+    if(mode !== 'ath' && mode !== 'low') return null;
+    let hi = 0;
+    days.forEach((k, i) => { if(k.h > days[hi].h) hi = i; });
+    if(mode === 'ath') return days[hi].t;
+    let lo = hi;
+    for(let i = hi; i < days.length; i++) if(days[i].l < days[lo].l) lo = i;
+    return days[lo].t;
+  }
+  // แท่งวันตั้งแต่วันที่ anchor อยู่ → [{ t, v }] · v = Σ(ราคากลางแท่ง × BTC) / Σ BTC · ราคากลาง = (สูง+ต่ำ+ปิด)/3
+  // ไม่รู้จำนวน BTC (ข้อมูลสำรองบางแท่ง) ใช้ volume ดอลลาร์ ÷ ราคากลางแทน
+  function anchoredVwap(days, t0){
+    const out = [];
+    if(!isNum(t0)) return out;
+    let pv = 0, q = 0;
+    (days || []).forEach((k) => {
+      if(k.t + DAY <= t0) return;
+      const tp = (k.h + k.l + k.c) / 3;
+      const qty = isNum(k.qty) && k.qty > 0 ? k.qty : (isNum(k.vol) && k.vol > 0 && tp > 0 ? k.vol / tp : 0);
+      pv += tp * qty; q += qty;
+      if(q > 0) out.push({ t: k.t, v: pv / q });
+    });
+    return out;
+  }
+  // เส้นรายวัน → จุดบนกราฟสัปดาห์ (ค่า ณ วันสุดท้ายของแต่ละสัปดาห์ · สัปดาห์เริ่มวันจันทร์)
+  function vwapWeekly(pts){
+    const m = new Map();
+    pts.forEach((p) => { const wd = (new Date(p.t).getUTCDay() + 6) % 7; m.set(p.t - wd * DAY, p.v); });
+    return [...m.entries()].map(([t, v]) => ({ t, v }));
+  }
+  function avMeaning(v, px){
+    const d = fmtPct(px / v - 1);
+    if(px >= v) return ['pos', tr('ราคาอยู่เหนือเส้น ' + d + ' · คนที่ซื้อตั้งแต่วันนั้น โดยเฉลี่ยยังกำไร · ถ้าราคาย่อลงมา เส้นนี้มักเป็นแนวรับ', 'Price is ' + d + ' above the line · people who bought since that day are, on average, in profit · on a dip the line often acts as support')];
+    return ['neg', tr('ราคาอยู่ใต้เส้น ' + d + ' · คนที่ซื้อตั้งแต่วันนั้น โดยเฉลี่ยยังขาดทุน · ถ้าราคาขึ้นไปใกล้เส้น มักเจอแรงขายคืนทุน (แนวต้าน)', 'Price is ' + d + ' below the line · people who bought since that day are, on average, at a loss · near the line, sellers getting out at break-even often push back (resistance)')];
+  }
+
   // ราคาเทียบกับ POC / โซนหนาแน่น เป็นภาษาง่าย ๆ
   function meaning(p, px){
     const toPoc = fmtPct(p.poc / px - 1);
@@ -157,8 +210,13 @@
   }
 
   // ---------- chart ----------
+  let av = 'low', avPicked = null, picking = false, avS = null, avNow = null;
   let tf = 'D', data = null, chart = null, candleS = null, volS = null, libP = null, prof = null, lines = [], prim = null, raf = 0, busy = false, started = false, loadedAt = 0, lastKey = '';
   try{ const v = localStorage.getItem('gi-vp-tf'); if(TF[v]) tf = v; }catch(e){}
+  try{
+    const a = localStorage.getItem('gi-vp-av') || '';
+    if(/^d:\d+$/.test(a)){ av = 'pick'; avPicked = +a.slice(2); } else if(AV[a] && a !== 'pick') av = a;
+  }catch(e){}
 
   function loadLib(){
     if(window.LightweightCharts) return Promise.resolve(window.LightweightCharts);
@@ -259,6 +317,8 @@
     let s = '';
     if(k) s += '<div class="t">' + esc(fmtDate(param.time * 1000)) + (tf === 'W' ? tr(' (สัปดาห์)', ' (week)') : '') + '</div>'
       + '<div>' + tr('เปิด ', 'O ') + fmtPx(k.open) + ' · ' + tr('สูง ', 'H ') + fmtPx(k.high) + '</div><div>' + tr('ต่ำ ', 'L ') + fmtPx(k.low) + ' · ' + tr('ปิด ', 'C ') + fmtPx(k.close) + '</div>';
+    const a = avS && param.seriesData && param.seriesData.get(avS);
+    if(a && isNum(a.value)) s += '<div><span style="color:' + COL.av + '">Anchored VWAP ' + fmtPx(a.value) + '</span></div>';
     if(prof && isNum(price)){
       const b = prof.bins.find((x) => price >= x.lo && price < x.hi);
       if(b && b.vol > 0){
@@ -286,6 +346,13 @@
       volS = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
       chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
       candleS = chart.addCandlestickSeries({ upColor: COL.up, downColor: COL.down, borderVisible: false, wickUpColor: COL.up, wickDownColor: COL.down, priceLineColor: giC('#ece6d8'), priceLineStyle: 2 });
+      avS = chart.addLineSeries({ color: COL.av, lineWidth: 2, priceLineVisible: false, lastValueVisible: true, title: 'AVWAP', crosshairMarkerVisible: false });
+      chart.subscribeClick((param) => {
+        if(!picking || !param || !param.time) return;
+        avPicked = param.time * 1000; picking = false;
+        try{ localStorage.setItem('gi-vp-av', 'd:' + avPicked); }catch(e){}
+        setAnchorPressed(); setVwap();
+      });
       prim = makePrimitive();
       candleS.attachPrimitive(prim);
       chart.timeScale().subscribeVisibleLogicalRangeChange(schedule);
@@ -302,6 +369,7 @@
     const cs = chartCandles();
     candleS.setData(cs.map((k) => ({ time: toTime(k.t), open: k.o, high: k.h, low: k.l, close: k.c })));
     volS.setData(cs.map((k) => ({ time: toTime(k.t), value: k.vol, color: k.c >= k.o ? giC('rgba(90,196,146,.35)') : giC('rgba(228,106,114,.35)') })));
+    setVwap();
     lastKey = '';
     if(resetView){
       const n = TF[tf].show;
@@ -309,6 +377,28 @@
       else chart.timeScale().fitContent();
     }
     schedule();
+  }
+
+  // วาดเส้น Anchored VWAP ตามปุ่มที่เลือก + บรรทัดสรุปใต้ปุ่ม
+  function setVwap(){
+    const note = el('vpAvNote');
+    if(!avS || !data) return;
+    const t0 = av === 'off' ? null : anchorTime(av, data.daily, avPicked);
+    const pts = anchoredVwap(data.daily, t0);
+    const shown = tf === 'W' ? vwapWeekly(pts) : pts;
+    avS.setData(shown.map((p) => ({ time: toTime(p.t), value: p.v })));
+    avNow = pts.length ? pts[pts.length - 1].v : null;
+    if(!note) return;
+    if(picking){ note.className = 'vp-av-note'; note.textContent = tr('👆 คลิกหรือแตะแท่งเทียนบนกราฟ เพื่อเลือกวันเริ่มนับ', '👆 Click or tap a candle on the chart to pick the start day'); return; }
+    if(av === 'off'){ note.className = 'vp-av-note'; note.textContent = tr('ปิดเส้นอยู่ · เลือกวันเริ่มนับด้านบนเพื่อแสดงเส้นสีม่วง', 'Line is off · pick a start above to show the purple line'); return; }
+    if(!isNum(avNow)){ note.className = 'vp-av-note'; note.textContent = av === 'pick' ? tr('ยังไม่ได้เลือกวัน · กดปุ่ม "เลือกวันเอง" แล้วคลิกแท่งเทียน', 'No day picked yet · press "Pick a day" then click a candle') : '–'; return; }
+    const px = data.daily[data.daily.length - 1].c, m = avMeaning(avNow, px);
+    note.className = 'vp-av-note ' + m[0];
+    note.innerHTML = (m[0] === 'pos' ? '🟢 ' : '🔴 ') + '<b>' + tr('เริ่มนับ ', 'From ') + esc(fmtDate(pts[0].t)) + '</b> (' + esc(tr(AV[av].th, AV[av].en).replace('📍 ', '').replace(' (ATH)', '')) + ') · Anchored VWAP <b>' + fmtPx(avNow) + '</b> · ' + esc(m[1]);
+  }
+  function setAnchorPressed(){
+    const g = el('vpAnchors'); if(!g || !g.querySelectorAll) return;
+    Array.prototype.forEach.call(g.querySelectorAll('button'), (b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-av') === av)));
   }
 
   async function load(){
@@ -342,6 +432,14 @@
       try{ localStorage.setItem('gi-vp-tf', v); }catch(err){}
       if(chart && data) setSeries(true);
     });
+    const ag = el('vpAnchors');
+    if(ag && ag.addEventListener) ag.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('button[data-av]') : null; if(!b) return;
+      const v = b.getAttribute('data-av'); if(!AV[v]) return;
+      av = v; picking = v === 'pick';
+      if(v !== 'pick'){ try{ localStorage.setItem('gi-vp-av', v); }catch(err){} }
+      setAnchorPressed(); setVwap();
+    });
     const box = el('vpChart'), hv = el('vpHover');
     if(box && box.addEventListener && hv) box.addEventListener('mouseleave', () => { hv.hidden = true; });
   }
@@ -356,8 +454,8 @@
   }
   const due = () => started && data && document.body.classList.contains('theme-btc') && !document.hidden && Date.now() - loadedAt >= 290e3;
 
-  wire(); setPressed();
-  window.__vpTest = { parseBinance, parseDeribit, mergeCandles, toWeekly, buildVolumeProfile, profileSource, meaning, niceStep, dailyStarts, fineStarts, TF };
+  wire(); setPressed(); setAnchorPressed();
+  window.__vpTest = { parseBinance, parseDeribit, mergeCandles, toWeekly, buildVolumeProfile, profileSource, meaning, niceStep, dailyStarts, fineStarts, TF, anchorTime, anchoredVwap, vwapWeekly, avMeaning, AV };
   if(typeof fetch === 'function' && el('vpPanel')){
     whenVisible();
     setInterval(() => { if(due()) load(); }, 60e3);

@@ -37,7 +37,7 @@ test('volume profile: POC at the busiest price, value area holds ≥70% around i
 test('Binance and Deribit candles parse to the same shape; bad rows dropped', async () => {
   const { parseBinance, parseDeribit, mergeCandles } = await api();
   const b = parseBinance([[1000, '1', '3', '0.5', '2', '10', 1999, '20', 5, '4', '12', '0'], [2000, 'x', '1', '1', '1', '1', 0, '1', 0, '0', '0', '0']]);
-  assert.deepEqual(JSON.parse(JSON.stringify(b)), [{ t: 1000, o: 1, h: 3, l: 0.5, c: 2, vol: 20, buy: 12 }]);
+  assert.deepEqual(JSON.parse(JSON.stringify(b)), [{ t: 1000, o: 1, h: 3, l: 0.5, c: 2, vol: 20, buy: 12, qty: 10 }]);
   const d = parseDeribit({ result: { ticks: [1, 2], open: [1, 0], high: [2, 2], low: [1, 1], close: [2, 2], cost: [50, 9] } });
   assert.equal(d.length, 1);
   assert.equal(d[0].vol, 50);
@@ -95,4 +95,49 @@ test('verdict text: above / inside / below the busy zone, in plain words', async
   assert.equal(meaning(p, 80000)[0], 'neg');
   assert.match(meaning(p, 80000)[1], /\$90,000/);
   assert.ok(!/value area/.test(meaning(p, 90000)[1]));
+});
+
+test('Anchored VWAP: buttons on the card, legend and tooltip explain the purple line', () => {
+  for (const id of ['vpAnchors', 'vpAvNote']) assert.match(HTML, new RegExp(`id="${id}"`));
+  for (const k of ['low', 'ath', 'ytd', 'halv', 'pick', 'off']) assert.match(HTML, new RegExp(`data-av="${k}"`));
+  assert.match(HTML, /Anchored VWAP \(เส้นม่วง\)/);
+  assert.match(HTML, /data-sec="vpPanel">POC · VWAP</);
+});
+
+test('Anchored VWAP: volume-weighted typical price from the anchor day on', async () => {
+  const { anchoredVwap, vwapWeekly } = await api();
+  const t0 = Date.UTC(2026, 10, 23); // Monday
+  const days = [
+    { t: t0 - DAY, h: 1000, l: 1000, c: 1000, vol: 1e9, qty: 1e6 }, // before the anchor: ignored
+    { t: t0, h: 120, l: 80, c: 100, vol: 1000, qty: 10 },           // typical 100 × 10 BTC
+    { t: t0 + DAY, h: 210, l: 190, c: 200, vol: 6000, qty: 30 },    // typical 200 × 30 BTC
+    { t: t0 + 7 * DAY, h: 300, l: 300, c: 300, vol: 3000 }          // no BTC count: 3000 / 300 = 10 BTC
+  ];
+  const v = anchoredVwap(days, t0 + 3600e3); // anchor inside the first day still counts that day
+  assert.equal(v.length, 3);
+  assert.equal(v[0].v, 100);
+  assert.equal(v[1].v, (100 * 10 + 200 * 30) / 40);
+  assert.equal(v[2].v, (100 * 10 + 200 * 30 + 300 * 10) / 50);
+  assert.equal(anchoredVwap(days, null).length, 0);
+  const w = vwapWeekly(v);
+  assert.equal(JSON.stringify(w.map((p) => p.t)), JSON.stringify([t0, t0 + 7 * DAY]));
+  assert.equal(w[0].v, v[1].v); // a week shows its last day
+});
+
+test('Anchored VWAP: ATH, low after the ATH, start of year, halving, picked day', async () => {
+  const { anchorTime, avMeaning } = await api();
+  const t = (d) => Date.UTC(2026, 0, d);
+  const days = [
+    { t: t(1), h: 90, l: 50 }, { t: t(2), h: 150, l: 120 }, { t: t(3), h: 130, l: 70 }, { t: t(4), h: 100, l: 80 }
+  ];
+  assert.equal(anchorTime('ath', days), t(2));
+  assert.equal(anchorTime('low', days), t(3)); // the 50 on day 1 came before the high
+  assert.equal(anchorTime('ytd', days), t(1));
+  assert.equal(anchorTime('halv', days), Date.UTC(2024, 3, 20));
+  assert.equal(anchorTime('pick', days, t(4)), t(4));
+  assert.equal(anchorTime('pick', days, null), null);
+  assert.equal(anchorTime('off', days), null);
+  assert.equal(avMeaning(100, 110)[0], 'pos');
+  assert.equal(avMeaning(100, 90)[0], 'neg');
+  assert.match(avMeaning(100, 90)[1], /ขาดทุน/);
 });
