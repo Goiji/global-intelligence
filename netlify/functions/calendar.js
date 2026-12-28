@@ -30,6 +30,10 @@ const { __test: fred } = require('./fred-data.js');
 const { __test: ta } = require('./treasury-auctions.js');
 
 const BLS_ICS = 'https://www.bls.gov/schedule/news_release/bls.ics';
+// The iCal feed stops at the end of the current year, so next year's dates (e.g. January CPI, seen
+// missing on 2026-12-28) come from each release's own schedule page, which lists ~14 months ahead.
+const BLS_PAGES = { cpi: 'https://www.bls.gov/schedule/news_release/cpi.htm', jobs: 'https://www.bls.gov/schedule/news_release/empsit.htm',
+  ppi: 'https://www.bls.gov/schedule/news_release/ppi.htm', jolts: 'https://www.bls.gov/schedule/news_release/jolts.htm' };
 const FRED_DATES = 'https://api.stlouisfed.org/fred/release/dates';
 const TIMEOUT_MS = 6000;
 const TTL_S = 6 * 60 * 60;
@@ -135,6 +139,23 @@ function blsEvents(text) {
     if (!s) return;
     out.push({ key: hit[1], date: s.date, at: s.at || etToUtcIso(s.date, DEFAULT_ET[hit[1]]), title: ev.summary, source: 'bls' });
   });
+  return out;
+}
+
+// BLS release schedule page (table: reference month | "Jan. 13, 2027" | "08:30 AM") → events for `key`
+const MON3 = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+function blsPageEvents(html, key) {
+  const text = String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+  const re = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+(\d{1,2}),\s+(\d{4})\s+(\d{1,2}):(\d{2})\s*([AP])\.?M/gi;
+  const out = [];
+  let m;
+  while ((m = re.exec(text))) {
+    const mo = MON3[m[1].slice(0, 3).toLowerCase()], d = +m[2], y = +m[3];
+    let h = +m[4] % 12; if (/p/i.test(m[6])) h += 12;
+    if (!mo || d < 1 || d > 31 || y < 2000) continue;
+    const date = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    out.push({ key, date, at: etToUtcIso(date, `${String(h).padStart(2, '0')}:${m[5]}`), source: 'bls' });
+  }
   return out;
 }
 
@@ -297,6 +318,13 @@ async function buildPayload(apiKey) {
   const [bls, td] = await Promise.allSettled([fetchText(BLS_ICS), ta.upcomingRows()]);
   if (bls.status === 'fulfilled') { try { lists.push(blsEvents(bls.value)); sources.push('bls'); } catch (e) { errors.bls = e.message; } }
   else errors.bls = bls.reason && bls.reason.message;
+  await Promise.all(Object.entries(BLS_PAGES).map(async ([key, url]) => {
+    try {
+      const ev = blsPageEvents(await fetchText(url), key);
+      if (!ev.length) throw new Error('no dates found');
+      lists.push(ev); if (!sources.includes('bls-page')) sources.push('bls-page');
+    } catch (e) { errors['bls-' + key] = e.message; }
+  }));
   if (td.status === 'fulfilled') { try { lists.push(auctionEvents(td.value)); sources.push('treasurydirect'); } catch (e) { errors.treasurydirect = e.message; } }
   else errors.treasurydirect = td.reason && td.reason.message;
   if (apiKey) {
@@ -330,7 +358,7 @@ exports.handler = async function () {
     const data = await buildPayload((process.env.FRED_API_KEY || '').trim());
     // Only the computed sources (FOMC + claims schedule) means the release feeds failed — cache that
     // briefly so we retry soon.
-    const fetched = data.sources.some((s) => s === 'bls' || s === 'fred');
+    const fetched = data.sources.some((s) => s === 'bls' || s === 'bls-page' || s === 'fred');
     const ttl = fetched ? TTL_S : 30 * 60;
     memCache = { data, expiresAt: now + ttl * 1000, lastGood: fetched ? data : memCache.lastGood };
     if (!fetched && memCache.lastGood) {
@@ -344,4 +372,4 @@ exports.handler = async function () {
   }
 };
 
-module.exports.__test = { bigEvents, auctionEvents, nthBusinessDay, ismEvents, jobsRuleEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, oilEvents, isFederalHoliday, mergeEvents, etToUtcIso, nyOffsetMinutes };
+module.exports.__test = { blsPageEvents, bigEvents, auctionEvents, nthBusinessDay, ismEvents, jobsRuleEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, oilEvents, isFederalHoliday, mergeEvents, etToUtcIso, nyOffsetMinutes };

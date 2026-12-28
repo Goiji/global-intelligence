@@ -3643,7 +3643,7 @@
   }
   async function fetchCalendar(){
     try{
-      const r = await fetchWithTimeout('/.netlify/functions/calendar?v=2', 12000);
+      const r = await fetchWithTimeout('/.netlify/functions/calendar?v=4', 12000);
       const j = await r.json();
       if(!j || !Array.isArray(j.events)) throw new Error('bad calendar payload');
       CAL_EVENTS = j.events;
