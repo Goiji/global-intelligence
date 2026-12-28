@@ -390,6 +390,24 @@
     return { score, drivers, used: rows.length };
   }
   function scoreCategory(titles){ return scoreCategoryDetail(titles).score; }
+  // ข่าวเด่นของหมวด = ข่าวที่แรงที่สุดตามคำเสี่ยงในพาดหัว × ความใหม่ (ครึ่งชีวิต 24 ชม. เหมือนตอนคิดคะแนน)
+  // เดิมเอาข่าวแรกตามลำดับของ Google (เรียงตามความเกี่ยวข้อง ไม่ใช่ความแรง/ความใหม่) — ธ.ค. 2026 ข่าว
+  // "Trump Says U.S. Has Launched Military Strike on Cuba" อายุ 5 นาทีเลยแพ้ข่าวการใช้จ่ายในเยเมน
+  // ถ้าไม่มีข่าวไหนมีคำเสี่ยงเลย เอาข่าวใหม่สุด
+  function pickTopStory(items, q, now){
+    now = now || Date.now();
+    const echo = echoTerms(q);
+    let best = null;
+    (items || []).forEach((it, i) => {
+      const ts = Date.parse(it.pubDate);
+      const ageH = isFinite(ts) ? Math.max(0, (now - ts) / 3600000) : null;
+      const weight = ageH != null ? Math.max(0.25, Math.pow(0.5, ageH / RECENCY_HALF_LIFE_H)) : 0.5;
+      const val = Math.max(0, scoreHeadline(stripSource(it.title, it.source), echo).net) * weight;
+      const t = isFinite(ts) ? ts : 0;
+      if(!best || val > best.val || (val === best.val && t > best.t)) best = { it, val, t, i };
+    });
+    return best ? best.it : null;
+  }
 
   function computeAnalysis(allFeeds){
     // หมวดที่ listOnly (ข่าวไทย) ไม่นับคะแนน — เอาไว้แสดงในรายการข่าวอย่างเดียว
@@ -432,7 +450,7 @@
       const ok = (f.items || []).filter(it => it && it.onTopic !== false && !isOffTopic(stripSource(it.title, it.source))
         && !usedStories.has(storyKey(it.title)));
       const fresh = ok.filter(it => { const ts = Date.parse(it.pubDate); return !isFinite(ts) || Date.now() - ts <= STALE_DAYS * 86400000; });
-      const pick = fresh[0] || null;   // ไม่ย้อนไปเอาข่าวเก่ากว่า 7 วันมาเรียกว่า "พาดหัวข่าวล่าสุด"
+      const pick = pickTopStory(fresh, f.q);   // ไม่ย้อนไปเอาข่าวเก่ากว่า 7 วันมาเรียกว่า "พาดหัวข่าวล่าสุด"
       if(pick) usedStories.add(storyKey(pick.title));
       return pick ? { f, pick } : null;
     }).filter(Boolean).slice(0,3).map(({ f, pick }, i)=>({
