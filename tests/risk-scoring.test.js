@@ -5,9 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const html = require('../tools/stamp.js').readPage();
-const i = html.indexOf('  const HIGH_RISK_TERMS'), j = html.indexOf('  function scoreCategory(titles)');
+const i = html.indexOf('  const HIGH_RISK_TERMS'), j = html.indexOf('  function computeAnalysis(');
 // eslint-disable-next-line no-new-func
-const api = new Function(html.slice(i, j) + '\nreturn { scoreHeadline, scoreCategoryDetail, isOffTopic };')();
+const api = new Function(html.slice(i, j) + '\nreturn { scoreHeadline, scoreCategoryDetail, isOffTopic, pickTopStory };')();
 const net = (t) => api.scoreHeadline(t).net;
 const terms = (t) => api.scoreHeadline(t).hits.map((h) => h.term);
 
@@ -238,7 +238,7 @@ test('the World Risk Score skips unscored categories and never turns an empty re
   const src = html.slice(html.indexOf('  function computeAnalysis('), html.indexOf('return { worldRiskScore, badge'));
   assert.match(src, /if\(!r\.used\) return;/);
   assert.match(src, /if\(!vals\.length\) return \{ worldRiskScore: null/);
-  assert.match(src, /const pick = fresh\[0\] \|\| null;/);
+  assert.match(src, /const pick = pickTopStory\(fresh, f\.q\);/);
   assert.match(html, /d\.worldRiskScore == null/);
 });
 
@@ -267,4 +267,18 @@ test('news list hides off-topic stories and shows a story told by two outlets on
     { title: 'Coup attempt reported in capital', pubDate: now, onTopic: false }
   ] }]);
   assert.deepEqual(list.map((x) => x.title), ['Iran and US resume nuclear talks in Oman']);
+});
+
+test('Top Events picks the strongest fresh story in a category, not Google\'s first item', () => {
+  const now = Date.parse('2026-12-28T11:20:00Z');
+  const ago = (h) => new Date(now - h * 3600000).toUTCString();
+  const items = [
+    { title: 'As Yemen\'s war escalates, consumers cut spending and businesses suffer', pubDate: ago(6) },
+    { title: 'Live Updates: Trump Says U.S. Has Launched Military Strike on Cuba - The New York Times', source: 'The New York Times', pubDate: ago(0.1) },
+    { title: 'Diplomats meet in Geneva', pubDate: ago(0.05) }
+  ];
+  assert.match(api.pickTopStory(items, 'war OR conflict', now).title, /Cuba/);
+  // nothing risky at all → newest story
+  assert.equal(api.pickTopStory([{ title: 'Diplomats meet', pubDate: ago(3) }, { title: 'Leaders gather', pubDate: ago(1) }], '', now).title, 'Leaders gather');
+  assert.equal(api.pickTopStory([], '', now), null);
 });
