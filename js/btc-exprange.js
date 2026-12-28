@@ -75,6 +75,43 @@
     const few = s.n < 90 ? tr(' · ' + s.n + ' วันยังน้อย ตัวเลขเปลี่ยนเร็ว ดูช่วงที่ยาวกว่าประกอบ', ' · ' + s.n + ' days is a small sample; check a longer period too') : '';
     return { cls, text: head + ' → ' + say + few };
   }
+  // option แพงหรือถูก: DVOL ของวัน ÷ ความแกว่งจริง 30 วันก่อนหน้า (√(เฉลี่ย ln(ปิด/เปิด)²) × √365)
+  // เทียบกับทุกวันในอดีต เพราะ DVOL มักสูงกว่าของจริงอยู่แล้ว · top3 = ส่วนของ 3 วันที่ขยับแรงสุดในความแกว่งจริง
+  const RV_DAYS = 30;
+  function richness(days){
+    const ds = days || [], hist = [];
+    let cur = null;
+    for(let i = RV_DAYS; i < ds.length; i++){
+      const win = ds.slice(i - RV_DAYS, i);
+      if(!win.every((d) => d.done) || !isNum(ds[i].iv)) continue;
+      const sq = win.map((d) => Math.pow(Math.log(d.c / d.o), 2));
+      const sum = sq.reduce((a, b) => a + b, 0);
+      if(!(sum > 0)) continue;
+      const rv = Math.sqrt(sum / RV_DAYS * 365) * 100, ratio = ds[i].iv / rv;
+      if(i === ds.length - 1){
+        const top3 = sq.slice().sort((a, b) => b - a).slice(0, 3).reduce((a, b) => a + b, 0) / sum;
+        cur = { iv: ds[i].iv, rv, ratio, top3, t: ds[i].t };
+      }else hist.push(ratio);
+    }
+    if(!cur || hist.length < 60) return null;
+    const sorted = hist.slice().sort((a, b) => a - b);
+    cur.pct = hist.filter((x) => x < cur.ratio).length / hist.length;
+    cur.med = sorted[Math.floor((sorted.length - 1) / 2)];
+    cur.n = hist.length;
+    cur.level = cur.pct >= 0.7 ? 1 : cur.pct <= 0.3 ? -1 : 0;
+    return cur;
+  }
+  function richText(r){
+    if(!r) return '';
+    const lv = r.level > 0 ? tr('แพงกว่าปกติ', 'dearer than usual') : r.level < 0 ? tr('ถูกกว่าปกติ', 'cheaper than usual') : tr('ราคาปกติ', 'about usual');
+    const x = (v) => v.toFixed(2), dear = r.pct >= 0.5, n = Math.round((dear ? r.pct : 1 - r.pct) * 100);
+    const rank = n >= 100 ? (dear ? tr('แพงที่สุดตั้งแต่ปี 2021', 'the dearest since 2021') : tr('ถูกที่สุดตั้งแต่ปี 2021', 'the cheapest since 2021'))
+      : (dear ? tr('แพงกว่า ', 'dearer than on ') : tr('ถูกกว่า ', 'cheaper than on ')) + n + tr('% ของวันตั้งแต่ปี 2021', '% of days since 2021');
+    let t = '<b>' + tr('option ตอนนี้', 'Options now: ') + lv + '</b> · ' + tr('DVOL ' + r.iv.toFixed(0) + ' ขณะที่ 30 วันที่ผ่านมา BTC แกว่งจริง ' + r.rv.toFixed(0) + ' ต่อปี (DVOL เป็น ' + x(r.ratio) + ' เท่า · ปกติราว ' + x(r.med) + ' เท่า · ' + rank + ')',
+      'DVOL ' + r.iv.toFixed(0) + ' while BTC really moved ' + r.rv.toFixed(0) + ' a year over the last 30 days (DVOL is ' + x(r.ratio) + '× · usually about ' + x(r.med) + '× · ' + rank + ')');
+    if(r.top3 > 0.5) t += tr(' · ความแกว่งจริงช่วงนี้มาจากไม่กี่วันที่ขยับแรง วันอื่น ๆ แกว่งน้อยกว่านี้มาก', ' · most of the real movement came from a few big days; other days moved much less');
+    return t;
+  }
   // วันนี้ (ยังไม่จบ): ราคาตอนนี้เทียบราคาเปิดวัน ใช้กรอบไปกี่ %
   function todayState(d, now){
     if(!d) return null;
@@ -218,6 +255,7 @@
       el('erPrev').className = prevDone.out ? 'o' : '';
       el('erPrevSub').textContent = (prevDone.out ? (prevDone.out > 0 ? tr('หลุดกรอบขึ้น', 'above the range') : tr('หลุดกรอบลง', 'below the range')) : tr('อยู่ในกรอบ', 'inside the range')) + ' ' + fmtBand(prevDone.band) + ' · ' + fmtDate(prevDone.t);
     }
+    const rc = el('erRich'); if(rc) rc.innerHTML = richText(richness(days));
     const ys = el('erYears');
     if(ys){
       const all = stats(days), rows = byYear(days);
@@ -288,7 +326,7 @@
   const due = () => started && days && document.body.classList.contains('theme-btc') && !document.hidden && Date.now() - loadedAt >= 55e3;
 
   wire();
-  window.__erTest = { parseDvol, parseBinance, buildDays, stats, byYear, verdict, todayState, chartSvg, hoverHtml, EXPECT_OUT };
+  window.__erTest = { richness, richText, parseDvol, parseBinance, buildDays, stats, byYear, verdict, todayState, chartSvg, hoverHtml, EXPECT_OUT };
   if(typeof fetch === 'function' && el('erPanel')){
     whenVisible();
     setInterval(() => { if(due()) load(); }, 60e3);

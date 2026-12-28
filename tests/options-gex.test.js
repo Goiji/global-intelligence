@@ -443,3 +443,32 @@ test('daily max pain file: one row per UTC day, sorted, a rerun replaces that da
   assert.deepEqual(rows.map((r) => r.d), ['2026-12-23', '2026-12-24']);
   assert.deepEqual(rows[1].xp, [3]);
 });
+
+test('page: CPI/FOMC tags on expiry rows and the near-vs-far line', async () => {
+  const { gexEventTags, gexTermLine, gexOutlookHtml } = await page();
+  const now = Date.parse('2026-12-28T03:00:00Z');
+  const big = [
+    { key: 'fomc', date: '2027-01-27', at: '2027-01-27T19:00:00Z' },
+    { key: 'cpi', date: '2027-01-15', at: null, estimated: true },
+    { key: 'cpi', date: '2027-02-15', at: null, estimated: true },
+    { key: 'fomc', date: '2026-12-09', at: '2026-12-09T19:00:00Z' } // already past
+  ];
+  assert.equal(gexEventTags('2026-12-29T08:00:00.000Z', big, now), '', 'no tag when nothing falls before the expiry');
+  const jan = gexEventTags('2027-01-29T08:00:00.000Z', big, now);
+  assert.match(jan, /คร่อม FOMC/); assert.match(jan, /คร่อม CPI กลาง /);
+  assert.doesNotMatch(jan, /×/);
+  assert.match(gexEventTags('2027-03-26T08:00:00.000Z', big, now), /CPI ×2/);
+  assert.equal(gexEventTags('2027-01-29T08:00:00.000Z', null, now), '', 'no calendar yet → no tags');
+  const rows = [
+    { expiry: '2026-12-29T08:00:00.000Z', days: 1.2, iv: 80 },   // under 2 days → skipped
+    { expiry: '2027-01-29T08:00:00.000Z', days: 32, iv: 60.4 },
+    { expiry: '2027-03-26T08:00:00.000Z', days: 88, iv: 58.6 }
+  ];
+  assert.match(gexTermLine(rows), /พอ ๆ กัน/);
+  assert.match(gexTermLine([rows[1], { ...rows[2], iv: 50 }]), /กังวลเรื่องที่ใกล้ตัว/);
+  assert.match(gexTermLine([rows[1], { ...rows[2], iv: 70 }]), /ไม่ได้กังวลอะไรใกล้ตัว/);
+  assert.equal(gexTermLine([rows[0]]), '');
+  const h = gexOutlookHtml({ pcr: 1, callOi: 1, putOi: 1, ranges: rows.map((r) => ({ ...r, code: 'x', tag: 'month', lo: 1, hi: 2, move: 1, mp: 1 })) }, 1.5, big, now);
+  assert.ok(h.indexOf('gex-term') < h.indexOf('gex-rng-head'), 'line sits above the expiry rows');
+  assert.match(h, /gex-ev/);
+});
