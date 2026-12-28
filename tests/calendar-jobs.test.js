@@ -25,3 +25,18 @@ test('big: CPI + FOMC up to 200 days; a month with no CPI date gets an estimated
   assert.equal(b.find((e) => e.date === '2027-01-15').estimated, true);
   assert.equal(b[0].date, '2027-01-15');
 });
+
+test('BLS schedule page rows → next year\'s dates (the iCal feed stops at year end)', () => {
+  const { blsPageEvents } = require('../netlify/functions/calendar.js').__test;
+  const html = '<p>Last Modified Date: Dec. 1, 2026</p><table><tr><th>Reference Month</th><th>Release Date</th><th>Release Time</th></tr>'
+    + '<tr><td>December 2026</td><td>Jan. 13, 2027</td><td>08:30&nbsp;AM</td></tr>'
+    + '<tr><td>May 2027</td><td>Jun. 10, 2027</td><td>08:30 AM</td></tr>'
+    + '<tr><td>August 2027</td><td>Sept. 14, 2027</td><td>10:00 AM</td></tr></table>';
+  const ev = blsPageEvents(html, 'cpi');
+  assert.deepEqual(ev.map((e) => e.date), ['2027-01-13', '2027-06-10', '2027-09-14']);
+  assert.equal(ev[0].at, '2027-01-13T13:30:00.000Z');
+  assert.equal(ev[1].at, '2027-06-10T12:30:00.000Z', 'summer time');
+  assert.equal(ev[2].at, '2027-09-14T14:00:00.000Z');
+  assert.ok(ev.every((e) => e.key === 'cpi' && e.source === 'bls'));
+  assert.deepEqual(blsPageEvents('<html>blocked</html>', 'cpi'), []);
+});

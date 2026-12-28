@@ -1426,7 +1426,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   async function loadGexCal(){
     gexCal.busy = true; gexCal.at = Date.now();
     try{
-      const j = await (await fetchWithTimeout('/.netlify/functions/calendar?v=3', 12000)).json();
+      const j = await (await fetchWithTimeout('/.netlify/functions/calendar?v=4', 12000)).json();
       const big = Array.isArray(j && j.big) ? j.big : (Array.isArray(j && j.events) ? j.events.filter(e => e && (e.key === 'cpi' || e.key === 'fomc')) : null);
       if(big){ gexCal.big = big; renderGexOutlook(); }
     }catch(e){ gexCal.at = Date.now() - 5.5 * 3600e3; /* ลองใหม่ใน ~30 นาที */ }
