@@ -76,3 +76,23 @@ test('chart draws the band, one stick per day, orange for days outside, arrow wh
   assert.match(svg, /er-dot in live/);
   assert.equal(chartSvg([], 600), '');
 });
+
+test('options dear or cheap: DVOL ÷ last 30 days real movement, ranked against past days', async () => {
+  const { richness, richText } = await api();
+  const days = [];
+  for (let i = 0; i < 200; i++) {
+    const r = (i % 2 ? 1 : -1) * 0.02; // ±2% a day → real ≈ 38 a year
+    days.push({ t: T0 + i * DAY, o: 100, c: 100 * Math.exp(r), iv: i < 199 ? 40 + (i % 20) : 70, done: i < 199 });
+  }
+  const r = richness(days);
+  assert.ok(Math.abs(r.rv - 0.02 * Math.sqrt(365) * 100) < 1e-6);
+  assert.equal(r.iv, 70); assert.equal(r.pct, 1); assert.equal(r.level, 1);
+  assert.match(richText(r), /option ตอนนี้แพงกว่าปกติ/); assert.match(richText(r), /แพงที่สุดตั้งแต่ปี 2021/);
+  assert.doesNotMatch(richText(r), /ไม่กี่วัน/);
+  days[199].iv = 30;
+  assert.match(richText(richness(days)), /ถูกกว่าปกติ/);
+  // one huge day in the window → most real movement from a few days
+  days[190] = { ...days[190], c: 130 };
+  assert.match(richText(richness(days)), /มาจากไม่กี่วันที่ขยับแรง/);
+  assert.equal(richness(days.slice(0, 60)), null, 'too little history');
+});

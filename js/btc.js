@@ -1358,7 +1358,38 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
   function gexOutlookDate(iso){
     return new Date(iso).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
   }
-  function gexOutlookHtml(o, spot){
+  // ข่าวใหญ่ก่อนวันหมดอายุ: CPI / FOMC จาก /.netlify/functions/calendar (big) · วัน CPI ที่ยังไม่ประกาศ = ค่าประมาณกลางเดือน
+  const GEX_EV_NAME = { cpi: 'CPI', fomc: 'FOMC' };
+  function gexEvTime(e){ return Date.parse(e.at || (e.date + 'T13:30:00Z')); }
+  function gexEventTags(expiryIso, big, now){
+    const end = Date.parse(expiryIso); now = now || Date.now();
+    if(!isFinite(end) || !Array.isArray(big)) return '';
+    return ['fomc', 'cpi'].map(function(k){
+      const es = big.filter(e => e && e.key === k && gexEvTime(e) > now && gexEvTime(e) < end);
+      if(!es.length) return '';
+      const d = new Date(gexEvTime(es[0]));
+      const day = es[0].estimated ? tr('กลาง ', 'mid-') + d.toLocaleDateString(window.GI_LOCALE || 'th-TH', { month: 'short', timeZone: 'UTC' })
+        : d.toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', timeZone: 'America/New_York' });
+      const txt = es.length > 1 ? GEX_EV_NAME[k] + ' ×' + es.length : GEX_EV_NAME[k] + ' ' + day;
+      const tip = es.map(e => e.estimated ? tr('ราวกลางเดือน (ยังไม่ประกาศวัน)', 'mid-month (date not out yet)') : e.date).join(', ');
+      return '<span class="gex-ev" title="' + tr('ประกาศก่อนวันหมดอายุนี้: ', 'Out before this expiry: ') + tip + '">' + tr('คร่อม ', 'spans ') + txt + '</span>';
+    }).join('');
+  }
+  // ระยะใกล้ vs ระยะไกล: IV ของวันหมดอายุใกล้สุดที่เหลือ ≥ 2 วัน เทียบกับวันหมดอายุไกลสุดในตาราง
+  function gexTermLine(rows){
+    const rs = (rows || []).filter(r => isNum(r.iv) && isNum(r.days));
+    const near = rs.find(r => r.days >= 2), far = rs[rs.length - 1];
+    if(!near || !far || near === far) return '';
+    const diff = near.iv - far.iv;
+    const dd = (iso) => new Date(iso).toLocaleDateString(window.GI_LOCALE || 'th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    const nums = tr('หมดอายุ ', 'expiring ') + dd(near.expiry) + ' ' + near.iv.toFixed(0) + '% · ' + dd(far.expiry) + ' ' + far.iv.toFixed(0) + '%';
+    let cls, say;
+    if(diff > 2){ cls = 'neg'; say = tr('ตลาดคาดว่าช่วงใกล้จะแกว่งแรงกว่าช่วงไกล คือกังวลเรื่องที่ใกล้ตัว', 'The market expects bigger swings soon than later on, so it is worried about something near'); }
+    else if(diff < -2){ cls = 'pos'; say = tr('ตลาดคาดว่าช่วงไกลจะแกว่งมากกว่าช่วงใกล้ ไม่ได้กังวลอะไรใกล้ตัวเป็นพิเศษ', 'The market expects bigger swings later on than soon, so nothing near worries it much'); }
+    else { cls = 'mid'; say = tr('ตลาดคาดว่าช่วงใกล้กับช่วงไกลจะแกว่งพอ ๆ กัน', 'The market expects swings of about the same size soon and later on'); }
+    return '<div class="gex-meaning gex-term ' + cls + '">' + say + ' <span class="muted">(' + tr('ความผันผวนต่อปีที่ option คาด: ', 'yearly volatility options imply: ') + nums + ')</span></div>';
+  }
+  function gexOutlookHtml(o, spot, big, now){
     if(!o || !isNum(o.pcr)) return '';
     const z = pcrZone(o.pcr);
     let h = '<div class="gex-pcr ' + z[0] + '"><div class="gex-pcr-num"><b>' + o.pcr.toFixed(2) + '</b><small>' + tr('ทุก call 100 สัญญา มี put ' + Math.round(o.pcr * 100) + ' สัญญา', Math.round(o.pcr * 100) + ' puts for every 100 calls') + '</small></div>'
@@ -1370,18 +1401,36 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     const pad = (hi - lo) * 0.04, a = lo - pad, b = hi + pad;
     const x = (v) => Math.max(0, Math.min(100, (v - a) / (b - a) * 100)).toFixed(2) + '%';
     const TAG = { next: tr('ใกล้สุด', 'next'), month: tr('ก้อนใหญ่ของเดือน', 'month\'s biggest'), quarter: tr('สิ้นไตรมาส', 'quarterly') };
+    h += gexTermLine(rows);
     h += '<div class="gex-rng-head"><span>' + tr('วันหมดอายุ', 'Expiry') + '</span><span>' + tr('กรอบราคาที่ตลาดคาด (โอกาสราว 68%)', 'Range the market expects (about 68%)') + '</span><span>put/call</span><span>Max pain</span></div>';
     h += rows.map(function(r){
       const days = r.days < 1 ? tr('ไม่ถึง 1 วัน', 'under a day') : tr('อีก ' + Math.round(r.days) + ' วัน', 'in ' + Math.round(r.days) + (Math.round(r.days) === 1 ? ' day' : ' days'));
       const mp = isNum(r.mp) ? '<i class="mp" style="left:' + x(r.mp) + '" title="Max pain ' + fmtPx(r.mp) + '"></i>' : '';
       return '<div class="gex-rng">'
-        + '<div class="d"><b>' + gexOutlookDate(r.expiry) + '</b><small>' + days + ' · ' + (TAG[r.tag] || '') + '</small></div>'
+        + '<div class="d"><b>' + gexOutlookDate(r.expiry) + '</b><small>' + days + ' · ' + (TAG[r.tag] || '') + '</small>' + gexEventTags(r.expiry, big, now) + '</div>'
         + '<div class="bar"><div class="lbl"><b>' + fmtPx(r.lo) + ' – ' + fmtPx(r.hi) + '</b> <span class="muted">(±' + r.move.toFixed(1) + '%)</span></div>'
         + '<div class="track"><span class="band" style="left:' + x(r.lo) + ';width:calc(' + x(r.hi) + ' - ' + x(r.lo) + ')"></span>' + mp + '<i class="now" style="left:' + x(spot) + '"></i></div></div>'
         + '<div class="pc">' + (isNum(r.pcr) ? r.pcr.toFixed(2) : '–') + '</div>'
         + '<div class="mpv">' + fmtPx(r.mp) + '</div></div>';
     }).join('');
     return h;
+  }
+  // ปฏิทิน CPI/FOMC สำหรับป้ายในแถววันหมดอายุ · โหลดใหม่ทุก 6 ชม. (ป้ายของข่าวที่ผ่านไปแล้วหายเองทุกครั้งที่วาด)
+  const gexCal = { big: null, at: 0, busy: false };
+  function renderGexOutlook(){
+    const d = gexState.data, olEl = el('gexOutlook');
+    if(!d || !olEl) return;
+    olEl.innerHTML = gexOutlookHtml(d.gex && d.gex.outlook, d.spot, gexCal.big, Date.now()) || '<p class="muted">' + tr('ยังไม่มีข้อมูล', 'No data yet') + '</p>';
+    if(!gexCal.busy && Date.now() - gexCal.at > 6 * 3600e3) loadGexCal();
+  }
+  async function loadGexCal(){
+    gexCal.busy = true; gexCal.at = Date.now();
+    try{
+      const j = await (await fetchWithTimeout('/.netlify/functions/calendar?v=3', 12000)).json();
+      const big = Array.isArray(j && j.big) ? j.big : (Array.isArray(j && j.events) ? j.events.filter(e => e && (e.key === 'cpi' || e.key === 'fomc')) : null);
+      if(big){ gexCal.big = big; renderGexOutlook(); }
+    }catch(e){ gexCal.at = Date.now() - 5.5 * 3600e3; /* ลองใหม่ใน ~30 นาที */ }
+    finally{ gexCal.busy = false; }
   }
   function renderGexStats(d){
     const g = d.gex, spot = d.spot;
@@ -1409,7 +1458,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
         + '<div class="rekt-big ' + (buy ? 'buy' : 'sell') + '">' + (buy ? tr('ซื้อ ~', 'Buy ~') : tr('ขาย ~', 'Sell ~')) + gexRoughBtc(f.btc) + '<small>BTC</small></div>'
         + '<div class="rekt-row"><span>≈ ' + fmtUsdBig(Math.abs(f.usd)) + '</span><span>' + ((f.move < 0) === !buy ? tr('ตามทิศราคา', 'with the move') : tr('สวนทิศราคา', 'against the move')) + '</span></div></div>';
     }).join('');
-    const olEl = el('gexOutlook'); if(olEl) olEl.innerHTML = gexOutlookHtml(g.outlook, spot) || '<p class="muted">' + tr('ยังไม่มีข้อมูล', 'No data yet') + '</p>';
+    renderGexOutlook();
     const ex = (g.expiries || []).slice(0, 4).map(e => e.code + ' ' + e.share + '%').join(' · ');
     el('gexExp').textContent = tr('gamma มาจากวันหมดอายุไหนมากสุด: ', 'Where the gamma sits by expiry: ') + ex + tr(' · ตัวเลขซื้อ/ขายคือแรงป้องกันความเสี่ยงรวมของ dealer ตามแบบจำลอง ถ้าราคาไปถึงระดับนั้น (ราคาไปเร็ว dealer อาจเทรดไม่ทันทั้งหมด)', ' · buy/sell figures are the modelled total dealer hedge if price gets there (in a fast move dealers may not hedge it all)');
   }
@@ -1750,7 +1799,7 @@ if(window.giApplyStatic) window.giApplyStatic();   // ข้อความ data
     });
   })();
   setInterval(() => { if(document.body.classList.contains('theme-btc') && !document.hidden){ fetchOptionsGex(false); } }, 5 * 60 * 1000);
-  if(typeof window !== 'undefined') window.__optTest = { dvolRank, dvolRankText, pcrZone, gexOutlookHtml, gexSourcesText, gexRoughBtc, rrZone, rrTipHtml, rrTermSvg, gexMeaning, gexState };
+  if(typeof window !== 'undefined') window.__optTest = { dvolRank, dvolRankText, pcrZone, gexOutlookHtml, gexEventTags, gexTermLine, gexCal, gexSourcesText, gexRoughBtc, rrZone, rrTipHtml, rrTermSvg, gexMeaning, gexState };
 
   // ---------- BTC Spot ETF Flow (สหรัฐฯ รายวัน, US$ ล้าน) ----------
   // มาจาก /.netlify/functions/etf-flow เท่านั้น (Farside ไม่มี CORS และกันบอท ต้องดึงฝั่งเซิร์ฟเวอร์)

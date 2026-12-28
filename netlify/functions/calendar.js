@@ -21,6 +21,10 @@
 //   7. US Treasury coupon auctions (2/3/5/7/10/20/30-year notes and bonds, results at 1:00 pm ET) —
 //      TreasuryDirect's announced-auctions list, or the GitHub Actions copy of it (treasury-auctions.js). Next two only.
 // If 1 and 2 both fail the card still shows FOMC, so it never comes back empty.
+//
+// `big` (for the BTC tab's option expiry rows): CPI and FOMC dates up to BIG_DAYS ahead, so a tag can say
+// which big releases fall before each expiry. A month whose CPI date no source has yet (BLS posts next
+// year's schedule late) gets an estimated entry on the 15th, marked `estimated` — CPI comes out mid-month.
 
 const { __test: fred } = require('./fred-data.js');
 const { __test: ta } = require('./treasury-auctions.js');
@@ -30,6 +34,7 @@ const FRED_DATES = 'https://api.stlouisfed.org/fred/release/dates';
 const TIMEOUT_MS = 6000;
 const TTL_S = 6 * 60 * 60;
 const HORIZON_DAYS = 75;
+const BIG_DAYS = 200;
 
 // BLS release title → our key. Matched case-insensitively against the event SUMMARY.
 const BLS_MATCH = [
@@ -267,6 +272,26 @@ function mergeEvents(lists, now = new Date()) {
   return [...seen.values()].sort((a, b) => (a.at || a.date).localeCompare(b.at || b.date));
 }
 
+// CPI + FOMC within BIG_DAYS, soonest first; months with no CPI date yet get an estimated one (the 15th).
+function bigEvents(lists, now = new Date()) {
+  const today = now.toISOString().slice(0, 10);
+  const until = new Date(now.getTime() + BIG_DAYS * 86400000).toISOString().slice(0, 10);
+  const seen = new Map();
+  lists.flat().forEach((e) => {
+    if (!e || (e.key !== 'cpi' && e.key !== 'fomc') || e.date < today || e.date > until) return;
+    const id = e.key + '|' + e.date;
+    if (!seen.has(id)) seen.set(id, { key: e.key, date: e.date, at: e.at || etToUtcIso(e.date, DEFAULT_ET[e.key]) });
+  });
+  const cpiMonths = new Set([...seen.values()].filter((e) => e.key === 'cpi').map((e) => e.date.slice(0, 7)));
+  for (let k = 0; k < 8; k++) {
+    const t = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1));
+    const ym = t.toISOString().slice(0, 7), date = ym + '-15';
+    if (cpiMonths.has(ym) || date < today || date > until) continue;
+    seen.set('cpi|' + date, { key: 'cpi', date, at: null, estimated: true });
+  }
+  return [...seen.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 async function buildPayload(apiKey) {
   const lists = [fomcEvents(), claimsEvents(), ismEvents(), oilEvents()], sources = ['fomc', 'dol-schedule', 'ism-schedule', 'eia-schedule'], errors = {};
   const [bls, td] = await Promise.allSettled([fetchText(BLS_ICS), ta.upcomingRows()]);
@@ -286,7 +311,7 @@ async function buildPayload(apiKey) {
     }));
   }
   lists.push(jobsRuleEvents(lists.flat()));
-  const out = { events: mergeEvents(lists), sources, asOf: new Date().toISOString() };
+  const out = { events: mergeEvents(lists), big: bigEvents(lists), sources, asOf: new Date().toISOString() };
   if (Object.keys(errors).length) out.errors = errors;
   return out;
 }
@@ -311,12 +336,12 @@ exports.handler = async function () {
     if (!fetched && memCache.lastGood) {
       // the claims dates are computed, so always take today's rather than the cached copy's
       const kept = memCache.lastGood.events.filter((e) => e.key !== 'claims' && e.key !== 'ismMfg' && e.key !== 'ismSvc' && e.key !== 'oil');
-      return { statusCode: 200, headers, body: JSON.stringify({ ...memCache.lastGood, events: mergeEvents([kept, claimsEvents(), ismEvents(), oilEvents()]), stale: true }) };
+      return { statusCode: 200, headers, body: JSON.stringify({ ...memCache.lastGood, events: mergeEvents([kept, claimsEvents(), ismEvents(), oilEvents()]), big: bigEvents([memCache.lastGood.big || [], fomcEvents()]), stale: true }) };
     }
     return { statusCode: 200, headers, body: JSON.stringify(data) };
   } catch (e) {
-    return { statusCode: 200, headers, body: JSON.stringify({ events: mergeEvents([fomcEvents(), claimsEvents(), ismEvents()]), sources: ['fomc', 'dol-schedule', 'ism-schedule'], errors: { all: e.message } }) };
+    return { statusCode: 200, headers, body: JSON.stringify({ events: mergeEvents([fomcEvents(), claimsEvents(), ismEvents()]), big: bigEvents([fomcEvents()]), sources: ['fomc', 'dol-schedule', 'ism-schedule'], errors: { all: e.message } }) };
   }
 };
 
-module.exports.__test = { auctionEvents, nthBusinessDay, ismEvents, jobsRuleEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, oilEvents, isFederalHoliday, mergeEvents, etToUtcIso, nyOffsetMinutes };
+module.exports.__test = { bigEvents, auctionEvents, nthBusinessDay, ismEvents, jobsRuleEvents, parseIcs, icsStart, blsEvents, fredEvents, fomcEvents, claimsEvents, oilEvents, isFederalHoliday, mergeEvents, etToUtcIso, nyOffsetMinutes };
