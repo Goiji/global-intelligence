@@ -409,6 +409,24 @@
     return best ? best.it : null;
   }
 
+  // คะแนนรวม = ค่าเฉลี่ยของหมวด 60% + หมวดที่สูงสุด 40% — เดิมเป็นค่าเฉลี่ยล้วน ข่าวใหญ่หมวดเดียว (เช่น ภูมิรัฐศาสตร์ 92)
+  // เลยโดนอีก 4 หมวดที่เงียบดึงลงมาเหลือ ~60 · ใช้สูตรเดียวกันคิดคะแนนย้อนหลังจากคะแนนรายหมวดที่บันทึกไว้ (riskHistory)
+  function blendRiskScore(cats){
+    const vals = Object.values(cats || {}).filter(v => typeof v === 'number' && isFinite(v));
+    if(!vals.length) return null;
+    const avg = vals.reduce((a,b)=>a+b,0) / vals.length;
+    return Math.round(avg * 0.6 + Math.max(...vals) * 0.4);
+  }
+  function riskBadge(score){ return score >= 75 ? 'CRISIS' : score >= 60 ? 'DEFENSIVE' : score >= 40 ? 'NEUTRAL' : 'RISK-ON'; }
+  // ประวัติคะแนนใน news-score-history คิดใหม่ด้วยสูตรปัจจุบันจากคะแนนรายหมวด (cats) · วันที่ไม่ได้เก็บคะแนนรายหมวดไว้
+  // (ก่อน 8 ธ.ค. 2026) คิดใหม่ไม่ได้ จึงตัดออก แทนที่จะปนคะแนนสูตรเก่าจนเส้นแนวโน้มกระโดด
+  function riskHistory(raw){
+    let hist = [];
+    try{ hist = raw ? JSON.parse(raw) : []; }catch(e){ hist = []; }
+    if(!Array.isArray(hist)) return [];
+    return hist.filter(h => h && h.date && h.cats).map(h => ({ ...h, score: blendRiskScore(h.cats) })).filter(h => isFinite(h.score));
+  }
+
   function computeAnalysis(allFeeds){
     // หมวดที่ listOnly (ข่าวไทย) ไม่นับคะแนน — เอาไว้แสดงในรายการข่าวอย่างเดียว
     // หมวดที่ดึงข่าวไม่ได้ (ไม่มีพาดหัวเลย) ไม่นับ — เดิมได้ 50 แล้วถูกเฉลี่ยรวม/บันทึกลงประวัติ ทำให้คะแนนรวมกับ "จากเมื่อวาน" เพี้ยน
@@ -420,13 +438,8 @@
     const vals = Object.values(categories);
     // ไม่มีหมวดไหนมีข่าวใหม่เลย → ไม่มีคะแนน (ห้ามได้ NaN แล้วตกไปเป็นป้าย RISK-ON) — refreshNews จะไม่แสดงผลนี้
     if(!vals.length) return { worldRiskScore: null, noRecentNews: true };
-    const worldRiskScore = Math.round(vals.reduce((a,b)=>a+b,0) / vals.length);
-
-    let badge;
-    if(worldRiskScore >= 75) badge = 'CRISIS';
-    else if(worldRiskScore >= 60) badge = 'DEFENSIVE';
-    else if(worldRiskScore >= 40) badge = 'NEUTRAL';
-    else badge = 'RISK-ON';
+    const worldRiskScore = blendRiskScore(categories);
+    const badge = riskBadge(worldRiskScore);
 
     const totalHeadlines = feedResults.reduce((a,f)=>a+f.titles.length,0);
     const confidence = Math.min(100, totalHeadlines * 4);
@@ -671,10 +684,9 @@
   }
   async function loadBriefPrev(){
     try{
-      const raw = await storageGet('news-score-history');
-      const hist = raw ? JSON.parse(raw) : [];
+      const hist = riskHistory(await storageGet('news-score-history'));
       const today = localDayKey();   // same day key as recordScoreHistory
-      BRIEF.prev = (Array.isArray(hist) ? hist : []).filter(h => h && h.date < today && isFinite(h.score)).pop() || null;
+      BRIEF.prev = hist.filter(h => h && h.date < today && isFinite(h.score)).pop() || null;
     }catch(e){ BRIEF.prev = null; }
     renderBrief();
   }
@@ -745,7 +757,7 @@
       }).join('') : '<div class="muted" style="font-size:12px;">' + tr('ไม่มีคำบ่งชี้ความเสี่ยงในพาดหัวรอบนี้ (คะแนนกลาง ๆ)', 'No risk keywords in this round of headlines (neutral score)') + '</div>';
       return '<div class="why-cat"><div class="why-head"><b>' + esc(l) + '</b><span>' + esc((d.categories || {})[k] ?? '–') + '/100</span></div>' + list + '</div>';
     }).join('')
-      + '<div class="muted" style="font-size:11px; margin-top:8px;">' + tr('คะแนนคิดจาก 5 เรื่องล่าสุดของแต่ละหมวด (ข่าวซ้ำจากหลายสำนักนับครั้งเดียว ข่าวกีฬา/บันเทิง/คอลัมน์ถามตอบส่วนตัวไม่นับ ข่าวใหม่มีน้ำหนักมากกว่า): คำบ่งชี้ความเสี่ยงยิ่งมาก คะแนนยิ่งสูง · 50 = กลาง ๆ', 'Each category is scored from its 5 latest distinct stories (duplicates across outlets count once, sports/entertainment/personal advice columns are skipped, newer news weighs more): the more risk keywords, the higher the score · 50 = neutral') + '</div>';
+      + '<div class="muted" style="font-size:11px; margin-top:8px;">' + tr('คะแนนคิดจาก 5 เรื่องล่าสุดของแต่ละหมวด (ข่าวซ้ำจากหลายสำนักนับครั้งเดียว ข่าวกีฬา/บันเทิง/คอลัมน์ถามตอบส่วนตัวไม่นับ ข่าวใหม่มีน้ำหนักมากกว่า): คำบ่งชี้ความเสี่ยงยิ่งมาก คะแนนยิ่งสูง · 50 = กลาง ๆ · คะแนนรวม = ค่าเฉลี่ยของหมวด 60% + หมวดที่สูงสุด 40% ข่าวใหญ่หมวดเดียวจึงไม่ถูกหมวดที่เงียบเฉลี่ยจนหาย', 'Each category is scored from its 5 latest distinct stories (duplicates across outlets count once, sports/entertainment/personal advice columns are skipped, newer news weighs more): the more risk keywords, the higher the score · 50 = neutral · Overall score = 60% the average of the categories + 40% the highest one, so one big story isn\'t averaged away by quiet categories') + '</div>';
     translateRiskWhy(d, labels);
   }
   // แปลพาดหัวในกล่อง "คะแนนมาจากข่าวไหน" (ไม่เกิน 15 ข่าว) — ใช้แคชคำแปลเดียวกับรายการข่าว จึงแปลซ้ำแค่พาดหัวใหม่
@@ -908,11 +920,7 @@
   function localDayKey(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   async function recordScoreHistory(score, cats){
     const today = localDayKey();
-    let hist = [];
-    try{
-      const raw = await storageGet('news-score-history');
-      if(raw) hist = JSON.parse(raw);
-    }catch(e){ hist = []; }
+    let hist = riskHistory(await storageGet('news-score-history'));
 
     if(hist.length && hist[hist.length-1].date === today){
       hist[hist.length-1].score = score; // update today's point instead of duplicating
@@ -981,13 +989,9 @@
   // โดย recordScoreHistory) — เดิมเทียบกับคะแนนแรกของวันก่อน (และวันแรกที่ไม่มีข้อมูลเลยก็ขึ้นว่า
   // "เท่ากับเมื่อวาน") จึงบอกการเปลี่ยนแปลงผิด · คืน null ถ้ายังไม่มีข้อมูลของวันก่อน
   async function computeChangeLabel(newScore){
-    let hist = [];
-    try{
-      const raw = await storageGet('news-score-history');
-      if(raw) hist = JSON.parse(raw);
-    }catch(e){ hist = []; }
+    const hist = riskHistory(await storageGet('news-score-history'));
     const today = localDayKey();   // same day key as recordScoreHistory
-    const prev = (Array.isArray(hist) ? hist : []).filter(h => h && h.date < today && isFinite(h.score)).pop();
+    const prev = hist.filter(h => h && h.date < today && isFinite(h.score)).pop();
     return prev ? newScore - prev.score : null;
   }
 
@@ -1042,6 +1046,8 @@
       const raw = await storageGet('news-dashboard-cache');
       if(raw){
         const c = JSON.parse(raw);
+        // แคชที่บันทึกก่อนเปลี่ยนสูตร: คิดคะแนนรวมใหม่จากคะแนนรายหมวด จะได้ไม่โชว์เลขสูตรเก่าก่อนข่าวใหม่มา
+        if(c.data && c.data.categories){ const s2 = blendRiskScore(c.data.categories); if(s2 != null){ c.data.worldRiskScore = s2; c.data.badge = riskBadge(s2); } }
         renderData(c.data);
         // แคชที่บันทึกตอนอยู่โหมดอังกฤษไม่มีคำแปลพาดหัว — กลับมาโหมดไทยแล้วแปลให้ (ส่วนใหญ่ได้จากแคชคำแปล)
         if(!EN && c.data && Array.isArray(c.data.topEvents) && c.data.topEvents.some(ev => ev && !ev.titleTh)){
@@ -1056,7 +1062,7 @@
     }catch(e){ /* no cache yet */ }
     try{
       const hraw = await storageGet('news-score-history');
-      if(hraw) renderSparkline(JSON.parse(hraw));
+      if(hraw) renderSparkline(riskHistory(hraw));
     }catch(e){ /* no history yet */ }
     return ageMs;
   }
