@@ -2231,7 +2231,7 @@ window.setHeaderStamp = function(){
 window.setHeaderStamp();
 </script>
 <script src="js/overview.js?v=fed5b5e421"></script>
-<script src="js/site-news.js?v=7e29edba74"></script>
+<script src="js/site-news.js?v=4d04f77202"></script>
 <script src="js/alerts.js?v=8e2fd62859"></script>
 <script src="js/allocation.js?v=4c18e860e3"></script>
 <script src="js/credit-spreads.js?v=36e3a48560"></script>
@@ -3129,6 +3129,7 @@ window.setHeaderStamp();
     <button type="button" data-sec="lsrPanel" data-en="Long/Short">Long/Short</button>
     <button type="button" data-sec="flowPanel" data-en="Who's buying">ใครซื้อ ใครขาย</button>
     <button type="button" data-sec="btcSecOpt" data-en="Options">Options</button>
+    <button type="button" data-sec="erPanel" data-en="Daily range">กรอบรายวัน</button>
     <button type="button" data-sec="vpPanel">POC · VWAP</button>
     <button type="button" data-sec="cotPanel" data-en="COT">COT</button>
     <button type="button" data-sec="btcSecMine" data-en="Miners">นักขุด</button>
@@ -3758,6 +3759,48 @@ window.setHeaderStamp();
       </div>
     </div>
 
+    <!-- EXPECTED DAILY RANGE: DVOL-implied ±1σ day range vs the real daily move; js/btc-exprange.js, fetched from the browser -->
+    <div class="panel chart-panel er-panel" id="erPanel">
+      <div class="liq-head">
+        <h2 style="margin-bottom:0;"><span data-en="BTC daily range the options market expects">กรอบราคา BTC รายวันที่ตลาด option คาด</span> <span class="er-h2b" data-en="(vs what really happened)">(เทียบกับที่เกิดจริง)</span> <div class="tip"><button type="button" class="tip-btn" aria-label="กรอบนี้คิดยังไง" data-en-aria="How is this range worked out?" aria-expanded="false">i</button><div class="tip-pop" role="tooltip">
+          <div class="i18n-th">
+          <p><b>คืออะไร:</b> ทุกวันตลาด option บอกไว้ล่วงหน้าว่าคาดว่า BTC จะแกว่งราว ±กี่ % ใน 1 วัน · การ์ดนี้เทียบกรอบนั้นกับที่ราคาขยับจริง ว่าตลาดคาดได้ตรงแค่ไหน</p>
+          <p><b>กรอบคิดยังไง:</b> DVOL (ความผันผวนที่ option BTC ของ Deribit คาดไว้ต่อปี) ตอน 07:00 น. ÷ √365 · เช่น DVOL 62 → ±3.2% ต่อวัน</p>
+          <p><b>เกิดจริง:</b> ราคาปิด ÷ ราคาเปิด − 1 ของวันนั้น (07:00 ถึง 07:00 น. เวลาไทย) · ไม่นับว่าระหว่างวันเคยแตะไปไกลแค่ไหน</p>
+          <p><b>อ่านยังไง:</b> ถ้าตลาดคาดได้พอดี ราคาจะหลุดกรอบราว 32% ของวัน (ประมาณ 1 ใน 3) · หลุดน้อยกว่านี้มาก = ราคาแกว่งน้อยกว่าที่คาด · หลุดมากกว่านี้มาก = ราคาแกว่งแรงกว่าที่คาด</p>
+          <p><b>อ่านกราฟ:</b> แถบสีฟ้า = กรอบที่คาดของแต่ละวัน · ก้านกับจุด = ราคาขยับจริง (ขึ้นอยู่เหนือเส้น 0 ลงอยู่ใต้เส้น 0) · สีส้ม = หลุดกรอบ · ลูกศร = ขยับเกินขอบกราฟ · ชี้เมาส์หรือแตะเพื่อดูตัวเลขของวันนั้น</p>
+          <p><b>ข้อควรระวัง:</b> บอกแค่ว่าราคาน่าจะแกว่งแรงแค่ไหน ไม่ได้บอกว่าจะขึ้นหรือลง · ช่วงสั้น ๆ อย่าง 30 วันมีไม่กี่วัน ตัวเลขจึงเปลี่ยนเร็ว ดูตารางแยกปีประกอบ</p>
+          <p><b>ข้อมูล:</b> DVOL ของ Deribit · แท่งวัน BTCUSDT ของ Binance · ย้อนหลังถึงปี 2021 ที่ DVOL เริ่มมี</p>
+          </div>
+          <div class="i18n-en" lang="en">
+          <p><b>What it is:</b> every day the options market implies how far BTC may swing, ± some % in one day · this card checks that range against the real move, to see how well the market guessed</p>
+          <p><b>How the range is worked out:</b> DVOL (the yearly volatility Deribit's BTC options imply) at 00:00 UTC ÷ √365 · e.g. DVOL 62 → ±3.2% a day</p>
+          <p><b>Actual:</b> that day's close ÷ open − 1 (00:00–24:00 UTC) · it ignores how far price went during the day</p>
+          <p><b>How to read it:</b> if the market guessed just right, price would leave the range on about 32% of days (about 1 in 3) · far fewer = price moved less than expected · far more = price moved more than expected</p>
+          <p><b>Reading the chart:</b> blue band = each day's expected range · stick and dot = the real move (up above the 0 line, down below it) · orange = outside the range · arrow = beyond the chart's edge · point at or tap a day to see its figures</p>
+          <p><b>Careful:</b> it only says how big moves may be, not which way · a short period like 30 days has few days, so the figure moves quickly; check the yearly table too</p>
+          <p><b>Data:</b> Deribit DVOL · Binance BTCUSDT daily candles · back to 2021, when DVOL began</p>
+          </div>
+        </div></div></h2>
+        <div class="liq-ranges" id="erDays" role="group" aria-label="ช่วงเวลา" data-en-aria="Period"><button type="button" data-days="30" data-en="30 days">30 วัน</button><button type="button" data-days="90" class="on" data-en="90 days">90 วัน</button><button type="button" data-days="180" data-en="180 days">180 วัน</button><button type="button" data-days="365" data-en="1 year">1 ปี</button></div>
+      </div>
+      <div class="gex-stats er-stats">
+        <div class="gx zg"><span class="k" data-en="Today's expected range">กรอบที่คาดของวันนี้</span><b id="erToday">–</b><small id="erTodaySub"></small></div>
+        <div class="gx"><span class="k" data-en="Moved so far today">วันนี้ขยับไปแล้ว</span><b id="erNow">–</b><small id="erNowSub"></small></div>
+        <div class="gx"><span class="k" data-en="Yesterday">เมื่อวาน</span><b id="erPrev">–</b><small id="erPrevSub"></small></div>
+        <div class="gx"><span class="k" data-en="Days outside the range">วันที่หลุดกรอบ</span><b id="erOut">–</b><small id="erOutSub"></small></div>
+      </div>
+      <div class="gex-meaning" id="erMeaning" data-en="Loading…">กำลังโหลด…</div>
+      <div class="er-chart" id="erChart"><div class="er-svg"></div><div class="cs-hover er-hover" id="erHover" hidden></div></div>
+      <div class="gex-legend"><span><i class="er-lg-band"></i><span data-en="Expected range (±1σ)">กรอบที่คาด (±1σ)</span></span><span><i class="er-lg-in"></i><span data-en="Inside the range">อยู่ในกรอบ</span></span><span><i class="er-lg-out"></i><span data-en="Outside the range">หลุดกรอบ</span></span></div>
+      <h3 class="gex-sub" data-en="Each year since DVOL began">แยกรายปี ตั้งแต่มี DVOL</h3>
+      <div class="er-years" id="erYears"><p class="muted" data-en="Loading…">กำลังโหลด…</p></div>
+      <div class="liq-foot">
+        <div class="sl-sub" id="erSrc"></div>
+        <a class="tv-btn" style="margin-top:0;" href="https://www.tradingview.com/chart/?symbol=DERIBIT%3ADVOL&amp;interval=D" target="_blank" rel="noopener noreferrer"><span data-en="DVOL on TradingView ↗">ดู DVOL ใน TradingView ↗</span></a>
+      </div>
+    </div>
+
     <!-- VOLUME PROFILE / POC: daily or weekly BTC candles + volume by price for the range in view; js/btc-vprofile.js, fetched from the browser -->
     <div class="panel chart-panel vp-panel" id="vpPanel">
       <div class="liq-head">
@@ -4100,9 +4143,43 @@ window.setHeaderStamp();
 <script src="js/btc-flow.js?v=16b2b55d89"></script>
 <script src="js/btc-lsr.js?v=9372cfd18c"></script>
 <script src="js/btc-orderbook.js?v=b2631d40cf"></script>
+<script src="js/btc-exprange.js?v=86f1abbb31"></script>
 <script src="js/btc-vprofile.js?v=aa707bfaf1"></script>
 
 <style>
+  /* ---------- expected daily range card (js/btc-exprange.js) ---------- */
+  #btcTab .er-h2b{display:inline-block}
+  #btcTab .er-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+  @media (max-width:800px){ #btcTab .er-stats{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  #btcTab .er-stats b.o{color:var(--accent-hi)}
+  #btcTab .er-chart{position:relative;min-height:230px;margin-top:4px;cursor:crosshair;touch-action:pan-y}
+  #btcTab .er-chart svg{display:block;max-width:100%}
+  #btcTab .er-grid{stroke:var(--line);stroke-width:1}
+  #btcTab .er-grid.zero{stroke:var(--muted);stroke-opacity:.55}
+  #btcTab .er-ax{fill:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+  #btcTab .er-band{fill:light-dark(rgba(64,153,219,.16),rgba(90,167,224,.18))}
+  #btcTab .er-edge{fill:none;stroke:light-dark(rgba(64,153,219,.55),rgba(90,167,224,.55));stroke-width:1}
+  #btcTab .er-stick.in{stroke:light-dark(#33445a,#c4cfdf)}
+  #btcTab .er-stick.out{stroke:var(--accent)}
+  #btcTab .er-dot.in{fill:light-dark(#33445a,#c4cfdf)}
+  #btcTab .er-dot.out{fill:var(--accent)}
+  #btcTab .er-dot.live{fill:var(--panel);stroke:light-dark(#33445a,#c4cfdf);stroke-width:1.6}
+  #btcTab .er-dot.out.live{stroke:var(--accent)}
+  #btcTab .er-hl{fill:light-dark(rgba(18,32,51,.06),rgba(255,255,255,.07))}
+  #btcTab .er-hover{top:6px;min-width:200px}
+  #btcTab .er-hover span{min-width:40px}
+  #btcTab .er-hover b.o{color:var(--accent-hi)}
+  #btcTab .er-hover .s{color:var(--muted)}
+  @media (max-width:640px){ #btcTab .er-hover{position:static;margin-top:6px} }
+  #btcTab .gex-legend i.er-lg-band{background:light-dark(rgba(64,153,219,.3),rgba(90,167,224,.32))}
+  #btcTab .gex-legend i.er-lg-in{background:light-dark(#33445a,#c4cfdf);width:8px;height:8px;border-radius:50%}
+  #btcTab .gex-legend i.er-lg-out{background:var(--accent);width:8px;height:8px;border-radius:50%}
+  #btcTab .er-years{overflow-x:auto;margin-top:8px}
+  #btcTab .er-tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+  #btcTab .er-tbl th{font-size:11px;font-weight:600;color:var(--muted);text-align:right;padding:5px 8px;border-bottom:1px solid var(--line)}
+  #btcTab .er-tbl td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--line);color:var(--text)}
+  #btcTab .er-tbl th:first-child,#btcTab .er-tbl td:first-child{text-align:left}
+  #btcTab .er-tbl tr.all td{font-weight:700;border-bottom:0}
   /* ---------- on-chain section (cost basis · holders · power law · Strategy) ---------- */
   #btcTab .oc-divider{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px;margin-top:14px;padding:16px 2px 4px;border-top:1px solid var(--line-soft)}
   #btcTab .oc-divider-t{font-size:20px;font-weight:800;color:light-dark(#122033,#e8eef6);letter-spacing:-.01em}
