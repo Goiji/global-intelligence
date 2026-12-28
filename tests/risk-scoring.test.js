@@ -282,3 +282,24 @@ test('Top Events picks the strongest fresh story in a category, not Google\'s fi
   assert.equal(api.pickTopStory([{ title: 'Diplomats meet', pubDate: ago(3) }, { title: 'Leaders gather', pubDate: ago(1) }], '', now).title, 'Leaders gather');
   assert.equal(api.pickTopStory([], '', now), null);
 });
+
+test('World Risk Score = 60% category average + 40% highest category, and history is rescored from saved categories', () => {
+  const k = html.indexOf('  function blendRiskScore('), m = html.indexOf('  function computeAnalysis(');
+  // eslint-disable-next-line no-new-func
+  const f = new Function(html.slice(k, m) + '\nreturn { blendRiskScore, riskBadge, riskHistory };')();
+  // 28 Dec 2026: geopolitics 92 (US strike on Cuba), others 45–58 — plain average was 60
+  const cats = { geopolitics: 92, economic: 50, energy: 58, financial: 45, tech: 57 };
+  assert.equal(f.blendRiskScore(cats), 73);
+  assert.equal(f.riskBadge(73), 'DEFENSIVE');
+  assert.equal(f.riskBadge(75), 'CRISIS');
+  assert.equal(f.blendRiskScore({ a: 50, b: 50 }), 50);   // all equal → unchanged
+  assert.equal(f.blendRiskScore({}), null);
+  const hist = f.riskHistory(JSON.stringify([
+    { date: '2026-12-01', score: 55 },                      // no categories saved → can't be rescored, dropped
+    { date: '2026-12-27', score: 52, cats: { a: 40, b: 70 } },
+    { date: '2026-12-28', score: 60, cats }
+  ]));
+  assert.deepEqual(hist.map((h) => [h.date, h.score]), [['2026-12-27', 61], ['2026-12-28', 73]]);
+  assert.deepEqual(f.riskHistory('not json'), []);
+  assert.match(html, /const worldRiskScore = blendRiskScore\(categories\);/);
+});

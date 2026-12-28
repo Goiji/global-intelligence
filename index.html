@@ -1379,7 +1379,7 @@ body{margin:0}
 <div class="metric"><div class="name" data-en="Tech / AI">เทคโนโลยี / AI</div><div class="num">–</div></div>
 </div>
 <details class="why" id="riskWhyBox" style="display:none;"><summary data-en="ℹ️ Which headlines drive the score">ℹ️ คะแนนมาจากข่าวไหน</summary><div id="riskWhy"></div></details>
-<div class="model-note" data-en="⚙️ Read from headlines, not prices: the 5 newest Google News headlines per topic, scored by risk words (e.g. strike, tariff, recession). It moves with the news cycle, so use the Market Pulse on the Overview tab for how markets are actually behaving.">⚙️ อ่านจากพาดหัวข่าว ไม่ใช่ราคา: นับคำบ่งชี้ความเสี่ยง (เช่น โจมตี ภาษีนำเข้า ถดถอย) ในพาดหัว Google News 5 เรื่องล่าสุดของแต่ละหมวด คะแนนจึงขึ้นลงตามกระแสข่าว ถ้าอยากรู้ว่าตลาดตึงจริงแค่ไหน ดู "ภาวะตลาดวันนี้" ในแท็บภาพรวม</div>
+<div class="model-note" data-en="⚙️ Read from headlines, not prices: the 5 newest Google News headlines per topic, scored by risk words (e.g. strike, tariff, recession). The overall score is 60% the average of the 5 topics + 40% the highest topic. It moves with the news cycle, so use the Market Pulse on the Overview tab for how markets are actually behaving.">⚙️ อ่านจากพาดหัวข่าว ไม่ใช่ราคา: นับคำบ่งชี้ความเสี่ยง (เช่น โจมตี ภาษีนำเข้า ถดถอย) ในพาดหัว Google News 5 เรื่องล่าสุดของแต่ละหมวด คะแนนรวม = ค่าเฉลี่ย 5 หมวด 60% + หมวดที่สูงสุด 40% คะแนนจึงขึ้นลงตามกระแสข่าว ถ้าอยากรู้ว่าตลาดตึงจริงแค่ไหน ดู "ภาวะตลาดวันนี้" ในแท็บภาพรวม</div>
 </section>
 
 <section class="card full">
@@ -2232,8 +2232,8 @@ window.setHeaderStamp = function(){
 };
 window.setHeaderStamp();
 </script>
-<script src="js/overview.js?v=f809aa28f2"></script>
-<script src="js/site-news.js?v=4d04f77202"></script>
+<script src="js/overview.js?v=b54ec6d257"></script>
+<script src="js/site-news.js?v=9639cec2bc"></script>
 <script src="js/alerts.js?v=8e2fd62859"></script>
 <script src="js/allocation.js?v=4c18e860e3"></script>
 <script src="js/credit-spreads.js?v=36e3a48560"></script>
